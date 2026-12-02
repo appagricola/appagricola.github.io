@@ -1,0 +1,107 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function farmCode() {
+      return request.auth.token.email.split('@')[0];
+    }
+    function isAdmin() {
+      return request.auth != null && farmCode() == 'admin';
+    }
+    function isFarmUser(fazendaId) {
+      return request.auth != null && farmCode() == fazendaId;
+    }
+
+    // Catálogo de produtos (insumos) — compartilhado entre todas as fazendas.
+    // Qualquer usuário logado (fazenda ou admin) pode ler; só admin cadastra/edita.
+    match /produtos/{produtoId} {
+      allow read: if request.auth != null;
+      allow write: if isAdmin();
+    }
+
+    // Catálogo de alvos (pragas, doenças, plantas daninhas) — compartilhado entre todas as fazendas.
+    match /alvos/{alvoId} {
+      allow read: if request.auth != null;
+      allow write: if isAdmin();
+    }
+
+    match /fazendas/{fazendaId} {
+      allow read: if isFarmUser(fazendaId) || isAdmin();
+      allow write: if isAdmin();
+
+      match /pluviometros/{pluvId} {
+        allow read: if isFarmUser(fazendaId) || isAdmin();
+        allow write: if isFarmUser(fazendaId) || isAdmin();
+      }
+
+      match /leituras/{leituraId} {
+        allow read: if isFarmUser(fazendaId) || isAdmin();
+        allow create: if isFarmUser(fazendaId) || isAdmin();
+        allow update, delete: if isAdmin();
+      }
+
+      // Cadastro de talhões — leitura liberada pra fazenda, cadastro só admin (mesmo padrão dos pluviômetros).
+      match /talhoes/{talhaoId} {
+        allow read: if isFarmUser(fazendaId) || isAdmin();
+        allow write: if isAdmin();
+      }
+
+      // Aplicações de insumos (defensivos, fertilizantes, corretivos) por talhão.
+      match /aplicacoes/{aplicacaoId} {
+        allow read: if isFarmUser(fazendaId) || isAdmin();
+        allow create: if isFarmUser(fazendaId) || isAdmin();
+        allow update, delete: if isAdmin();
+      }
+
+      // Pecuária — lotes (grupos de animais) e suas movimentações.
+      match /lotes/{loteId} {
+        allow read: if isFarmUser(fazendaId) || isAdmin();
+        allow write: if isFarmUser(fazendaId) || isAdmin();
+      }
+
+      match /movimentacoes/{movId} {
+        allow read: if isFarmUser(fazendaId) || isAdmin();
+        allow create: if isFarmUser(fazendaId) || isAdmin();
+        allow update, delete: if isAdmin();
+      }
+
+      // Monitoramento de pragas, doenças e plantas daninhas (com foto, hospedada no Cloudinary).
+      match /monitoramentos/{monId} {
+        allow read: if isFarmUser(fazendaId) || isAdmin();
+        allow create: if isFarmUser(fazendaId) || isAdmin();
+        allow update, delete: if isAdmin();
+      }
+
+      // Preparo de solo (gradagem, subsolagem, calagem etc.) por talhão.
+      match /preparosSolo/{prepId} {
+        allow read: if isFarmUser(fazendaId) || isAdmin();
+        allow create: if isFarmUser(fazendaId) || isAdmin();
+        allow update, delete: if isAdmin();
+      }
+
+      // Reforma de pastagem — preparo de solo + insumos (semente, calcário etc.) usados na reforma.
+      match /reformasPasto/{refId} {
+        allow read: if isFarmUser(fazendaId) || isAdmin();
+        allow create: if isFarmUser(fazendaId) || isAdmin();
+        allow update, delete: if isAdmin();
+      }
+
+      // Suplementação animal — tipo e quantidade de suplemento por talhão/invernada.
+      match /suplementacoes/{supId} {
+        allow read: if isFarmUser(fazendaId) || isAdmin();
+        allow create: if isFarmUser(fazendaId) || isAdmin();
+        allow update, delete: if isAdmin();
+      }
+
+      // Alertas de desmatamento (DETER) e queimadas (BDQueimadas), gravados pelo robô
+      // do GitHub Actions via conta de serviço (Admin SDK — ignora estas regras na gravação).
+      // A fazenda só pode marcar como lido (update); quem cria/apaga é o admin/robô.
+      match /alertas/{alertaId} {
+        allow read: if isFarmUser(fazendaId) || isAdmin();
+        allow create: if isAdmin();
+        allow update: if isFarmUser(fazendaId) || isAdmin();
+        allow delete: if isAdmin();
+      }
+    }
+  }
+}

@@ -1,0 +1,1942 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0369A1">
+<title>APP AGRO - Monitoramento</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* tema claro de alto contraste — pensado pra leitura ao sol, no campo */
+    --bg:#F3F5F9;--surface:#FFFFFF;--surface-2:#EBEFF5;--border:rgba(15,23,42,.10);
+    --border-strong:rgba(15,23,42,.24);--rain:#0369A1;--rain-deep:#075985;--accent-2:#15803D;
+    --danger:#B91C1C;--text:#0F172A;--text-soft:#3F4C63;--text-mute:#64748B;
+    --font-display:'Sora',sans-serif;--font-body:'Inter',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{background:var(--bg);color:var(--text);font-family:var(--font-body);min-height:100vh;
+    padding-bottom:24px;-webkit-font-smoothing:antialiased;}
+  .screen{display:none;max-width:560px;margin:0 auto;padding:20px 18px 20px;}
+  .screen.active{display:block}
+  h1,h2,h3{font-family:var(--font-display);font-weight:600}
+  /* ---------- Login ---------- */
+  #loginScreen{min-height:100vh;flex-direction:column;justify-content:center;max-width:380px;background:#fff!important;}
+  #loginScreen.active{display:flex}
+  body:has(#loginScreen.active){background:#fff!important;}
+  .brand{display:flex;flex-direction:column;align-items:center;gap:14px;justify-content:center;margin-bottom:34px;}
+  .brand .logos-row{display:flex;align-items:center;justify-content:center;gap:16px;}
+  .brand .logos-row img{height:58px;width:auto;max-width:110px;object-fit:contain;border-radius:8px;background:#fff;padding:4px;}
+  .brand h1{font-size:20px}
+  label{font-size:12.5px;color:var(--text-soft);display:block;margin:14px 0 6px;}
+  select,input{width:100%;background:var(--surface);border:1px solid var(--border-strong);color:var(--text);
+    padding:13px 14px;border-radius:12px;font-size:15px;font-family:var(--font-body);outline:none;}
+  select:focus,input:focus{border-color:var(--rain)}
+  button{font-family:var(--font-body);cursor:pointer;border:none;border-radius:12px;}
+  .btn-primary{width:100%;background:linear-gradient(145deg,var(--rain),var(--rain-deep));color:#FFFFFF;
+    font-weight:600;font-size:15px;padding:14px;margin-top:22px;box-shadow:0 4px 14px rgba(3,105,161,.25);}
+  .btn-primary:disabled{opacity:.55}
+  .err{color:var(--danger);font-size:13px;margin-top:12px;min-height:16px}
+  .hint{color:var(--text-mute);font-size:12px;margin-top:18px;text-align:center}
+  /* ---------- App shell ---------- */
+  header.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;
+    border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:5;}
+  .farmname{font-family:var(--font-display);font-size:16px;font-weight:600}
+  .farmname small{display:block;font-size:11.5px;color:var(--text-mute);font-weight:400;font-family:var(--font-body)}
+  .iconbtn{background:var(--surface);border:1px solid var(--border);color:var(--text-soft);width:38px;height:38px;
+    border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;position:relative;}
+  .iconbtn .badge{position:absolute;top:-5px;right:-5px;background:#DC2626;color:#fff;font-size:10.5px;font-weight:700;
+    min-width:18px;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 4px;}
+  .alerta-card{display:flex;gap:12px;align-items:flex-start;}
+  .alerta-card .ic{font-size:22px;line-height:1}
+  .alerta-card.nao-lido{border-color:#F59E0B;background:#FFFBEB}
+  .alerta-card b.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;
+    background:var(--surface-2);color:var(--text-soft);margin-bottom:4px}
+  .alerta-card .tag.urgente{background:#FEE2E2;color:#991B1B}
+  .offline-bar{display:none;background:#FEF3C7;color:#92400E;font-size:12.5px;text-align:center;padding:7px;
+    border-bottom:1px solid #FDE68A;}
+  .offline-bar.show{display:block}
+  /* ---------- Menu principal (grade de módulos) ---------- */
+  .module-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .module-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px 10px;
+    text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;}
+  .module-card .ic{font-size:28px}
+  .module-card b{font-size:13px;font-weight:600;line-height:1.25}
+  .module-card.soon{opacity:.6}
+  .module-card small{font-size:10px;color:var(--text-mute);text-transform:uppercase;letter-spacing:.04em}
+  /* ---------- Sub-navegação em pílulas (dentro de um módulo) ---------- */
+  .subnav{display:flex;gap:8px;padding:12px 18px 0;overflow-x:auto;}
+  .subnav button{background:var(--surface);border:1px solid var(--border-strong);color:var(--text-soft);
+    padding:8px 16px;border-radius:20px;font-size:12.5px;white-space:nowrap;font-weight:600;}
+  .subnav button.active{background:var(--rain);color:#fff;border-color:var(--rain);}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px;}
+  .section-label{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-mute);
+    font-weight:600;margin:4px 2px 12px;}
+  .mm-row{display:flex;gap:10px}
+  .mm-row input{text-align:center;font-size:22px;font-weight:600;font-family:var(--font-display)}
+  .photo-box{border:1.5px dashed var(--border-strong);border-radius:14px;padding:16px;text-align:center;
+    color:var(--text-soft);font-size:13px;margin-top:14px;position:relative;overflow:hidden;}
+  .photo-box img{max-width:100%;border-radius:10px;display:block;margin:0 auto;}
+  .photo-box input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;}
+  .list-item{display:flex;justify-content:space-between;align-items:center;padding:13px 2px;
+    border-bottom:1px solid var(--border);gap:10px;}
+  .list-item:last-child{border-bottom:none}
+  .li-main{display:flex;flex-direction:column}
+  .li-main b{font-size:14.5px;font-weight:600}
+  .li-main small{color:var(--text-mute);font-size:12px}
+  .li-mm{font-family:var(--font-display);font-size:17px;font-weight:600;color:var(--rain);white-space:nowrap}
+  .badge-pend{font-size:10px;background:#FEF3C7;color:#92400E;padding:2px 7px;border-radius:7px;margin-left:6px;}
+  .empty{color:var(--text-mute);font-size:13.5px;text-align:center;padding:30px 10px;}
+  .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#0F172A;
+    border:1px solid rgba(255,255,255,.08);color:#F1F5F9;padding:11px 18px;border-radius:12px;font-size:13.5px;
+    box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:40;opacity:0;pointer-events:none;transition:.25s;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px);}
+  .mes-sel{background:var(--surface-2);color:var(--text);border:1px solid var(--border-strong);border-radius:9px;
+    padding:7px 12px;font-size:12.5px;}
+  /* ---------- Dashboard ---------- */
+  .kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+  .kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;}
+  .kpi-card .kpi-label{font-size:11px;color:var(--text-mute);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;}
+  .kpi-card .kpi-value{font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--rain);}
+  .kpi-card.kpi-acc .kpi-value{color:var(--accent-2);}
+  .kpi-card .kpi-sub{font-size:11px;color:var(--text-mute);margin-top:2px;}
+  .chart-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px;}
+  .chart-card .chart-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+  .chart-card .chart-head b{font-size:13.5px;font-weight:600}
+  .chart-box{position:relative;height:220px;}
+  .admin-farm-picker{padding:10px 18px 0;}
+  .admin-farm-picker select{font-size:14px}
+  /* Dashboard: permanece no tema escuro original, isolado do tema claro do resto do app */
+  #screenDashboard{
+    --bg:#0B1120;--surface:#131D33;--surface-2:#172339;--border:rgba(148,170,210,.12);
+    --border-strong:rgba(148,170,210,.22);--rain:#38BDF8;--rain-deep:#0EA5E9;--accent-2:#34D399;
+    --danger:#F87171;--text:#E8EEF7;--text-soft:#94A3BC;--text-mute:#5A6A85;
+    background:var(--bg);border-radius:18px;margin:14px 0 0;
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== LOGIN ===================== -->
+<div id="loginScreen" class="screen active">
+  <div class="brand">
+    <div class="logos-row">
+      <img src="assets/logo-santa-otilia.jpg" alt="Fazenda Santa Otília">
+      <img src="assets/logo-ibis.png" alt="Ibis Agrária Ltda">
+    </div>
+  </div>
+  <label>Fazenda</label>
+  <select id="loginFazenda">
+    <option value="admin">Administração</option>
+    <option value="fal">Fazenda Alvorada</option>
+    <option value="fcl">Fazenda Córrego Limpo</option>
+    <option value="fcr">Fazenda Cristal</option>
+    <option value="fdm">Fazenda da Mata</option>
+    <option value="ffi">Fazenda Firme</option>
+    <option value="fsd">Fazenda São Domingos</option>
+    <option value="fsm">Fazenda Santa Maria</option>
+    <option value="fso">Fazenda Santa Otília</option>
+  </select>
+  <label>Senha</label>
+  <input type="password" id="loginSenha" placeholder="Senha da fazenda" autocomplete="current-password">
+  <button class="btn-primary" id="btnLogin">Entrar</button>
+  <div class="err" id="loginErr"></div>
+</div>
+
+<!-- ===================== APP ===================== -->
+<div id="appShell" style="display:none">
+  <div class="offline-bar" id="offlineBar">Sem conexão — os lançamentos ficam salvos e sincronizam sozinhos quando a internet voltar.</div>
+  <header class="topbar">
+    <button class="iconbtn" id="btnBack" style="display:none">←</button>
+    <div class="farmname" id="farmTitle">—<small id="farmSub"></small></div>
+    <div style="display:flex;gap:8px">
+      <button class="iconbtn" id="btnAlertas">🔔<span class="badge" id="alertasBadge" style="display:none">0</span></button>
+      <button class="iconbtn" id="btnLogout">⎋</button>
+    </div>
+  </header>
+
+  <div class="admin-farm-picker" id="adminFarmPicker" style="display:none">
+    <label style="margin-top:0">Visualizando fazenda</label>
+    <select id="selFarmAtivo">
+      <option value="fal">Fazenda Alvorada</option>
+      <option value="fcl">Fazenda Córrego Limpo</option>
+      <option value="fcr">Fazenda Cristal</option>
+      <option value="fdm">Fazenda da Mata</option>
+      <option value="ffi">Fazenda Firme</option>
+      <option value="fsd">Fazenda São Domingos</option>
+      <option value="fsm">Fazenda Santa Maria</option>
+      <option value="fso">Fazenda Santa Otília</option>
+    </select>
+  </div>
+
+  <!-- ---- Menu principal ---- -->
+  <div class="screen active" id="screenHome">
+    <div class="section-label">O que você quer fazer?</div>
+    <div class="module-grid" id="homeGrid">
+      <div class="module-card" data-open="screenLancar"><span class="ic">🌧️</span><b>Chuva</b></div>
+      <div class="module-card" data-open="screenMapaTalhoes"><span class="ic">🗺️</span><b>Mapa de Talhões</b></div>
+      <div class="module-card" data-open="screenReceituario"><span class="ic">📄</span><b>Receituário</b></div>
+      <div class="module-card" data-open="screenAgricultura"><span class="ic">🌱</span><b>Agricultura</b></div>
+      <div class="module-card" data-open="screenPecuariaMenu"><span class="ic">🐂</span><b>Pecuária</b></div>
+      <div class="module-card" id="homeCardAdmin" data-open="screenAdmin" style="display:none"><span class="ic">⚙️</span><b>Administração</b></div>
+    </div>
+  </div>
+
+  <!-- ---- Alertas (desmatamento / queimadas) ---- -->
+  <div class="screen" id="screenAlertas">
+    <div class="section-label" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>Alertas de desmatamento e queimadas</span>
+      <button class="iconbtn" id="btnAlertasFiltro" style="width:auto;padding:0 12px;font-size:12.5px">Mostrar lidos</button>
+    </div>
+    <div id="cardAlertas"><div class="empty">Carregando...</div></div>
+  </div>
+
+  <!-- ---- Chuva: sub-navegação (Lançar / Histórico / Painel) ---- -->
+  <div class="subnav" id="chuvaSubnav" style="display:none">
+    <button data-sub="screenLancar" class="active">Lançar</button>
+    <button data-sub="screenHistorico">Histórico</button>
+    <button data-sub="screenDashboard">Painel</button>
+  </div>
+
+  <!-- ---- Lançar ---- -->
+  <div class="screen" id="screenLancar">
+    <div class="section-label">Novo lançamento</div>
+    <div class="card">
+      <label>Pluviômetro</label>
+      <select id="selPluv"></select>
+      <label>Data</label>
+      <input type="date" id="inpData">
+      <label>Chuva (mm)</label>
+      <div class="mm-row"><input type="number" step="0.1" min="0" id="inpMm" placeholder="0,0"></div>
+      <button class="btn-primary" id="btnSalvar">Salvar lançamento</button>
+      <div class="err" id="salvarErr"></div>
+    </div>
+  </div>
+
+  <!-- ---- Histórico ---- -->
+  <div class="screen" id="screenHistorico">
+    <div class="section-label" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>Histórico</span>
+      <select class="mes-sel" id="selMes"></select>
+    </div>
+    <div class="card" id="cardHistorico"><div class="empty">Carregando...</div></div>
+    <button class="btn-primary" id="btnExportarCsv" style="margin-top:4px">Exportar CSV</button>
+  </div>
+
+  <!-- ---- Agricultura: submenu ---- -->
+  <div class="screen" id="screenAgricultura">
+    <div class="section-label">Agricultura</div>
+    <div class="module-grid">
+      <div class="module-card" data-open="screenAgro"><span class="ic">🧪</span><b>Tratos Culturais</b></div>
+      <div class="module-card" data-open="screenPreparoSolo"><span class="ic">🚜</span><b>Preparo de Solo</b></div>
+      <div class="module-card" data-open="screenMonitoramento"><span class="ic">🔍</span><b>Monitoramento</b></div>
+      <div class="module-card soon" data-soon="Plantio"><span class="ic">🌿</span><b>Plantio</b><small>em breve</small></div>
+      <div class="module-card soon" data-soon="Colheita"><span class="ic">🌽</span><b>Colheita</b><small>em breve</small></div>
+    </div>
+  </div>
+
+  <!-- ---- Pecuária: submenu ---- -->
+  <div class="screen" id="screenPecuariaMenu">
+    <div class="section-label">Pecuária</div>
+    <div class="module-grid">
+      <div class="module-card" data-open="screenPecuaria"><span class="ic">🐮</span><b>Lotes &amp; Movimentações</b></div>
+      <div class="module-card" data-open="screenReformaPasto"><span class="ic">🚜</span><b>Reforma de Pasto</b></div>
+      <div class="module-card" data-open="screenSuplementacao"><span class="ic">🧂</span><b>Suplementação</b></div>
+    </div>
+  </div>
+
+  <!-- ---- Mapa de Talhões (placeholder) ---- -->
+  <div class="screen" id="screenMapaTalhoes">
+    <div class="section-label">Mapa de Talhões</div>
+    <div class="card">
+      <div class="empty">Em construção — vamos trazer o contorno real dos talhões (a partir dos shapefiles/KML que você já usa no QGIS) numa próxima etapa. Por enquanto, a lista de talhões cadastrados fica em Administração.</div>
+    </div>
+  </div>
+
+  <!-- ---- Receituário (placeholder) ---- -->
+  <div class="screen" id="screenReceituario">
+    <div class="section-label">Receituário</div>
+    <div class="card">
+      <div class="empty">Em construção — baseado no modelo da Santa Otília. Assim que você mandar a logo e a cor da Ibis Terenos, montamos a emissão por aqui, reaproveitando os talhões e o catálogo de produtos já cadastrados.</div>
+    </div>
+  </div>
+
+  <!-- ---- Genérico: módulo ainda não construído ---- -->
+  <div class="screen" id="screenEmBreve">
+    <div class="section-label" id="emBreveTitulo">Em breve</div>
+    <div class="card"><div class="empty">Esse módulo ainda não foi construído. Em breve chega por aqui.</div></div>
+  </div>
+
+  <!-- ---- Agro (aplicação de insumos) ---- -->
+  <div class="screen" id="screenAgro">
+    <div class="section-label">Nova aplicação</div>
+    <div class="card">
+      <label>Talhão</label>
+      <select id="agroSelTalhao"><option value="">Carregando...</option></select>
+      <label>Categoria</label>
+      <select id="agroSelCategoria"><option value="">Todas as categorias</option></select>
+      <label>Produto</label>
+      <input list="agroProdutosList" id="agroProdutoBusca" placeholder="Digite pra buscar o produto...">
+      <datalist id="agroProdutosList"></datalist>
+      <label>Dose por hectare</label>
+      <div class="mm-row">
+        <input type="number" step="0.01" min="0" id="agroDose" placeholder="0,00">
+        <select id="agroUnidade" style="max-width:90px">
+          <option value="L">L</option><option value="kg">kg</option><option value="mL">mL</option><option value="g">g</option>
+        </select>
+      </div>
+      <label>Área de aplicação (ha)</label>
+      <input type="number" step="0.1" min="0" id="agroArea" placeholder="Área do talhão">
+      <label>Quantidade total</label>
+      <input type="text" id="agroQtdTotal" readonly style="opacity:.75">
+      <label>Data</label>
+      <input type="date" id="agroData">
+      <label>Horímetro do trator</label>
+      <div class="mm-row">
+        <input type="number" step="0.1" min="0" id="agroHorIni" placeholder="Inicial, ex: 1200,0">
+        <input type="number" step="0.1" min="0" id="agroHorFim" placeholder="Final, ex: 1208,0">
+      </div>
+      <input type="text" id="agroHorasTrab" readonly placeholder="Horas trabalhadas" style="opacity:.75;margin-top:6px">
+      <label>Carência (dias) — opcional</label>
+      <input type="number" min="0" id="agroCarencia" placeholder="Ex: 10">
+      <button class="btn-primary" id="btnAgroSalvar">Salvar aplicação</button>
+      <div class="err" id="agroErr"></div>
+    </div>
+
+    <div class="section-label" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>Histórico de aplicações</span>
+      <select class="mes-sel" id="agroSelMes"></select>
+    </div>
+    <div class="card" id="cardAgroHistorico"><div class="empty">Carregando...</div></div>
+    <button class="btn-primary" id="btnAgroExportarCsv" style="margin-top:4px">Exportar CSV</button>
+  </div>
+
+  <!-- ---- Preparo de Solo ---- -->
+  <div class="screen" id="screenPreparoSolo">
+    <div class="section-label">Novo preparo de solo</div>
+    <div class="card">
+      <label>Talhão</label>
+      <select id="prepSelTalhao"><option value="">Carregando...</option></select>
+      <label>Tipo de serviço</label>
+      <select id="prepTipoServico">
+          <option>Gradagem Aradora</option>
+          <option>Gradagem Niveladora</option>
+          <option>Subsolagem</option>
+          <option>Escarificação</option>
+          <option>Aração</option>
+          <option>Calagem</option>
+          <option>Gessagem</option>
+          <option>Outro</option>
+      </select>
+      <label>Data</label>
+      <input type="date" id="prepData">
+      <label>Horímetro do trator</label>
+      <div class="mm-row">
+        <input type="number" step="0.1" min="0" id="prepHorIni" placeholder="Inicial, ex: 1200,0">
+        <input type="number" step="0.1" min="0" id="prepHorFim" placeholder="Final, ex: 1208,0">
+      </div>
+      <input type="text" id="prepHorasTrab" readonly placeholder="Horas trabalhadas" style="opacity:.75;margin-top:6px">
+      <label>Observação</label>
+      <input id="prepObs" placeholder="Opcional">
+      <button class="btn-primary" id="btnPrepSalvar">Salvar preparo</button>
+      <div class="err" id="prepErr"></div>
+    </div>
+
+    <div class="section-label" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>Histórico de preparos</span>
+      <select class="mes-sel" id="prepSelMes"></select>
+    </div>
+    <div class="card" id="cardPrepHistorico"><div class="empty">Carregando...</div></div>
+    <button class="btn-primary" id="btnPrepExportarCsv" style="margin-top:4px">Exportar CSV</button>
+  </div>
+
+  <!-- ---- Monitoramento (Pragas/Doenças/Daninhas) ---- -->
+  <div class="screen" id="screenMonitoramento">
+    <div class="section-label">Novo monitoramento</div>
+    <div class="card">
+      <label>Talhão</label>
+      <select id="monSelTalhao"><option value="">Carregando...</option></select>
+      <label>Data</label>
+      <input type="date" id="monData">
+      <label>Foto (opcional — vale para todos os alvos deste monitoramento)</label>
+      <input type="file" accept="image/*" capture="environment" id="monFoto">
+      <div id="monFotoPreviewWrap" style="display:none;margin-top:8px">
+        <img id="monFotoPreview" style="max-width:100%;border-radius:10px;border:1px solid var(--border)">
+      </div>
+      <label>Observação geral</label>
+      <textarea id="monObs" rows="3" placeholder="Opcional" style="width:100%;box-sizing:border-box;font-family:inherit;font-size:15px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);margin-top:6px;resize:vertical"></textarea>
+    </div>
+
+    <div class="section-label">Alvos encontrados</div>
+    <div class="card">
+      <label>Tipo</label>
+      <select id="monTipo">
+        <option value="Praga (inseto/ácaro)">Praga</option>
+        <option value="Doença (fungo/bactéria)">Doença</option>
+        <option value="Planta Daninha">Planta daninha</option>
+        <option value="Deficiência Nutricional">Deficiência nutricional</option>
+        <option value="Outro">Outro</option>
+      </select>
+      <label>Alvo</label>
+      <input list="monAlvosList" id="monAlvoBusca" placeholder="Digite pra buscar o alvo...">
+      <datalist id="monAlvosList"></datalist>
+      <label>Quantidade/contagem (opcional)</label>
+      <input type="number" step="0.01" min="0" id="monQtd" placeholder="Ex: nº de plantas, insetos por m²...">
+      <button class="btn-primary" id="btnMonIncluirAlvo" style="background:var(--accent-2)">+ Incluir alvo</button>
+
+      <div id="cardMonAlvosAdicionados" style="margin-top:12px"></div>
+
+      <button class="btn-primary" id="btnMonSalvar" style="margin-top:14px">Salvar monitoramento</button>
+      <div class="err" id="monErr"></div>
+    </div>
+
+    <div class="section-label" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>Histórico de monitoramentos</span>
+      <select class="mes-sel" id="monSelMes"></select>
+    </div>
+    <div class="card" id="cardMonHistorico"><div class="empty">Carregando...</div></div>
+    <button class="btn-primary" id="btnMonExportarCsv" style="margin-top:4px">Exportar CSV</button>
+    <button class="btn-primary" id="btnIrRelatorio" style="margin-top:8px;background:var(--accent-2)">Gerar Relatório (PDF)</button>
+  </div>
+
+  <!-- ---- Relatório de monitoramento (PDF) ---- -->
+  <div class="screen" id="screenRelatorio">
+    <div class="section-label">Gerar relatório</div>
+    <div class="card">
+      <label>Talhão (opcional — todos se vazio)</label>
+      <select id="relSelTalhao"><option value="">Todos os talhões</option></select>
+      <label>Data inicial</label>
+      <input type="date" id="relDataIni">
+      <label>Data final</label>
+      <input type="date" id="relDataFim">
+      <button class="btn-primary" id="btnRelBuscar">Buscar registros</button>
+    </div>
+    <div class="section-label">Registros encontrados</div>
+    <div class="card" id="cardRelLista"><div class="empty">Defina o período e clique em Buscar.</div></div>
+    <button class="btn-primary" id="btnRelGerarPdf" style="margin-top:4px;display:none">Gerar PDF</button>
+    <div class="err" id="relErr"></div>
+  </div>
+
+  <!-- ---- Pecuária ---- -->
+  <div class="screen" id="screenPecuaria">
+    <div class="section-label">Lotes de animais</div>
+    <div class="card">
+      <label>Nome do lote</label>
+      <input id="pecNovoNome" placeholder="Ex: Lote 1, Bezerros Pasto 3...">
+      <label>Categoria</label>
+      <select id="pecCategoria">
+        <option>Cria</option><option>Recria</option><option>Engorda</option><option>Matrizes</option><option>Outros</option>
+      </select>
+      <label>Quantidade de animais</label>
+      <input type="number" min="0" id="pecQtd" placeholder="0">
+      <label>Talhão/pasto atual</label>
+      <select id="pecSelTalhao"><option value="">Selecione (opcional)</option></select>
+      <button class="btn-primary" id="btnPecAddLote">Adicionar lote</button>
+    </div>
+    <div class="section-label">Lotes cadastrados</div>
+    <div class="card" id="cardPecLotes"><div class="empty">Carregando...</div></div>
+
+    <div class="section-label">Registrar movimentação</div>
+    <div class="card">
+      <label>Lote</label>
+      <select id="movSelLote"><option value="">Carregando...</option></select>
+      <label>Tipo</label>
+      <select id="movTipo">
+        <option>Entrada</option><option>Saída</option><option>Transferência</option><option>Morte</option><option>Venda</option>
+      </select>
+      <label>Quantidade</label>
+      <input type="number" min="0" id="movQtd" placeholder="0">
+      <label>Data</label>
+      <input type="date" id="movData">
+      <label>Observação</label>
+      <input id="movObs" placeholder="Opcional">
+      <button class="btn-primary" id="btnMovSalvar">Registrar movimentação</button>
+      <div class="err" id="movErr"></div>
+    </div>
+    <div class="section-label">Últimas movimentações</div>
+    <div class="card" id="cardMovimentacoes"><div class="empty">Carregando...</div></div>
+  </div>
+
+  <!-- ---- Reforma de Pasto ---- -->
+  <div class="screen" id="screenReformaPasto">
+    <div class="section-label">Nova reforma de pastagem</div>
+    <div class="card">
+      <label>Talhão/Invernada</label>
+      <select id="refSelTalhao"><option value="">Carregando...</option></select>
+      <label>Data</label>
+      <input type="date" id="refData">
+      <label>Horímetro do trator</label>
+      <div class="mm-row">
+        <input type="number" step="0.1" min="0" id="refHorIni" placeholder="Inicial, ex: 1200,0">
+        <input type="number" step="0.1" min="0" id="refHorFim" placeholder="Final, ex: 1208,0">
+      </div>
+      <input type="text" id="refHorasTrab" readonly placeholder="Horas trabalhadas" style="opacity:.75;margin-top:6px">
+      <label>Preparo de solo realizado</label>
+      <select id="refTipoServico">
+          <option value="">Nenhum / não se aplica</option>
+          <option>Gradagem Aradora</option>
+          <option>Gradagem Niveladora</option>
+          <option>Subsolagem</option>
+          <option>Escarificação</option>
+          <option>Aração</option>
+          <option>Calagem</option>
+          <option>Gessagem</option>
+          <option>Outro</option>
+      </select>
+      <label>Semente utilizada</label>
+      <input id="refSemente" placeholder="Ex: Mombaça, Zuri, Piatã...">
+      <label>Quantidade de semente (kg)</label>
+      <input type="number" step="0.01" min="0" id="refQtdSemente" placeholder="0,00">
+      <label>Calcário (kg ou t) — opcional</label>
+      <input type="number" step="0.01" min="0" id="refQtdCalcario" placeholder="0,00">
+      <label>Outros insumos</label>
+      <input id="refOutrosInsumos" placeholder="Ex: fertilizante, gesso...">
+      <label>Observação</label>
+      <input id="refObs" placeholder="Opcional">
+      <button class="btn-primary" id="btnRefSalvar">Salvar reforma</button>
+      <div class="err" id="refErr"></div>
+    </div>
+
+    <div class="section-label" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>Histórico de reformas</span>
+      <select class="mes-sel" id="refSelMes"></select>
+    </div>
+    <div class="card" id="cardRefHistorico"><div class="empty">Carregando...</div></div>
+    <button class="btn-primary" id="btnRefExportarCsv" style="margin-top:4px">Exportar CSV</button>
+  </div>
+
+  <!-- ---- Suplementação animal ---- -->
+  <div class="screen" id="screenSuplementacao">
+    <div class="section-label">Nova suplementação</div>
+    <div class="card">
+      <label>Talhão/Invernada</label>
+      <select id="supSelTalhao"><option value="">Carregando...</option></select>
+      <label>Tipo de suplemento</label>
+      <input id="supTipo" placeholder="Ex: Sal mineral, Proteinado, Ração...">
+      <label>Quantidade (kg)</label>
+      <input type="number" step="0.01" min="0" id="supQtd" placeholder="0,00">
+      <label>Data</label>
+      <input type="date" id="supData">
+      <label>Observação</label>
+      <input id="supObs" placeholder="Opcional">
+      <button class="btn-primary" id="btnSupSalvar">Salvar suplementação</button>
+      <div class="err" id="supErr"></div>
+    </div>
+
+    <div class="section-label" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>Histórico de suplementação</span>
+      <select class="mes-sel" id="supSelMes"></select>
+    </div>
+    <div class="card" id="cardSupHistorico"><div class="empty">Carregando...</div></div>
+    <button class="btn-primary" id="btnSupExportarCsv" style="margin-top:4px">Exportar CSV</button>
+  </div>
+
+  <!-- ---- Dashboard ---- -->
+  <div class="screen" id="screenDashboard">
+    <div class="section-label">Resumo</div>
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Acumulado 7 lançamentos</div><div class="kpi-value" id="kpi7">—</div><div class="kpi-sub">mm somados</div></div>
+      <div class="kpi-card kpi-acc"><div class="kpi-label">Acumulado no mês</div><div class="kpi-value" id="kpiMes">—</div><div class="kpi-sub" id="kpiMesLabel">mm</div></div>
+      <div class="kpi-card"><div class="kpi-label">Dias sem chuva (mês)</div><div class="kpi-value" id="kpiSemChuva">—</div><div class="kpi-sub">0,0 mm registrado</div></div>
+      <div class="kpi-card"><div class="kpi-label">Dias chuva fraca (mês)</div><div class="kpi-value" id="kpiFraca">—</div><div class="kpi-sub">0,1 a 4,9 mm</div></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-head"><b>Chuva diária (média da fazenda)</b><select class="mes-sel" id="selAnoDiario"></select></div>
+      <div class="chart-box"><canvas id="chartDiario"></canvas></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-head"><b>Por pluviômetro</b><select class="mes-sel" id="selAnoPluv"></select></div>
+      <div class="chart-box"><canvas id="chartPluv"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ---- Admin ---- -->
+  <div class="screen" id="screenAdmin">
+    <div class="section-label">Pluviômetros — <span id="adminFazendaLabel"></span></div>
+    <div class="card">
+      <label>Nome do novo pluviômetro</label>
+      <input id="adminNovoNome" placeholder="Ex: Sede, Talhão 3...">
+      <label>Latitude</label>
+      <input id="adminLat" type="text" inputmode="decimal" placeholder="Ex: -20.4697">
+      <label>Longitude</label>
+      <input id="adminLng" type="text" inputmode="decimal" placeholder="Ex: -54.6201">
+      <button class="btn-primary" id="btnAdminAdd">Adicionar pluviômetro</button>
+    </div>
+    <div class="section-label">Lista atual</div>
+    <div class="card" id="cardAdminLista"><div class="empty">Carregando...</div></div>
+
+    <div class="section-label">Talhões — <span id="adminFazendaLabel2"></span></div>
+    <div class="card">
+      <label>Nome do talhão</label>
+      <input id="adminTalhaoNome" placeholder="Ex: Sede, Talhão 3...">
+      <label>Área (ha)</label>
+      <input id="adminTalhaoArea" type="number" step="0.1" min="0" placeholder="Ex: 150">
+      <label>Cultura atual — opcional</label>
+      <input id="adminTalhaoCultura" placeholder="Ex: Soja, Milho, Pastagem...">
+      <button class="btn-primary" id="btnAdminTalhaoAdd">Adicionar talhão</button>
+    </div>
+    <div class="card" id="cardAdminTalhoes"><div class="empty">Carregando...</div></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+  getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
+  initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+  collection, doc, addDoc, setDoc, updateDoc, getDocs, query, orderBy, where, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+// Fotos do monitoramento vão para o Cloudinary (plano gratuito, sem cartão),
+// não para o Firebase Storage — só a URL da foto é salva no Firestore.
+const CLOUDINARY_CLOUD = "zgemx1dm";
+const CLOUDINARY_PRESET = "appagro_fotos";
+async function uploadFotoCloudinary(file){
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("upload_preset", CLOUDINARY_PRESET);
+  const resp = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/image/upload`, { method: "POST", body: fd });
+  if(!resp.ok) throw new Error("Falha no upload da foto.");
+  const data = await resp.json();
+  return data.secure_url;
+}
+
+// ===== Config do Firebase (projeto APP-AGRO) =====
+const firebaseConfig = {
+  apiKey: "AIzaSyAD0_jKv7U77IPD2kWczCgXDjCaxxwTgx0",
+  authDomain: "app-agro-7de6c.firebaseapp.com",
+  projectId: "app-agro-7de6c",
+  storageBucket: "app-agro-7de6c.firebasestorage.app",
+  messagingSenderId: "597590809210",
+  appId: "1:597590809210:web:98354df89849b58ed3b9c3",
+  measurementId: "G-JSB6FYM5R4"
+};
+
+const EMAIL_DOMAIN = "@appagro.fazenda";
+const FAZENDAS = {
+  fsd: { nome: "Fazenda São Domingos", municipio: "Bonito, MS" },
+  fso: { nome: "Fazenda Santa Otília", municipio: "Porto Murtinho, MS" },
+  fcr: { nome: "Fazenda Cristal", municipio: "" },
+  ffi: { nome: "Fazenda Firme", municipio: "Corumbá, MS" },
+  fcl: { nome: "Fazenda Córrego Limpo", municipio: "Terenos, MS" },
+  fsm: { nome: "Fazenda Santa Maria", municipio: "" },
+  fdm: { nome: "Fazenda da Mata", municipio: "" },
+  fal: { nome: "Fazenda Alvorada", municipio: "" }
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = initializeFirestore(app, {
+  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+});
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+
+// ---------- helpers ----------
+const $ = (id) => document.getElementById(id);
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._h); toast._h = setTimeout(()=>t.classList.remove("show"), 2600);
+}
+function todayStr(){ const d=new Date(); return d.toISOString().slice(0,10); }
+function fmtBR(iso){ const [y,m,d]=iso.split("-"); return `${d}/${m}/${y}`; }
+
+// ---------- horímetro do trator (Tratos Culturais, Preparo de Solo, Reforma de Pasto) ----------
+function calcularHorasTrabalhadas(prefixo){
+  const ini = parseFloat(($(prefixo+"HorIni").value||"").replace(",", "."));
+  const fim = parseFloat(($(prefixo+"HorFim").value||"").replace(",", "."));
+  const el = $(prefixo+"HorasTrab");
+  el.value = (!isNaN(ini) && !isNaN(fim) && fim>=ini) ? (fim-ini).toFixed(1).replace(".", ",") + " h trabalhadas" : "";
+}
+function lerHorimetro(prefixo){
+  const ini = parseFloat(($(prefixo+"HorIni").value||"").replace(",", "."));
+  const fim = parseFloat(($(prefixo+"HorFim").value||"").replace(",", "."));
+  if(isNaN(ini) || isNaN(fim) || fim<ini) return { horimetroInicial: null, horimetroFinal: null, horasTrabalhadas: null };
+  return { horimetroInicial: ini, horimetroFinal: fim, horasTrabalhadas: Number((fim-ini).toFixed(2)) };
+}
+function limparHorimetro(prefixo){
+  $(prefixo+"HorIni").value = ""; $(prefixo+"HorFim").value = ""; $(prefixo+"HorasTrab").value = "";
+}
+["agro","prep","ref"].forEach(pref=>{
+  $(pref+"HorIni").oninput = () => calcularHorasTrabalhadas(pref);
+  $(pref+"HorFim").oninput = () => calcularHorasTrabalhadas(pref);
+});
+
+window.addEventListener("online", ()=>$("offlineBar").classList.remove("show"));
+window.addEventListener("offline", ()=>$("offlineBar").classList.add("show"));
+if(!navigator.onLine) $("offlineBar").classList.add("show");
+
+// ---------- login ----------
+$("btnLogin").onclick = async () => {
+  const fid = $("loginFazenda").value;
+  const senha = $("loginSenha").value.trim();
+  $("loginErr").textContent = "";
+  if(!senha){ $("loginErr").textContent = "Digite a senha."; return; }
+  $("btnLogin").disabled = true; $("btnLogin").textContent = "Entrando...";
+  try{
+    await signInWithEmailAndPassword(auth, fid + EMAIL_DOMAIN, senha);
+  }catch(e){
+    $("loginErr").textContent = "Fazenda ou senha incorretos.";
+  }finally{
+    $("btnLogin").disabled = false; $("btnLogin").textContent = "Entrar";
+  }
+};
+
+let currentFid = null;   // quem fez login (admin ou a própria fazenda)
+let farmAtivo = null;    // fazenda cujos dados estão sendo exibidos (= currentFid, exceto p/ admin)
+let isAdminUser = false;
+let pluvCache = [];
+
+onAuthStateChanged(auth, async (user) => {
+  if(!user){
+    $("loginScreen").classList.add("active");
+    $("appShell").style.display = "none";
+    return;
+  }
+  currentFid = user.email.split("@")[0];
+  isAdminUser = currentFid === "admin";
+  $("loginScreen").classList.remove("active");
+  $("appShell").style.display = "block";
+
+  if(isAdminUser){
+    farmAtivo = $("selFarmAtivo").value || "fsd";
+    $("selFarmAtivo").value = farmAtivo;
+    atualizarTituloFazenda();
+    $("adminFarmPicker").style.display = "block";
+    $("homeCardAdmin").style.display = "flex";
+    $("inpData").value = todayStr();
+  }else{
+    farmAtivo = currentFid;
+    $("adminFarmPicker").style.display = "none";
+    atualizarTituloFazenda();
+    $("inpData").value = todayStr();
+  }
+  irParaHome();
+  atualizarBadgeAlertas(farmAtivo);
+});
+
+function atualizarTituloFazenda(){
+  const f = FAZENDAS[farmAtivo] || {nome:farmAtivo, municipio:""};
+  $("farmTitle").innerHTML = isAdminUser
+    ? `Administração<small>Vendo: ${f.nome}</small>`
+    : `${f.nome}<small>${f.municipio}</small>`;
+}
+
+$("selFarmAtivo").onchange = async () => {
+  farmAtivo = $("selFarmAtivo").value;
+  atualizarTituloFazenda();
+  await carregarTela(screenStack[screenStack.length-1]);
+  atualizarBadgeAlertas(farmAtivo);
+};
+
+$("btnLogout").onclick = () => signOut(auth);
+$("btnAlertas").onclick = () => abrirTela("screenAlertas");
+
+// ---------- navegação (Home → módulo → submódulo, em pilha) ----------
+let screenStack = ["screenHome"];
+const TELAS_CHUVA = ["screenLancar","screenHistorico","screenDashboard"];
+
+function mostrarTela(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  $("btnBack").style.display = (id === "screenHome") ? "none" : "flex";
+  const dentroDaChuva = TELAS_CHUVA.includes(id);
+  $("chuvaSubnav").style.display = dentroDaChuva ? "flex" : "none";
+  if(dentroDaChuva){
+    document.querySelectorAll("#chuvaSubnav button").forEach(b=>b.classList.toggle("active", b.dataset.sub===id));
+  }
+}
+function irParaHome(){
+  screenStack = ["screenHome"];
+  mostrarTela("screenHome");
+}
+async function abrirTela(id){
+  screenStack.push(id);
+  mostrarTela(id);
+  await carregarTela(id);
+}
+async function trocarTela(id){ // substitui o topo da pilha (ex: pílulas dentro da Chuva)
+  screenStack[screenStack.length-1] = id;
+  mostrarTela(id);
+  await carregarTela(id);
+}
+$("btnBack").onclick = async () => {
+  screenStack.pop();
+  const anterior = screenStack[screenStack.length-1] || "screenHome";
+  if(!screenStack.length) screenStack = ["screenHome"];
+  mostrarTela(anterior);
+  await carregarTela(anterior);
+};
+async function carregarTela(id){
+  if(id === "screenHistorico") await loadHistorico(farmAtivo);
+  else if(id === "screenDashboard") await loadDashboard(farmAtivo);
+  else if(id === "screenAdmin"){ await loadAdminPluviometros(); await loadAdminTalhoes(); }
+  else if(id === "screenLancar") await loadPluviometros(farmAtivo);
+  else if(id === "screenAgro") await loadAgro(farmAtivo);
+  else if(id === "screenMonitoramento") await loadMonitoramento(farmAtivo);
+  else if(id === "screenRelatorio") await loadRelatorioFiltros(farmAtivo);
+  else if(id === "screenPreparoSolo") await loadPreparoSolo(farmAtivo);
+  else if(id === "screenPecuaria") await loadPecuaria(farmAtivo);
+  else if(id === "screenReformaPasto") await loadReformaPasto(farmAtivo);
+  else if(id === "screenSuplementacao") await loadSuplementacao(farmAtivo);
+  else if(id === "screenAlertas") await loadAlertas(farmAtivo);
+}
+
+// ---------- Alertas (desmatamento/queimadas, gravados pelo robô do GitHub Actions) ----------
+let alertasCache = [];
+let mostrarAlertasLidos = false;
+async function atualizarBadgeAlertas(fid){
+  try{
+    const snap = await getDocs(collection(db, "fazendas", fid, "alertas"));
+    let naoLidos = 0;
+    snap.forEach(d => { if(!d.data().lido) naoLidos++; });
+    const badge = $("alertasBadge");
+    if(naoLidos > 0){ badge.textContent = naoLidos > 99 ? "99+" : naoLidos; badge.style.display = "flex"; }
+    else badge.style.display = "none";
+  }catch(e){ /* offline ou sem permissão — ignora silenciosamente */ }
+}
+async function loadAlertas(fid){
+  const card = $("cardAlertas");
+  card.innerHTML = `<div class="empty">Carregando...</div>`;
+  try{
+    const snap = await getDocs(collection(db, "fazendas", fid, "alertas"));
+    alertasCache = [];
+    snap.forEach(d => alertasCache.push({ id: d.id, ...d.data() }));
+    alertasCache.sort((a,b) => (b.data||"").localeCompare(a.data||""));
+    renderAlertas();
+  }catch(e){
+    card.innerHTML = `<div class="empty">Erro ao carregar alertas (sem conexão?)</div>`;
+  }
+}
+function renderAlertas(){
+  const card = $("cardAlertas");
+  const lista = alertasCache.filter(a => mostrarAlertasLidos || !a.lido);
+  $("btnAlertasFiltro").textContent = mostrarAlertasLidos ? "Mostrar só não lidos" : "Mostrar lidos";
+  if(!lista.length){ card.innerHTML = `<div class="empty">Nenhum alerta${mostrarAlertasLidos ? "" : " não lido"}.</div>`; return; }
+  card.innerHTML = lista.map(a => {
+    const isQueimada = a.tipo === "queimada";
+    const urgente = isQueimada && a.dentroFazenda;
+    const tituloTipo = isQueimada ? "Queimada" : "Desmatamento";
+    const tagTexto = isQueimada ? (a.dentroFazenda ? "Dentro da fazenda" : "No entorno (20km)") : (a.classname || "Alerta");
+    const detalhe = isQueimada
+      ? `Foco de calor em ${fmtBR(a.data)}${a.lat!=null ? ` · <a href="https://www.google.com/maps?q=${a.lat},${a.lon}" target="_blank">ver no mapa</a>` : ""}`
+      : `${a.areaHa ? a.areaHa + " ha · " : ""}${a.municipio || ""} · ${fmtBR(a.data)}`;
+    return `
+      <div class="card alerta-card ${a.lido ? "" : "nao-lido"}" data-id="${a.id}">
+        <span class="ic">${isQueimada ? "🔥" : "🪓"}</span>
+        <div style="flex:1">
+          <b class="tag ${urgente ? "urgente" : ""}">${tagTexto}</b>
+          <div><b>${tituloTipo}</b></div>
+          <small style="color:var(--text-mute)">${detalhe}</small>
+        </div>
+        ${a.lido ? "" : `<button class="iconbtn" data-marcar="${a.id}" title="Marcar como lido" style="width:auto;padding:0 10px;font-size:12px">Lido</button>`}
+      </div>`;
+  }).join("");
+  card.querySelectorAll("button[data-marcar]").forEach(btn => {
+    btn.onclick = async () => {
+      const id = btn.dataset.marcar;
+      try{
+        await updateDoc(doc(db, "fazendas", farmAtivo, "alertas", id), { lido: true });
+        const a = alertasCache.find(x => x.id === id);
+        if(a) a.lido = true;
+        renderAlertas();
+        atualizarBadgeAlertas(farmAtivo);
+      }catch(e){ toast("Erro ao marcar como lido."); }
+    };
+  });
+}
+$("btnAlertasFiltro").onclick = () => { mostrarAlertasLidos = !mostrarAlertasLidos; renderAlertas(); };
+
+document.querySelectorAll("#homeGrid .module-card[data-open]").forEach(el=>{
+  el.onclick = () => abrirTela(el.dataset.open);
+});
+document.querySelectorAll("#screenAgricultura .module-card[data-open], #screenPecuariaMenu .module-card[data-open]").forEach(el=>{
+  el.onclick = () => abrirTela(el.dataset.open);
+});
+document.querySelectorAll(".module-card.soon[data-soon]").forEach(el=>{
+  el.onclick = () => {
+    $("emBreveTitulo").textContent = el.dataset.soon;
+    abrirTela("screenEmBreve");
+  };
+});
+document.querySelectorAll("#chuvaSubnav button[data-sub]").forEach(btn=>{
+  btn.onclick = () => trocarTela(btn.dataset.sub);
+});
+
+// ---------- pluviômetros (lançamento) ----------
+async function loadPluviometros(fid){
+  const sel = $("selPluv");
+  sel.innerHTML = "<option>Carregando...</option>";
+  try{
+    const snap = await getDocs(collection(db, "fazendas", fid, "pluviometros"));
+    pluvCache = [];
+    snap.forEach(d=>{ const v=d.data(); if(v.ativo!==false) pluvCache.push({id:d.id, nome:v.nome}); });
+    pluvCache.sort((a,b)=>a.nome.localeCompare(b.nome));
+    sel.innerHTML = pluvCache.length
+      ? pluvCache.map(p=>`<option value="${p.id}">${p.nome}</option>`).join("")
+      : "<option value=''>Nenhum pluviômetro cadastrado</option>";
+  }catch(e){
+    sel.innerHTML = "<option>Erro ao carregar (sem conexão?)</option>";
+  }
+}
+
+// ---------- salvar lançamento ----------
+$("btnSalvar").onclick = async () => {
+  const pluvId = $("selPluv").value;
+  const data = $("inpData").value;
+  const mm = parseFloat(($("inpMm").value || "").replace(",", "."));
+  $("salvarErr").textContent = "";
+  if(!pluvId){ $("salvarErr").textContent = "Selecione um pluviômetro."; return; }
+  if(!data){ $("salvarErr").textContent = "Selecione a data."; return; }
+  if(isNaN(mm) || mm < 0){ $("salvarErr").textContent = "Informe a chuva em mm."; return; }
+
+  $("btnSalvar").disabled = true; $("btnSalvar").textContent = "Salvando...";
+  try{
+    const pluvNome = (pluvCache.find(p=>p.id===pluvId) || {}).nome || "";
+    await addDoc(collection(db, "fazendas", farmAtivo, "leituras"), {
+      pluviometroId: pluvId,
+      pluviometroNome: pluvNome,
+      data, mm,
+      usuario: auth.currentUser.email,
+      criadoEm: serverTimestamp()
+    });
+    toast(navigator.onLine ? "Lançamento salvo!" : "Salvo offline — sincroniza quando voltar sinal.");
+    $("inpMm").value = "";
+  }catch(e){
+    $("salvarErr").textContent = "Erro ao salvar. Tente novamente.";
+  }finally{
+    $("btnSalvar").disabled = false; $("btnSalvar").textContent = "Salvar lançamento";
+  }
+};
+
+// ---------- histórico ----------
+async function loadHistorico(fid){
+  const card = $("cardHistorico");
+  card.innerHTML = "<div class='empty'>Carregando...</div>";
+  try{
+    const snap = await getDocs(query(collection(db, "fazendas", fid, "leituras"), orderBy("data","desc")));
+    const rows = [];
+    snap.forEach(d=>rows.push({id:d.id, ...d.data()}));
+    popularSeletorMes(rows);
+    renderHistorico(rows);
+    $("selMes").onchange = () => renderHistorico(rows);
+  }catch(e){
+    card.innerHTML = "<div class='empty'>Não foi possível carregar (sem conexão).</div>";
+  }
+}
+function popularSeletorMes(rows){
+  const sel = $("selMes");
+  const meses = [...new Set(rows.map(r=>r.data.slice(0,7)))].sort().reverse();
+  sel.innerHTML = meses.map(m=>{
+    const [y,mo]=m.split("-"); const nomes=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+    return `<option value="${m}">${nomes[parseInt(mo,10)-1]}/${y.slice(2)}</option>`;
+  }).join("");
+}
+let ultimasLinhasFiltradas = [];
+function renderHistorico(rows){
+  const mes = $("selMes").value;
+  const filtradas = mes ? rows.filter(r=>r.data.slice(0,7)===mes) : rows;
+  ultimasLinhasFiltradas = filtradas;
+  const card = $("cardHistorico");
+  if(!filtradas.length){ card.innerHTML = "<div class='empty'>Nenhum lançamento neste período.</div>"; return; }
+  card.innerHTML = filtradas.map(r=>`
+    <div class="list-item">
+      <div class="li-main">
+        <b>${r.pluviometroNome || r.pluviometroId}</b>
+        <small>${fmtBR(r.data)}${r.criadoEm ? "" : "<span class='badge-pend'>pendente</span>"}</small>
+      </div>
+      <div class="li-mm">${Number(r.mm).toFixed(1)} mm</div>
+    </div>`).join("");
+}
+
+$("btnExportarCsv").onclick = () => {
+  if(!ultimasLinhasFiltradas.length){ toast("Nada para exportar neste período."); return; }
+  const linhas = [["Data","Pluviometro","Chuva_mm","Usuario"].join(";")];
+  ultimasLinhasFiltradas.slice().reverse().forEach(r=>{
+    const mm = Number(r.mm).toFixed(1).replace(".", ",");
+    linhas.push([fmtBR(r.data), r.pluviometroNome || r.pluviometroId, mm, r.usuario || ""].join(";"));
+  });
+  const csv = "﻿" + linhas.join("\r\n");
+  const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const mes = $("selMes").value || "completo";
+  a.href = url; a.download = `historico_${farmAtivo}_${mes}.csv`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+};
+
+// ---------- admin ----------
+async function loadAdminPluviometros(){
+  const fid = farmAtivo;
+  $("adminFazendaLabel").textContent = FAZENDAS[fid]?.nome || fid;
+  const card = $("cardAdminLista");
+  card.innerHTML = "<div class='empty'>Carregando...</div>";
+  try{
+    const snap = await getDocs(collection(db, "fazendas", fid, "pluviometros"));
+    const rows = []; snap.forEach(d=>rows.push({id:d.id, ...d.data()}));
+    rows.sort((a,b)=>a.nome.localeCompare(b.nome));
+    card.innerHTML = rows.length ? rows.map(r=>{
+      const coord = (r.lat!=null && r.lng!=null) ? `${r.lat}, ${r.lng}` : "sem coordenada";
+      return `<div class="list-item">
+        <div class="li-main"><b>${r.nome}</b><small>${coord} · ${r.ativo===false?"Inativo":"Ativo"}</small></div>
+      </div>`;
+    }).join("") : "<div class='empty'>Nenhum pluviômetro ainda.</div>";
+  }catch(e){
+    card.innerHTML = "<div class='empty'>Erro ao carregar.</div>";
+  }
+}
+$("btnAdminAdd").onclick = async () => {
+  const fid = farmAtivo;
+  const nome = $("adminNovoNome").value.trim();
+  const latRaw = $("adminLat").value.trim().replace(",", ".");
+  const lngRaw = $("adminLng").value.trim().replace(",", ".");
+  if(!nome) return;
+  const lat = latRaw ? parseFloat(latRaw) : null;
+  const lng = lngRaw ? parseFloat(lngRaw) : null;
+  await setDoc(doc(collection(db, "fazendas", fid, "pluviometros")), { nome, lat, lng, ativo: true });
+  $("adminNovoNome").value = ""; $("adminLat").value = ""; $("adminLng").value = "";
+  toast("Pluviômetro adicionado!");
+  loadAdminPluviometros();
+};
+
+// ---------- talhões (cadastro admin + leitura geral) ----------
+let talhoesCache = []; // [{id, nome, areaHa, culturaAtual}] da fazenda ativa
+async function loadTalhoes(fid){
+  try{
+    const snap = await getDocs(collection(db, "fazendas", fid, "talhoes"));
+    talhoesCache = [];
+    snap.forEach(d=>{ const v=d.data(); if(v.ativo!==false) talhoesCache.push({id:d.id, nome:v.nome, areaHa:v.areaHa, culturaAtual:v.culturaAtual}); });
+    talhoesCache.sort((a,b)=>a.nome.localeCompare(b.nome));
+  }catch(e){ talhoesCache = []; }
+  return talhoesCache;
+}
+async function loadAdminTalhoes(){
+  const fid = farmAtivo;
+  $("adminFazendaLabel2").textContent = FAZENDAS[fid]?.nome || fid;
+  const card = $("cardAdminTalhoes");
+  card.innerHTML = "<div class='empty'>Carregando...</div>";
+  await loadTalhoes(fid);
+  card.innerHTML = talhoesCache.length ? talhoesCache.map(t=>`
+    <div class="list-item">
+      <div class="li-main"><b>${t.nome}</b><small>${t.areaHa!=null ? t.areaHa+" ha" : "sem área"}${t.culturaAtual ? " · "+t.culturaAtual : ""}</small></div>
+    </div>`).join("") : "<div class='empty'>Nenhum talhão ainda.</div>";
+}
+$("btnAdminTalhaoAdd").onclick = async () => {
+  const fid = farmAtivo;
+  const nome = $("adminTalhaoNome").value.trim();
+  const areaRaw = $("adminTalhaoArea").value.trim().replace(",", ".");
+  const cultura = $("adminTalhaoCultura").value.trim() || null;
+  if(!nome) return;
+  const areaHa = areaRaw ? parseFloat(areaRaw) : null;
+  await setDoc(doc(collection(db, "fazendas", fid, "talhoes")), { nome, areaHa, culturaAtual: cultura, ativo: true });
+  $("adminTalhaoNome").value = ""; $("adminTalhaoArea").value = ""; $("adminTalhaoCultura").value = "";
+  toast("Talhão adicionado!");
+  loadAdminTalhoes();
+};
+
+// ---------- produtos (catálogo compartilhado de insumos) ----------
+let produtosCache = [];
+let produtosCarregados = false;
+async function loadProdutosCatalog(){
+  if(produtosCarregados) return produtosCache;
+  try{
+    const snap = await getDocs(collection(db, "produtos"));
+    produtosCache = [];
+    snap.forEach(d=>{ const v=d.data(); if(v.ativo!==false) produtosCache.push({id:d.id, ...v}); });
+    produtosCache.sort((a,b)=>(a.nome||"").localeCompare(b.nome||""));
+    produtosCarregados = true;
+  }catch(e){ produtosCache = []; }
+  return produtosCache;
+}
+
+// ---------- alvos (catálogo compartilhado de pragas/doenças/daninhas) ----------
+let alvosCache = [];
+let alvosCarregados = false;
+async function loadAlvosCatalog(){
+  if(alvosCarregados) return alvosCache;
+  try{
+    const snap = await getDocs(collection(db, "alvos"));
+    alvosCache = [];
+    snap.forEach(d=>{ const v=d.data(); alvosCache.push({id:d.id, ...v}); });
+    alvosCache.sort((a,b)=>(a.nome||"").localeCompare(b.nome||""));
+    alvosCarregados = true;
+  }catch(e){ alvosCache = []; }
+  return alvosCache;
+}
+
+// ---------- agro (aplicação de insumos) ----------
+let ultimasAplicacoesFiltradas = [];
+async function loadAgro(fid){
+  await loadTalhoes(fid);
+  $("agroSelTalhao").innerHTML = talhoesCache.length
+    ? `<option value="">Selecione...</option>` + talhoesCache.map(t=>`<option value="${t.id}">${t.nome}</option>`).join("")
+    : "<option value=''>Nenhum talhão cadastrado</option>";
+
+  await loadProdutosCatalog();
+  const categorias = [...new Set(produtosCache.map(p=>p.categoria).filter(Boolean))].sort();
+  $("agroSelCategoria").innerHTML = `<option value="">Todas as categorias</option>` + categorias.map(c=>`<option value="${c}">${c}</option>`).join("");
+  atualizarListaProdutos();
+
+  if(!$("agroData").value) $("agroData").value = todayStr();
+  await loadAplicacoes(fid);
+}
+function atualizarListaProdutos(){
+  const cat = $("agroSelCategoria").value;
+  const filtrados = cat ? produtosCache.filter(p=>p.categoria===cat) : produtosCache;
+  $("agroProdutosList").innerHTML = filtrados.map(p=>`<option value="${p.nome}">`).join("");
+}
+$("agroSelCategoria").onchange = atualizarListaProdutos;
+$("agroSelTalhao").onchange = () => {
+  const t = talhoesCache.find(t=>t.id === $("agroSelTalhao").value);
+  if(t && t.areaHa != null) $("agroArea").value = t.areaHa;
+  calcularQtdTotal();
+};
+["agroDose","agroArea"].forEach(id=>{ $(id).oninput = calcularQtdTotal; });
+function calcularQtdTotal(){
+  const dose = parseFloat(($("agroDose").value||"").replace(",", "."));
+  const area = parseFloat(($("agroArea").value||"").replace(",", "."));
+  $("agroQtdTotal").value = (!isNaN(dose) && !isNaN(area)) ? (dose*area).toFixed(2).replace(".", ",") + " " + $("agroUnidade").value : "";
+}
+$("agroUnidade").onchange = calcularQtdTotal;
+
+$("btnAgroSalvar").onclick = async () => {
+  const talhaoId = $("agroSelTalhao").value;
+  const talhao = talhoesCache.find(t=>t.id===talhaoId);
+  const produtoNome = $("agroProdutoBusca").value.trim();
+  const produto = produtosCache.find(p=>p.nome === produtoNome);
+  const dose = parseFloat(($("agroDose").value||"").replace(",", "."));
+  const area = parseFloat(($("agroArea").value||"").replace(",", "."));
+  const data = $("agroData").value;
+  const carenciaRaw = $("agroCarencia").value.trim();
+  $("agroErr").textContent = "";
+  if(!talhaoId){ $("agroErr").textContent = "Selecione o talhão."; return; }
+  if(!produto){ $("agroErr").textContent = "Selecione um produto da lista (digite e escolha uma opção)."; return; }
+  if(isNaN(dose) || dose<0){ $("agroErr").textContent = "Informe a dose por hectare."; return; }
+  if(isNaN(area) || area<=0){ $("agroErr").textContent = "Informe a área de aplicação."; return; }
+  if(!data){ $("agroErr").textContent = "Selecione a data."; return; }
+
+  $("btnAgroSalvar").disabled = true; $("btnAgroSalvar").textContent = "Salvando...";
+  try{
+    await addDoc(collection(db, "fazendas", farmAtivo, "aplicacoes"), {
+      talhaoId, talhaoNome: talhao?.nome || "",
+      produtoId: produto.id, produtoNome: produto.nome, ingredienteAtivo: produto.ingredienteAtivo || "",
+      doseHa: dose, unidade: $("agroUnidade").value, areaHa: area,
+      qtdTotal: Number((dose*area).toFixed(2)),
+      carenciaDias: carenciaRaw ? parseInt(carenciaRaw,10) : null,
+      ...lerHorimetro("agro"),
+      data, usuario: auth.currentUser.email, criadoEm: serverTimestamp()
+    });
+    toast(navigator.onLine ? "Aplicação salva!" : "Salvo offline — sincroniza quando voltar sinal.");
+    $("agroProdutoBusca").value = ""; $("agroDose").value = ""; $("agroQtdTotal").value = ""; $("agroCarencia").value = "";
+    limparHorimetro("agro");
+    loadAplicacoes(farmAtivo);
+  }catch(e){
+    $("agroErr").textContent = "Erro ao salvar. Tente novamente.";
+  }finally{
+    $("btnAgroSalvar").disabled = false; $("btnAgroSalvar").textContent = "Salvar aplicação";
+  }
+};
+
+async function loadAplicacoes(fid){
+  const card = $("cardAgroHistorico");
+  card.innerHTML = "<div class='empty'>Carregando...</div>";
+  try{
+    const snap = await getDocs(query(collection(db, "fazendas", fid, "aplicacoes"), orderBy("data","desc")));
+    const rows = []; snap.forEach(d=>rows.push({id:d.id, ...d.data()}));
+    const sel = $("agroSelMes");
+    const meses = [...new Set(rows.map(r=>r.data.slice(0,7)))].sort().reverse();
+    const nomesMes=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+    sel.innerHTML = meses.map(m=>{ const [y,mo]=m.split("-"); return `<option value="${m}">${nomesMes[parseInt(mo,10)-1]}/${y.slice(2)}</option>`; }).join("");
+    renderAplicacoes(rows);
+    sel.onchange = () => renderAplicacoes(rows);
+  }catch(e){
+    card.innerHTML = "<div class='empty'>Não foi possível carregar (sem conexão).</div>";
+  }
+}
+function renderAplicacoes(rows){
+  const mes = $("agroSelMes").value;
+  const filtradas = mes ? rows.filter(r=>r.data.slice(0,7)===mes) : rows;
+  ultimasAplicacoesFiltradas = filtradas;
+  const card = $("cardAgroHistorico");
+  if(!filtradas.length){ card.innerHTML = "<div class='empty'>Nenhuma aplicação neste período.</div>"; return; }
+  card.innerHTML = filtradas.map(r=>`
+    <div class="list-item">
+      <div class="li-main">
+        <b>${r.produtoNome}</b>
+        <small>${r.talhaoNome} · ${fmtBR(r.data)} · ${r.doseHa} ${r.unidade}/ha${r.horasTrabalhadas!=null ? " · "+r.horasTrabalhadas+"h trator" : ""}</small>
+      </div>
+      <div class="li-mm">${r.qtdTotal} ${r.unidade}</div>
+    </div>`).join("");
+}
+$("btnAgroExportarCsv").onclick = () => {
+  if(!ultimasAplicacoesFiltradas.length){ toast("Nada para exportar neste período."); return; }
+  const linhas = [["Data","Talhao","Produto","Ingrediente_Ativo","Dose_ha","Unidade","Qtd_Total","Carencia_dias","Horas_Trabalhadas","Usuario"].join(";")];
+  ultimasAplicacoesFiltradas.slice().reverse().forEach(r=>{
+    linhas.push([fmtBR(r.data), r.talhaoNome, r.produtoNome, r.ingredienteAtivo||"", String(r.doseHa).replace(".",","), r.unidade, String(r.qtdTotal).replace(".",","), r.carenciaDias ?? "", r.horasTrabalhadas ?? "", r.usuario||""].join(";"));
+  });
+  const csv = "﻿" + linhas.join("\r\n");
+  const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const mes = $("agroSelMes").value || "completo";
+  a.href = url; a.download = `aplicacoes_${farmAtivo}_${mes}.csv`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+};
+
+// ---------- monitoramento (pragas/doenças/daninhas) ----------
+let monFotoFile = null;
+let monAlvosAdicionados = [];
+let ultimosMonitoramentosFiltrados = [];
+async function loadMonitoramento(fid){
+  await loadTalhoes(fid);
+  $("monSelTalhao").innerHTML = talhoesCache.length
+    ? `<option value="">Selecione...</option>` + talhoesCache.map(t=>`<option value="${t.id}">${t.nome}</option>`).join("")
+    : "<option value=''>Nenhum talhão cadastrado</option>";
+
+  await loadAlvosCatalog();
+  atualizarListaAlvos();
+
+  if(!$("monData").value) $("monData").value = todayStr();
+  monFotoFile = null;
+  $("monFoto").value = "";
+  $("monFotoPreviewWrap").style.display = "none";
+  monAlvosAdicionados = [];
+  renderMonAlvosAdicionados();
+  await loadMonitoramentos(fid);
+}
+function atualizarListaAlvos(){
+  const tipo = $("monTipo").value;
+  const filtrados = alvosCache.filter(a=>a.tipo===tipo);
+  $("monAlvosList").innerHTML = filtrados.map(a=>`<option value="${a.nome}">`).join("");
+}
+$("monTipo").onchange = atualizarListaAlvos;
+$("monFoto").onchange = () => {
+  const file = $("monFoto").files[0];
+  monFotoFile = file || null;
+  if(file){
+    $("monFotoPreview").src = URL.createObjectURL(file);
+    $("monFotoPreviewWrap").style.display = "block";
+  }else{
+    $("monFotoPreviewWrap").style.display = "none";
+  }
+};
+
+function renderMonAlvosAdicionados(){
+  const card = $("cardMonAlvosAdicionados");
+  if(!monAlvosAdicionados.length){ card.innerHTML = ""; return; }
+  card.innerHTML = `<div class="card" style="margin-bottom:0">` + monAlvosAdicionados.map((a,i)=>`
+    <div class="list-item">
+      <div class="li-main"><b>${a.alvoNome}</b><small>${tipoAbrev(a.tipo)}${a.quantidade!=null ? " · "+a.quantidade : ""}</small></div>
+      <button class="iconbtn" data-idx="${i}" style="color:var(--danger)">✕</button>
+    </div>`).join("") + `</div>`;
+  card.querySelectorAll("button[data-idx]").forEach(btn=>{
+    btn.onclick = () => { monAlvosAdicionados.splice(parseInt(btn.dataset.idx,10),1); renderMonAlvosAdicionados(); };
+  });
+}
+$("btnMonIncluirAlvo").onclick = () => {
+  const tipo = $("monTipo").value;
+  const alvoNome = $("monAlvoBusca").value.trim();
+  const alvo = alvosCache.find(a=>a.nome === alvoNome && a.tipo === tipo);
+  const qtdRaw = $("monQtd").value.trim();
+  $("monErr").textContent = "";
+  if(!alvoNome){ $("monErr").textContent = "Digite ou selecione o alvo antes de incluir."; return; }
+  monAlvosAdicionados.push({
+    tipo, alvoId: alvo?.id || null, alvoNome: alvo?.nome || alvoNome,
+    quantidade: qtdRaw ? parseFloat(qtdRaw.replace(",", ".")) : null
+  });
+  $("monAlvoBusca").value = ""; $("monQtd").value = "";
+  renderMonAlvosAdicionados();
+};
+
+$("btnMonSalvar").onclick = async () => {
+  const talhaoId = $("monSelTalhao").value;
+  const talhao = talhoesCache.find(t=>t.id===talhaoId);
+  const obs = $("monObs").value.trim();
+  const data = $("monData").value;
+  $("monErr").textContent = "";
+  if(!talhaoId){ $("monErr").textContent = "Selecione o talhão."; return; }
+  if(!data){ $("monErr").textContent = "Selecione a data."; return; }
+  if(!monAlvosAdicionados.length){ $("monErr").textContent = "Inclua pelo menos um alvo encontrado."; return; }
+
+  $("btnMonSalvar").disabled = true; $("btnMonSalvar").textContent = "Salvando...";
+  try{
+    let fotoUrl = null;
+    if(monFotoFile){
+      $("btnMonSalvar").textContent = "Enviando foto...";
+      fotoUrl = await uploadFotoCloudinary(monFotoFile);
+    }
+    $("btnMonSalvar").textContent = "Salvando...";
+    for(const a of monAlvosAdicionados){
+      await addDoc(collection(db, "fazendas", farmAtivo, "monitoramentos"), {
+        tipo: a.tipo, talhaoId, talhaoNome: talhao?.nome || "",
+        alvoId: a.alvoId, alvoNome: a.alvoNome,
+        quantidade: a.quantidade,
+        fotoUrl, observacao: obs || null,
+        data, usuario: auth.currentUser.email, criadoEm: serverTimestamp()
+      });
+    }
+    toast(navigator.onLine ? "Monitoramento salvo!" : "Salvo offline — sincroniza quando voltar sinal.");
+    $("monObs").value = ""; $("monFoto").value = ""; monFotoFile = null; $("monFotoPreviewWrap").style.display = "none";
+    monAlvosAdicionados = []; renderMonAlvosAdicionados();
+    loadMonitoramentos(farmAtivo);
+  }catch(e){
+    $("monErr").textContent = "Erro ao salvar: " + (e && e.message ? e.message : "tente novamente.");
+  }finally{
+    $("btnMonSalvar").disabled = false; $("btnMonSalvar").textContent = "Salvar monitoramento";
+  }
+};
+
+async function loadMonitoramentos(fid){
+  const card = $("cardMonHistorico");
+  card.innerHTML = "<div class='empty'>Carregando...</div>";
+  try{
+    const snap = await getDocs(query(collection(db, "fazendas", fid, "monitoramentos"), orderBy("data","desc")));
+    const rows = []; snap.forEach(d=>rows.push({id:d.id, ...d.data()}));
+    const sel = $("monSelMes");
+    const meses = [...new Set(rows.map(r=>r.data.slice(0,7)))].sort().reverse();
+    const nomesMes=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+    sel.innerHTML = meses.map(m=>{ const [y,mo]=m.split("-"); return `<option value="${m}">${nomesMes[parseInt(mo,10)-1]}/${y.slice(2)}</option>`; }).join("");
+    renderMonitoramentos(rows);
+    sel.onchange = () => renderMonitoramentos(rows);
+  }catch(e){
+    card.innerHTML = "<div class='empty'>Não foi possível carregar (sem conexão).</div>";
+  }
+}
+function tipoAbrev(tipo){
+  if(!tipo) return "";
+  if(tipo.startsWith("Praga")) return "Praga";
+  if(tipo.startsWith("Doença")) return "Doença";
+  if(tipo==="Planta Daninha") return "Daninha";
+  if(tipo==="Deficiência Nutricional") return "Deficiência";
+  return tipo;
+}
+function renderMonitoramentos(rows){
+  const mes = $("monSelMes").value;
+  const filtradas = mes ? rows.filter(r=>r.data.slice(0,7)===mes) : rows;
+  ultimosMonitoramentosFiltrados = filtradas;
+  const card = $("cardMonHistorico");
+  if(!filtradas.length){ card.innerHTML = "<div class='empty'>Nenhum monitoramento neste período.</div>"; return; }
+  card.innerHTML = filtradas.map(r=>`
+    <div class="list-item">
+      <div class="li-main">
+        <b>${r.alvoNome || "—"}</b>
+        <small>${tipoAbrev(r.tipo)} · ${r.talhaoNome} · ${fmtBR(r.data)}${r.quantidade!=null ? " · "+r.quantidade : ""}</small>
+      </div>
+      ${r.fotoUrl ? `<img src="${r.fotoUrl}" style="width:44px;height:44px;border-radius:8px;object-fit:cover">` : ""}
+    </div>`).join("");
+}
+$("btnMonExportarCsv").onclick = () => {
+  if(!ultimosMonitoramentosFiltrados.length){ toast("Nada para exportar neste período."); return; }
+  const linhas = [["Data","Tipo","Talhao","Alvo","Quantidade","Observacao","Foto_URL","Usuario"].join(";")];
+  ultimosMonitoramentosFiltrados.slice().reverse().forEach(r=>{
+    linhas.push([fmtBR(r.data), tipoAbrev(r.tipo), r.talhaoNome, r.alvoNome||"", r.quantidade ?? "", (r.observacao||"").replace(/;/g,","), r.fotoUrl||"", r.usuario||""].join(";"));
+  });
+  const csv = "﻿" + linhas.join("\r\n");
+  const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const mes = $("monSelMes").value || "completo";
+  a.href = url; a.download = `monitoramentos_${farmAtivo}_${mes}.csv`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+};
+
+$("btnIrRelatorio").onclick = () => abrirTela("screenRelatorio");
+
+// ---------- relatório de monitoramento (PDF) ----------
+let relRegistrosEncontrados = [];
+async function loadRelatorioFiltros(fid){
+  await loadTalhoes(fid);
+  $("relSelTalhao").innerHTML = `<option value="">Todos os talhões</option>` + talhoesCache.map(t=>`<option value="${t.id}">${t.nome}</option>`).join("");
+  if(!$("relDataIni").value){
+    const hoje = new Date();
+    const inicioMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1).toISOString().slice(0,10);
+    $("relDataIni").value = inicioMes;
+    $("relDataFim").value = todayStr();
+  }
+}
+$("btnRelBuscar").onclick = async () => {
+  const fid = farmAtivo;
+  const talhaoId = $("relSelTalhao").value;
+  const ini = $("relDataIni").value;
+  const fim = $("relDataFim").value;
+  const card = $("cardRelLista");
+  $("relErr").textContent = "";
+  $("btnRelGerarPdf").style.display = "none";
+  if(!ini || !fim){ $("relErr").textContent = "Selecione o período."; return; }
+  card.innerHTML = "<div class='empty'>Buscando...</div>";
+  try{
+    const snap = await getDocs(query(collection(db, "fazendas", fid, "monitoramentos"), orderBy("data","asc")));
+    let rows = []; snap.forEach(d=>rows.push({id:d.id, ...d.data()}));
+    rows = rows.filter(r=> r.data >= ini && r.data <= fim && (!talhaoId || r.talhaoId === talhaoId));
+    relRegistrosEncontrados = rows;
+    if(!rows.length){ card.innerHTML = "<div class='empty'>Nenhum registro no período selecionado.</div>"; return; }
+    card.innerHTML = rows.map(r=>`
+      <div class="list-item">
+        <div class="li-main">
+          <b>${r.alvoNome || "—"}</b>
+          <small>${tipoAbrev(r.tipo)} · ${r.talhaoNome} · ${fmtBR(r.data)}</small>
+        </div>
+        ${r.fotoUrl ? `<img src="${r.fotoUrl}" style="width:40px;height:40px;border-radius:8px;object-fit:cover">` : ""}
+      </div>`).join("");
+    $("btnRelGerarPdf").style.display = "block";
+  }catch(e){
+    card.innerHTML = "<div class='empty'>Não foi possível buscar (sem conexão).</div>";
+  }
+};
+
+async function imgUrlParaDataUrl(url){
+  const resp = await fetch(url);
+  const blob = await resp.blob();
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+$("btnRelGerarPdf").onclick = async () => {
+  if(!relRegistrosEncontrados.length) return;
+  $("btnRelGerarPdf").disabled = true; $("btnRelGerarPdf").textContent = "Gerando...";
+  try{
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ unit: "mm", format: "a4" });
+    const margem = 15;
+    let y = margem;
+    const largura = 210 - margem*2;
+    const fazendaNome = FAZENDAS[farmAtivo]?.nome || farmAtivo;
+
+    pdf.setFontSize(16); pdf.text("Relatório de Monitoramento", margem, y); y += 7;
+    pdf.setFontSize(10); pdf.setTextColor(100);
+    pdf.text(`${fazendaNome} — período ${fmtBR($("relDataIni").value)} a ${fmtBR($("relDataFim").value)}`, margem, y); y += 10;
+    pdf.setTextColor(0);
+
+    for(const r of relRegistrosEncontrados){
+      if(y > 250){ pdf.addPage(); y = margem; }
+      pdf.setFontSize(12); pdf.setFont(undefined, "bold");
+      pdf.text(`${tipoAbrev(r.tipo)} — ${r.alvoNome || "não identificado"}`, margem, y); y += 6;
+      pdf.setFont(undefined, "normal"); pdf.setFontSize(10);
+      pdf.text(`Talhão: ${r.talhaoNome}   Data: ${fmtBR(r.data)}${r.quantidade!=null ? "   Quantidade: "+r.quantidade : ""}`, margem, y); y += 6;
+      if(r.observacao){
+        const linhasObs = pdf.splitTextToSize(`Observação: ${r.observacao}`, largura);
+        pdf.text(linhasObs, margem, y); y += linhasObs.length * 5 + 2;
+      }
+      if(r.fotoUrl){
+        try{
+          const dataUrl = await imgUrlParaDataUrl(r.fotoUrl);
+          const imgProps = pdf.getImageProperties(dataUrl);
+          const imgLargura = 80;
+          const imgAltura = (imgProps.height / imgProps.width) * imgLargura;
+          if(y + imgAltura > 270){ pdf.addPage(); y = margem; }
+          pdf.addImage(dataUrl, imgProps.fileType, margem, y, imgLargura, imgAltura);
+          y += imgAltura + 6;
+        }catch(e){
+          pdf.setFontSize(9); pdf.setTextColor(150);
+          pdf.text("(não foi possível carregar a foto)", margem, y); y += 6;
+          pdf.setTextColor(0);
+        }
+      }
+      pdf.setDrawColor(220); pdf.line(margem, y, margem+largura, y); y += 6;
+    }
+
+    pdf.save(`relatorio_monitoramento_${farmAtivo}_${$("relDataIni").value}_a_${$("relDataFim").value}.pdf`);
+    toast("PDF gerado!");
+  }catch(e){
+    $("relErr").textContent = "Erro ao gerar PDF: " + (e && e.message ? e.message : "tente novamente.");
+  }finally{
+    $("btnRelGerarPdf").disabled = false; $("btnRelGerarPdf").textContent = "Gerar PDF";
+  }
+};
+
+// ---------- preparo de solo ----------
+let ultimosPreparosFiltrados = [];
+async function loadPreparoSolo(fid){
+  await loadTalhoes(fid);
+  $("prepSelTalhao").innerHTML = talhoesCache.length
+    ? `<option value="">Selecione...</option>` + talhoesCache.map(t=>`<option value="${t.id}">${t.nome}</option>`).join("")
+    : "<option value=''>Nenhum talhão cadastrado</option>";
+  if(!$("prepData").value) $("prepData").value = todayStr();
+  await loadPreparos(fid);
+}
+$("btnPrepSalvar").onclick = async () => {
+  const talhaoId = $("prepSelTalhao").value;
+  const talhao = talhoesCache.find(t=>t.id===talhaoId);
+  const tipoServico = $("prepTipoServico").value;
+  const data = $("prepData").value;
+  const obs = $("prepObs").value.trim();
+  $("prepErr").textContent = "";
+  if(!talhaoId){ $("prepErr").textContent = "Selecione o talhão."; return; }
+  if(!data){ $("prepErr").textContent = "Selecione a data."; return; }
+
+  $("btnPrepSalvar").disabled = true; $("btnPrepSalvar").textContent = "Salvando...";
+  try{
+    await addDoc(collection(db, "fazendas", farmAtivo, "preparosSolo"), {
+      talhaoId, talhaoNome: talhao?.nome || "", tipoServico, data,
+      ...lerHorimetro("prep"),
+      observacao: obs || null, usuario: auth.currentUser.email, criadoEm: serverTimestamp()
+    });
+    toast(navigator.onLine ? "Preparo salvo!" : "Salvo offline — sincroniza quando voltar sinal.");
+    $("prepObs").value = "";
+    limparHorimetro("prep");
+    loadPreparos(farmAtivo);
+  }catch(e){
+    $("prepErr").textContent = "Erro ao salvar. Tente novamente.";
+  }finally{
+    $("btnPrepSalvar").disabled = false; $("btnPrepSalvar").textContent = "Salvar preparo";
+  }
+};
+async function loadPreparos(fid){
+  const card = $("cardPrepHistorico");
+  card.innerHTML = "<div class='empty'>Carregando...</div>";
+  try{
+    const snap = await getDocs(query(collection(db, "fazendas", fid, "preparosSolo"), orderBy("data","desc")));
+    const rows = []; snap.forEach(d=>rows.push({id:d.id, ...d.data()}));
+    const sel = $("prepSelMes");
+    const meses = [...new Set(rows.map(r=>r.data.slice(0,7)))].sort().reverse();
+    const nomesMes=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+    sel.innerHTML = meses.map(m=>{ const [y,mo]=m.split("-"); return `<option value="${m}">${nomesMes[parseInt(mo,10)-1]}/${y.slice(2)}</option>`; }).join("");
+    renderPreparos(rows);
+    sel.onchange = () => renderPreparos(rows);
+  }catch(e){
+    card.innerHTML = "<div class='empty'>Não foi possível carregar (sem conexão).</div>";
+  }
+}
+function renderPreparos(rows){
+  const mes = $("prepSelMes").value;
+  const filtradas = mes ? rows.filter(r=>r.data.slice(0,7)===mes) : rows;
+  ultimosPreparosFiltrados = filtradas;
+  const card = $("cardPrepHistorico");
+  if(!filtradas.length){ card.innerHTML = "<div class='empty'>Nenhum preparo neste período.</div>"; return; }
+  card.innerHTML = filtradas.map(r=>`
+    <div class="list-item">
+      <div class="li-main"><b>${r.tipoServico}</b><small>${r.talhaoNome} · ${fmtBR(r.data)}${r.horasTrabalhadas!=null ? " · "+r.horasTrabalhadas+"h" : ""}${r.observacao ? " · "+r.observacao : ""}</small></div>
+    </div>`).join("");
+}
+$("btnPrepExportarCsv").onclick = () => {
+  if(!ultimosPreparosFiltrados.length){ toast("Nada para exportar neste período."); return; }
+  const linhas = [["Data","Talhao","Tipo_Servico","Horas_Trabalhadas","Observacao","Usuario"].join(";")];
+  ultimosPreparosFiltrados.slice().reverse().forEach(r=>{
+    linhas.push([fmtBR(r.data), r.talhaoNome, r.tipoServico, r.horasTrabalhadas ?? "", (r.observacao||"").replace(/;/g,","), r.usuario||""].join(";"));
+  });
+  const csv = "﻿" + linhas.join("\r\n");
+  const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const mes = $("prepSelMes").value || "completo";
+  a.href = url; a.download = `preparo_solo_${farmAtivo}_${mes}.csv`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+};
+
+// ---------- pecuária ----------
+let lotesCache = [];
+async function loadPecuaria(fid){
+  await loadTalhoes(fid);
+  $("pecSelTalhao").innerHTML = `<option value="">Selecione (opcional)</option>` + talhoesCache.map(t=>`<option value="${t.id}">${t.nome}</option>`).join("");
+  if(!$("movData").value) $("movData").value = todayStr();
+  await loadLotes(fid);
+  await loadMovimentacoes(fid);
+}
+async function loadLotes(fid){
+  const card = $("cardPecLotes");
+  card.innerHTML = "<div class='empty'>Carregando...</div>";
+  try{
+    const snap = await getDocs(collection(db, "fazendas", fid, "lotes"));
+    lotesCache = []; snap.forEach(d=>{ const v=d.data(); if(v.ativo!==false) lotesCache.push({id:d.id, ...v}); });
+    lotesCache.sort((a,b)=>(a.nome||"").localeCompare(b.nome||""));
+    card.innerHTML = lotesCache.length ? lotesCache.map(l=>`
+      <div class="list-item">
+        <div class="li-main"><b>${l.nome}</b><small>${l.categoria||""}${l.talhaoNome ? " · "+l.talhaoNome : ""}</small></div>
+        <div class="li-mm">${l.quantidade ?? 0}</div>
+      </div>`).join("") : "<div class='empty'>Nenhum lote cadastrado.</div>";
+    $("movSelLote").innerHTML = lotesCache.length
+      ? `<option value="">Selecione...</option>` + lotesCache.map(l=>`<option value="${l.id}">${l.nome}</option>`).join("")
+      : "<option value=''>Nenhum lote cadastrado</option>";
+  }catch(e){
+    card.innerHTML = "<div class='empty'>Erro ao carregar.</div>";
+  }
+}
+$("btnPecAddLote").onclick = async () => {
+  const nome = $("pecNovoNome").value.trim();
+  const categoria = $("pecCategoria").value;
+  const qtdRaw = $("pecQtd").value.trim();
+  const talhaoId = $("pecSelTalhao").value;
+  const talhao = talhoesCache.find(t=>t.id===talhaoId);
+  if(!nome) return;
+  await setDoc(doc(collection(db, "fazendas", farmAtivo, "lotes")), {
+    nome, categoria, quantidade: qtdRaw ? parseInt(qtdRaw,10) : 0,
+    talhaoId: talhaoId || null, talhaoNome: talhao?.nome || null, ativo: true
+  });
+  $("pecNovoNome").value = ""; $("pecQtd").value = "";
+  toast("Lote adicionado!");
+  loadLotes(farmAtivo);
+};
+async function loadMovimentacoes(fid){
+  const card = $("cardMovimentacoes");
+  card.innerHTML = "<div class='empty'>Carregando...</div>";
+  try{
+    const snap = await getDocs(query(collection(db, "fazendas", fid, "movimentacoes"), orderBy("data","desc")));
+    const rows = []; snap.forEach(d=>rows.push({id:d.id, ...d.data()}));
+    card.innerHTML = rows.length ? rows.slice(0,30).map(r=>`
+      <div class="list-item">
+        <div class="li-main"><b>${r.loteNome} · ${r.tipo}</b><small>${fmtBR(r.data)}${r.obs ? " · "+r.obs : ""}</small></div>
+        <div class="li-mm">${r.quantidade}</div>
+      </div>`).join("") : "<div class='empty'>Nenhuma movimentação ainda.</div>";
+  }catch(e){
+    card.innerHTML = "<div class='empty'>Não foi possível carregar (sem conexão).</div>";
+  }
+}
+$("btnMovSalvar").onclick = async () => {
+  const loteId = $("movSelLote").value;
+  const lote = lotesCache.find(l=>l.id===loteId);
+  const tipo = $("movTipo").value;
+  const qtdRaw = $("movQtd").value.trim();
+  const data = $("movData").value;
+  const obs = $("movObs").value.trim();
+  $("movErr").textContent = "";
+  if(!loteId){ $("movErr").textContent = "Selecione o lote."; return; }
+  if(!qtdRaw){ $("movErr").textContent = "Informe a quantidade."; return; }
+  if(!data){ $("movErr").textContent = "Selecione a data."; return; }
+
+  $("btnMovSalvar").disabled = true; $("btnMovSalvar").textContent = "Salvando...";
+  try{
+    await addDoc(collection(db, "fazendas", farmAtivo, "movimentacoes"), {
+      loteId, loteNome: lote?.nome || "", tipo, quantidade: parseInt(qtdRaw,10), data, obs: obs || null,
+      usuario: auth.currentUser.email, criadoEm: serverTimestamp()
+    });
+    toast(navigator.onLine ? "Movimentação registrada!" : "Salvo offline — sincroniza quando voltar sinal.");
+    $("movQtd").value = ""; $("movObs").value = "";
+    loadMovimentacoes(farmAtivo);
+  }catch(e){
+    $("movErr").textContent = "Erro ao salvar. Tente novamente.";
+  }finally{
+    $("btnMovSalvar").disabled = false; $("btnMovSalvar").textContent = "Registrar movimentação";
+  }
+};
+
+// ---------- reforma de pasto ----------
+let ultimasReformasFiltradas = [];
+async function loadReformaPasto(fid){
+  await loadTalhoes(fid);
+  $("refSelTalhao").innerHTML = talhoesCache.length
+    ? `<option value="">Selecione...</option>` + talhoesCache.map(t=>`<option value="${t.id}">${t.nome}</option>`).join("")
+    : "<option value=''>Nenhum talhão cadastrado</option>";
+  if(!$("refData").value) $("refData").value = todayStr();
+  await loadReformas(fid);
+}
+$("btnRefSalvar").onclick = async () => {
+  const talhaoId = $("refSelTalhao").value;
+  const talhao = talhoesCache.find(t=>t.id===talhaoId);
+  const data = $("refData").value;
+  const tipoServico = $("refTipoServico").value || null;
+  const semente = $("refSemente").value.trim() || null;
+  const qtdSementeRaw = $("refQtdSemente").value.trim();
+  const qtdCalcarioRaw = $("refQtdCalcario").value.trim();
+  const outrosInsumos = $("refOutrosInsumos").value.trim() || null;
+  const obs = $("refObs").value.trim();
+  $("refErr").textContent = "";
+  if(!talhaoId){ $("refErr").textContent = "Selecione o talhão/invernada."; return; }
+  if(!data){ $("refErr").textContent = "Selecione a data."; return; }
+
+  $("btnRefSalvar").disabled = true; $("btnRefSalvar").textContent = "Salvando...";
+  try{
+    await addDoc(collection(db, "fazendas", farmAtivo, "reformasPasto"), {
+      talhaoId, talhaoNome: talhao?.nome || "", data, tipoServico,
+      semente, qtdSementeKg: qtdSementeRaw ? parseFloat(qtdSementeRaw.replace(",",".")) : null,
+      qtdCalcario: qtdCalcarioRaw ? parseFloat(qtdCalcarioRaw.replace(",",".")) : null,
+      outrosInsumos, observacao: obs || null,
+      ...lerHorimetro("ref"),
+      usuario: auth.currentUser.email, criadoEm: serverTimestamp()
+    });
+    toast(navigator.onLine ? "Reforma salva!" : "Salvo offline — sincroniza quando voltar sinal.");
+    $("refSemente").value=""; $("refQtdSemente").value=""; $("refQtdCalcario").value="";
+    $("refOutrosInsumos").value=""; $("refObs").value="";
+    limparHorimetro("ref");
+    loadReformas(farmAtivo);
+  }catch(e){
+    $("refErr").textContent = "Erro ao salvar. Tente novamente.";
+  }finally{
+    $("btnRefSalvar").disabled = false; $("btnRefSalvar").textContent = "Salvar reforma";
+  }
+};
+async function loadReformas(fid){
+  const card = $("cardRefHistorico");
+  card.innerHTML = "<div class='empty'>Carregando...</div>";
+  try{
+    const snap = await getDocs(query(collection(db, "fazendas", fid, "reformasPasto"), orderBy("data","desc")));
+    const rows = []; snap.forEach(d=>rows.push({id:d.id, ...d.data()}));
+    const sel = $("refSelMes");
+    const meses = [...new Set(rows.map(r=>r.data.slice(0,7)))].sort().reverse();
+    const nomesMes=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+    sel.innerHTML = meses.map(m=>{ const [y,mo]=m.split("-"); return `<option value="${m}">${nomesMes[parseInt(mo,10)-1]}/${y.slice(2)}</option>`; }).join("");
+    renderReformas(rows);
+    sel.onchange = () => renderReformas(rows);
+  }catch(e){
+    card.innerHTML = "<div class='empty'>Não foi possível carregar (sem conexão).</div>";
+  }
+}
+function renderReformas(rows){
+  const mes = $("refSelMes").value;
+  const filtradas = mes ? rows.filter(r=>r.data.slice(0,7)===mes) : rows;
+  ultimasReformasFiltradas = filtradas;
+  const card = $("cardRefHistorico");
+  if(!filtradas.length){ card.innerHTML = "<div class='empty'>Nenhuma reforma neste período.</div>"; return; }
+  card.innerHTML = filtradas.map(r=>{
+    const partes = [];
+    if(r.tipoServico) partes.push(r.tipoServico);
+    if(r.semente) partes.push("Semente: "+r.semente+(r.qtdSementeKg!=null?" ("+r.qtdSementeKg+"kg)":""));
+    if(r.qtdCalcario!=null) partes.push("Calcário: "+r.qtdCalcario);
+    if(r.outrosInsumos) partes.push(r.outrosInsumos);
+    if(r.horasTrabalhadas!=null) partes.push(r.horasTrabalhadas+"h trator");
+    return `
+    <div class="list-item">
+      <div class="li-main"><b>${r.talhaoNome}</b><small>${fmtBR(r.data)}${partes.length ? " · "+partes.join(" · ") : ""}</small></div>
+    </div>`;
+  }).join("");
+}
+$("btnRefExportarCsv").onclick = () => {
+  if(!ultimasReformasFiltradas.length){ toast("Nada para exportar neste período."); return; }
+  const linhas = [["Data","Talhao","Preparo_Solo","Semente","Qtd_Semente_kg","Qtd_Calcario","Outros_Insumos","Horas_Trabalhadas","Observacao","Usuario"].join(";")];
+  ultimasReformasFiltradas.slice().reverse().forEach(r=>{
+    linhas.push([fmtBR(r.data), r.talhaoNome, r.tipoServico||"", r.semente||"", r.qtdSementeKg ?? "", r.qtdCalcario ?? "", (r.outrosInsumos||"").replace(/;/g,","), r.horasTrabalhadas ?? "", (r.observacao||"").replace(/;/g,","), r.usuario||""].join(";"));
+  });
+  const csv = "﻿" + linhas.join("\r\n");
+  const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const mes = $("refSelMes").value || "completo";
+  a.href = url; a.download = `reforma_pasto_${farmAtivo}_${mes}.csv`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+};
+
+// ---------- suplementação animal ----------
+let ultimasSuplementacoesFiltradas = [];
+async function loadSuplementacao(fid){
+  await loadTalhoes(fid);
+  $("supSelTalhao").innerHTML = talhoesCache.length
+    ? `<option value="">Selecione...</option>` + talhoesCache.map(t=>`<option value="${t.id}">${t.nome}</option>`).join("")
+    : "<option value=''>Nenhum talhão cadastrado</option>";
+  if(!$("supData").value) $("supData").value = todayStr();
+  await loadSuplementacoes(fid);
+}
+$("btnSupSalvar").onclick = async () => {
+  const talhaoId = $("supSelTalhao").value;
+  const talhao = talhoesCache.find(t=>t.id===talhaoId);
+  const tipo = $("supTipo").value.trim();
+  const qtdRaw = $("supQtd").value.trim();
+  const data = $("supData").value;
+  const obs = $("supObs").value.trim();
+  $("supErr").textContent = "";
+  if(!talhaoId){ $("supErr").textContent = "Selecione o talhão/invernada."; return; }
+  if(!tipo){ $("supErr").textContent = "Informe o tipo de suplemento."; return; }
+  if(!qtdRaw){ $("supErr").textContent = "Informe a quantidade."; return; }
+  if(!data){ $("supErr").textContent = "Selecione a data."; return; }
+
+  $("btnSupSalvar").disabled = true; $("btnSupSalvar").textContent = "Salvando...";
+  try{
+    await addDoc(collection(db, "fazendas", farmAtivo, "suplementacoes"), {
+      talhaoId, talhaoNome: talhao?.nome || "", tipo,
+      quantidadeKg: parseFloat(qtdRaw.replace(",",".")), data,
+      observacao: obs || null, usuario: auth.currentUser.email, criadoEm: serverTimestamp()
+    });
+    toast(navigator.onLine ? "Suplementação registrada!" : "Salvo offline — sincroniza quando voltar sinal.");
+    $("supTipo").value=""; $("supQtd").value=""; $("supObs").value="";
+    loadSuplementacoes(farmAtivo);
+  }catch(e){
+    $("supErr").textContent = "Erro ao salvar. Tente novamente.";
+  }finally{
+    $("btnSupSalvar").disabled = false; $("btnSupSalvar").textContent = "Salvar suplementação";
+  }
+};
+async function loadSuplementacoes(fid){
+  const card = $("cardSupHistorico");
+  card.innerHTML = "<div class='empty'>Carregando...</div>";
+  try{
+    const snap = await getDocs(query(collection(db, "fazendas", fid, "suplementacoes"), orderBy("data","desc")));
+    const rows = []; snap.forEach(d=>rows.push({id:d.id, ...d.data()}));
+    const sel = $("supSelMes");
+    const meses = [...new Set(rows.map(r=>r.data.slice(0,7)))].sort().reverse();
+    const nomesMes=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+    sel.innerHTML = meses.map(m=>{ const [y,mo]=m.split("-"); return `<option value="${m}">${nomesMes[parseInt(mo,10)-1]}/${y.slice(2)}</option>`; }).join("");
+    renderSuplementacoes(rows);
+    sel.onchange = () => renderSuplementacoes(rows);
+  }catch(e){
+    card.innerHTML = "<div class='empty'>Não foi possível carregar (sem conexão).</div>";
+  }
+}
+function renderSuplementacoes(rows){
+  const mes = $("supSelMes").value;
+  const filtradas = mes ? rows.filter(r=>r.data.slice(0,7)===mes) : rows;
+  ultimasSuplementacoesFiltradas = filtradas;
+  const card = $("cardSupHistorico");
+  if(!filtradas.length){ card.innerHTML = "<div class='empty'>Nenhuma suplementação neste período.</div>"; return; }
+  card.innerHTML = filtradas.map(r=>`
+    <div class="list-item">
+      <div class="li-main"><b>${r.tipo}</b><small>${r.talhaoNome} · ${fmtBR(r.data)}${r.observacao ? " · "+r.observacao : ""}</small></div>
+      <div class="li-mm">${r.quantidadeKg} kg</div>
+    </div>`).join("");
+}
+$("btnSupExportarCsv").onclick = () => {
+  if(!ultimasSuplementacoesFiltradas.length){ toast("Nada para exportar neste período."); return; }
+  const linhas = [["Data","Talhao","Tipo_Suplemento","Quantidade_kg","Observacao","Usuario"].join(";")];
+  ultimasSuplementacoesFiltradas.slice().reverse().forEach(r=>{
+    linhas.push([fmtBR(r.data), r.talhaoNome, r.tipo, String(r.quantidadeKg).replace(".",","), (r.observacao||"").replace(/;/g,","), r.usuario||""].join(";"));
+  });
+  const csv = "﻿" + linhas.join("\r\n");
+  const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const mes = $("supSelMes").value || "completo";
+  a.href = url; a.download = `suplementacao_${farmAtivo}_${mes}.csv`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+};
+
+// ---------- dashboard ----------
+let chartDiario = null, chartPluv = null;
+let dashRowsCache = []; // leituras cruas da fazenda ativa, já carregadas
+
+async function loadDashboard(fid){
+  const box1 = $("chartDiario").parentElement, box2 = $("chartPluv").parentElement;
+  try{
+    const snap = await getDocs(query(collection(db, "fazendas", fid, "leituras"), orderBy("data","asc")));
+    const rows = []; snap.forEach(d=>rows.push({id:d.id, ...d.data()}));
+    dashRowsCache = rows;
+    if(!rows.length){
+      ["kpi7","kpiMes","kpiSemChuva","kpiFraca"].forEach(id=>$(id).textContent = "—");
+      if(chartDiario){ chartDiario.destroy(); chartDiario = null; }
+      if(chartPluv){ chartPluv.destroy(); chartPluv = null; }
+      box1.innerHTML = "<canvas id='chartDiario'></canvas>";
+      box2.innerHTML = "<canvas id='chartPluv'></canvas>";
+      return;
+    }
+    const agg = aggregarDashboard(rows);
+    popularSeletoresAno(agg.anos);
+    renderKpis(agg);
+    renderChartDiario(agg);
+    renderChartPluv(agg);
+  }catch(e){
+    box1.innerHTML = "<div class='empty'>Não foi possível carregar (sem conexão).</div>";
+  }
+}
+
+function aggregarDashboard(rows){
+  const porDiaMap = {};       // data -> {sum, count}
+  const porPluvMap = {};      // nome -> {data: mm}
+  const diasSet = new Set();
+  const anosSet = new Set();
+  rows.forEach(r=>{
+    diasSet.add(r.data);
+    anosSet.add(r.data.slice(0,4));
+    if(!porDiaMap[r.data]) porDiaMap[r.data] = {sum:0, count:0};
+    porDiaMap[r.data].sum += Number(r.mm);
+    porDiaMap[r.data].count += 1;
+    const nome = r.pluviometroNome || r.pluviometroId;
+    if(!porPluvMap[nome]) porPluvMap[nome] = {};
+    porPluvMap[nome][r.data] = Number(r.mm);
+  });
+  const datas = [...diasSet].sort();
+  const mediaDiaria = datas.map(d=>({data:d, valor: porDiaMap[d].sum / porDiaMap[d].count}));
+  return { datas, mediaDiaria, porPluvMap, anos: [...anosSet].sort().reverse() };
+}
+
+function popularSeletoresAno(anos){
+  [$("selAnoDiario"), $("selAnoPluv")].forEach(sel=>{
+    const atual = sel.value;
+    sel.innerHTML = anos.map(a=>`<option value="${a}">${a}</option>`).join("");
+    sel.value = anos.includes(atual) ? atual : anos[0];
+  });
+}
+
+function renderKpis(agg){
+  const ultimos7 = agg.mediaDiaria.slice(-7);
+  const soma7 = ultimos7.reduce((s,r)=>s+r.valor, 0);
+  $("kpi7").textContent = soma7.toFixed(1).replace(".", ",");
+
+  const hoje = new Date();
+  const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth()+1).padStart(2,"0")}`;
+  const doMes = agg.mediaDiaria.filter(r=>r.data.slice(0,7)===mesAtual);
+  const somaMes = doMes.reduce((s,r)=>s+r.valor, 0);
+  $("kpiMes").textContent = somaMes.toFixed(1).replace(".", ",");
+  const nomesMes = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+  $("kpiMesLabel").textContent = `mm em ${nomesMes[hoje.getMonth()]}`;
+
+  const semChuva = doMes.filter(r=>r.valor === 0).length;
+  const fraca = doMes.filter(r=>r.valor > 0 && r.valor < 5).length;
+  $("kpiSemChuva").textContent = semChuva;
+  $("kpiFraca").textContent = fraca;
+}
+
+function renderChartDiario(agg){
+  const ano = $("selAnoDiario").value;
+  const doAno = agg.mediaDiaria.filter(r=>r.data.slice(0,4)===ano);
+  const labels = doAno.map(r=>fmtBR(r.data).slice(0,5));
+  const valores = doAno.map(r=>Number(r.valor.toFixed(1)));
+  if(chartDiario) chartDiario.destroy();
+  chartDiario = new Chart($("chartDiario"), {
+    type: "bar",
+    data: { labels, datasets: [{ label: "mm", data: valores, backgroundColor: "#38BDF8" }] },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{
+        x:{ ticks:{ color:"#5A6A85", maxRotation:0, autoSkip:true, maxTicksLimit:8 }, grid:{ display:false } },
+        y:{ ticks:{ color:"#5A6A85" }, grid:{ color:"rgba(148,170,210,.1)" } }
+      }
+    }
+  });
+  $("selAnoDiario").onchange = () => renderChartDiario(agg);
+}
+
+const CORES_PLUV = ["#38BDF8","#34D399","#FBBF24","#F87171","#A78BFA","#FB923C","#22D3EE","#F472B6"];
+
+function renderChartPluv(agg){
+  const ano = $("selAnoPluv").value;
+  const datasAno = agg.datas.filter(d=>d.slice(0,4)===ano);
+  // só entram pluviômetros que têm pelo menos um dado nesse ano (evita legenda poluída)
+  const nomes = Object.keys(agg.porPluvMap).filter(nome=>
+    datasAno.some(d => agg.porPluvMap[nome][d] !== undefined)
+  ).sort();
+  const labels = datasAno.map(d=>fmtBR(d).slice(0,5));
+  const datasets = nomes.map((nome,i)=>({
+    label: nome,
+    data: datasAno.map(d => agg.porPluvMap[nome][d] ?? null),
+    borderColor: CORES_PLUV[i % CORES_PLUV.length],
+    backgroundColor: CORES_PLUV[i % CORES_PLUV.length],
+    spanGaps: true, tension: .25, pointRadius: 2
+  }));
+  if(chartPluv) chartPluv.destroy();
+  chartPluv = new Chart($("chartPluv"), {
+    type: "line",
+    data: { labels, datasets },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ position:"bottom", labels:{ color:"#94A3BC", boxWidth:10, font:{size:10.5} } } },
+      scales:{
+        x:{ ticks:{ color:"#5A6A85", maxRotation:0, autoSkip:true, maxTicksLimit:8 }, grid:{ display:false } },
+        y:{ ticks:{ color:"#5A6A85" }, grid:{ color:"rgba(148,170,210,.1)" } }
+      }
+    }
+  });
+  $("selAnoPluv").onchange = () => renderChartPluv(agg);
+}
+</script>
+</body>
+</html>
