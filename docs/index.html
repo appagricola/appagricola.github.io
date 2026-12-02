@@ -98,15 +98,23 @@
     padding:7px 12px;font-size:12.5px;}
   /* ---------- Dashboard ---------- */
   .kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
-  .kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;}
-  .kpi-card .kpi-label{font-size:11px;color:var(--text-mute);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;}
-  .kpi-card .kpi-value{font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--rain);}
+  .kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 10px;min-width:0;}
+  .kpi-card .kpi-label{font-size:10.5px;color:var(--text-mute);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px;
+    line-height:1.25;overflow-wrap:break-word;}
+  .kpi-card .kpi-value{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--rain);line-height:1.1;}
   .kpi-card.kpi-acc .kpi-value{color:var(--accent-2);}
-  .kpi-card .kpi-sub{font-size:11px;color:var(--text-mute);margin-top:2px;}
-  .chart-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:14px;}
-  .chart-card .chart-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
-  .chart-card .chart-head b{font-size:13.5px;font-weight:600}
-  .chart-box{position:relative;height:220px;}
+  .kpi-card .kpi-sub{font-size:10.5px;color:var(--text-mute);margin-top:2px;overflow-wrap:break-word;}
+  .chart-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px 12px;margin-bottom:14px;overflow:hidden;}
+  .chart-card .chart-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;}
+  .chart-card .chart-head b{font-size:13px;font-weight:600}
+  .chart-box{position:relative;height:200px;max-width:100%;}
+  @media (max-width:380px){
+    .kpi-grid{gap:8px;}
+    .kpi-card{padding:10px 8px;}
+    .kpi-card .kpi-value{font-size:17px;}
+    .chart-box{height:180px;}
+    .mes-sel{padding:6px 9px;font-size:12px;}
+  }
   .admin-farm-picker{padding:10px 18px 0;}
   .admin-farm-picker select{font-size:14px}
   /* Dashboard: permanece no tema escuro original, isolado do tema claro do resto do app */
@@ -181,6 +189,7 @@
       <div class="module-card" data-open="screenReceituario"><span class="ic">📄</span><b>Receituário</b></div>
       <div class="module-card" data-open="screenAgricultura"><span class="ic">🌱</span><b>Agricultura</b></div>
       <div class="module-card" data-open="screenPecuariaMenu"><span class="ic">🐂</span><b>Pecuária</b></div>
+      <div class="module-card" id="homeCardIndicadores"><span class="ic">📊</span><b>Indicadores</b></div>
       <div class="module-card" id="homeCardAdmin" data-open="screenAdmin" style="display:none"><span class="ic">⚙️</span><b>Administração</b></div>
     </div>
   </div>
@@ -863,6 +872,9 @@ $("btnAlertasFiltro").onclick = () => { mostrarAlertasLidos = !mostrarAlertasLid
 document.querySelectorAll("#homeGrid .module-card[data-open]").forEach(el=>{
   el.onclick = () => abrirTela(el.dataset.open);
 });
+$("homeCardIndicadores").onclick = () => {
+  window.open("https://script.google.com/macros/s/AKfycbzmjHNIw00FP27Cucf3YIdITlWgnv-Tsxz8_x-nprUVW9Zc2MOXuRPj6RMzHC1mwDifog/exec", "_blank");
+};
 document.querySelectorAll("#screenAgricultura .module-card[data-open], #screenPecuariaMenu .module-card[data-open]").forEach(el=>{
   el.onclick = () => abrirTela(el.dataset.open);
 });
