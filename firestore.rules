@@ -25,6 +25,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Cadastro de agrônomos e veterinários — compartilhado, só admin cadastra/edita.
+    match /profissionais/{profId} {
+      allow read: if request.auth != null;
+      allow write: if isAdmin();
+    }
+
     match /fazendas/{fazendaId} {
       allow read: if isFarmUser(fazendaId) || isAdmin();
       allow write: if isAdmin();
@@ -88,6 +94,13 @@ service cloud.firestore {
 
       // Suplementação animal — tipo e quantidade de suplemento por talhão/invernada.
       match /suplementacoes/{supId} {
+        allow read: if isFarmUser(fazendaId) || isAdmin();
+        allow create: if isFarmUser(fazendaId) || isAdmin();
+        allow update, delete: if isAdmin();
+      }
+
+      // Receituários agronômicos emitidos (histórico — o PDF em si não fica salvo, só os dados).
+      match /receituarios/{receituarioId} {
         allow read: if isFarmUser(fazendaId) || isAdmin();
         allow create: if isFarmUser(fazendaId) || isAdmin();
         allow update, delete: if isAdmin();
