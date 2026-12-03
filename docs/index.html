@@ -438,7 +438,8 @@
       <label>Área de aplicação (ha)</label>
       <input id="recArea" type="number" step="0.1" min="0" placeholder="Área a ser aplicada">
       <label>Alvo (praga/doença/daninha) — opcional</label>
-      <input id="recAlvo" placeholder="Ex: Ferrugem asiática">
+      <select id="recAlvoSel"><option value="">Carregando...</option></select>
+      <input id="recAlvo" placeholder="Digite o alvo" style="display:none;margin-top:8px">
       <label>Data de emissão</label>
       <input type="date" id="recData">
     </div>
@@ -1749,6 +1750,50 @@ $("btnRelGerarPdf").onclick = async () => {
 // ---------- receituário agronômico (PDF + histórico) ----------
 let recProdutosAdicionados = [];
 let recHistoricoCache = [];
+// Lista suspensa de alvos do receituário: manejo pré/pós-emergente + catálogo de alvos
+// (mesmo catálogo do Monitoramento), agrupado por tipo; "Outro" libera digitar.
+const REC_ALVO_OUTRO = "__outro";
+const REC_GRUPOS_ALVO = [
+  ["Praga (inseto/ácaro)", "Pragas"],
+  ["Doença (fungo/bactéria)", "Doenças"],
+  ["Planta Daninha", "Plantas daninhas"],
+  ["Deficiência Nutricional", "Deficiência nutricional"],
+  ["Outro", "Outros"]
+];
+function montarSelectAlvosReceituario(){
+  const esc = (t) => String(t).replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  let html = `<option value="">Não informar</option>
+    <optgroup label="Manejo de plantas daninhas">
+      <option value="Plantas daninhas (pré-emergente)">Pré-emergente</option>
+      <option value="Plantas daninhas (pós-emergente)">Pós-emergente</option>
+    </optgroup>`;
+  const usados = new Set();
+  REC_GRUPOS_ALVO.forEach(([tipo, rotulo]) => {
+    const itens = alvosCache.filter(a => a.tipo === tipo);
+    itens.forEach(a => usados.add(a));
+    if(itens.length) html += `<optgroup label="${rotulo}">` +
+      itens.map(a => `<option value="${esc(a.nome)}">${esc(a.nome)}${a.nomeCientifico ? " (" + esc(a.nomeCientifico) + ")" : ""}</option>`).join("") +
+      `</optgroup>`;
+  });
+  const resto = alvosCache.filter(a => !usados.has(a));
+  if(resto.length) html += `<optgroup label="Outros cadastrados">` +
+    resto.map(a => `<option value="${esc(a.nome)}">${esc(a.nome)}</option>`).join("") + `</optgroup>`;
+  html += `<option value="${REC_ALVO_OUTRO}">Outro (digitar)...</option>`;
+  const atual = $("recAlvoSel").value;
+  $("recAlvoSel").innerHTML = html;
+  if(atual) $("recAlvoSel").value = atual;
+  $("recAlvo").style.display = $("recAlvoSel").value === REC_ALVO_OUTRO ? "block" : "none";
+}
+$("recAlvoSel").onchange = () => {
+  const outro = $("recAlvoSel").value === REC_ALVO_OUTRO;
+  $("recAlvo").style.display = outro ? "block" : "none";
+  if(outro) $("recAlvo").focus();
+};
+function alvoReceituario(){
+  const v = $("recAlvoSel").value;
+  return v === REC_ALVO_OUTRO ? $("recAlvo").value.trim() : v;
+}
+
 async function loadReceituario(fid){
   await loadTalhoes(fid);
   $("recSelTalhao").innerHTML = talhoesCache.length
@@ -1760,6 +1805,9 @@ async function loadReceituario(fid){
   $("recSelAgronomo").innerHTML = agronomos.length
     ? `<option value="">Selecione...</option>` + agronomos.map(p=>`<option value="${p.id}">${p.nome}${p.registro ? " — "+p.registro : ""}</option>`).join("")
     : "<option value=''>Nenhum agrônomo cadastrado (peça à Administração)</option>";
+
+  await loadAlvosCatalog();
+  montarSelectAlvosReceituario();
 
   await loadProdutosCatalog();
   $("recProdutosList").innerHTML = produtosCache.map(p=>`<option value="${p.nome}">`).join("");
@@ -1932,7 +1980,7 @@ $("btnRecGerarPdf").onclick = async () => {
   const agronomo = profissionaisCache.find(p=>p.id===agronomoId);
   const cultura = $("recCultura").value.trim();
   const area = parseFloat(($("recArea").value||"").replace(",", "."));
-  const alvo = $("recAlvo").value.trim();
+  const alvo = alvoReceituario();
   const dataEmissao = $("recData").value;
   const obs = $("recObs").value.trim();
   $("recErr").textContent = "";
@@ -1961,6 +2009,7 @@ $("btnRecGerarPdf").onclick = async () => {
     toast("Receituário emitido!");
     recProdutosAdicionados = []; renderRecProdutosAdicionados();
     $("recAlvo").value = ""; $("recObs").value = "";
+    $("recAlvoSel").value = ""; $("recAlvo").style.display = "none";
     await loadReceituariosHistorico(farmAtivo);
   }catch(e){
     $("recErr").textContent = "Erro ao gerar o receituário: " + (e && e.message ? e.message : "tente novamente.");
