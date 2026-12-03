@@ -115,7 +115,20 @@
   .combo-item b{font-size:14.5px;font-weight:600}
   .combo-item small{font-size:12px;color:var(--text-mute)}
   .combo-vazio{padding:12px;font-size:13px;color:var(--text-mute);}
-  .btn-excluir{flex:none;width:34px;height:34px;font-size:15px;margin-left:6px;}
+  .btn-excluir,.btn-editar{flex:none;width:34px;height:34px;font-size:15px;margin-left:6px;}
+  .edit-modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:60;align-items:flex-end;justify-content:center;}
+  .edit-modal.aberto{display:flex;}
+  .edit-box{background:var(--surface,#fff);color:var(--text,#0f172a);width:100%;max-width:560px;max-height:88vh;overflow-y:auto;
+    border-radius:18px 18px 0 0;padding:18px 18px 22px;box-shadow:0 -10px 30px rgba(0,0,0,.25);}
+  @media (min-width:700px){ .edit-modal{align-items:center} .edit-box{border-radius:18px} }
+  .edit-titulo{font-size:16px;font-weight:700;margin-bottom:6px;}
+  .edit-box textarea{width:100%;box-sizing:border-box;font-family:inherit;font-size:15px;padding:10px 12px;border-radius:12px;border:1px solid var(--border-strong);resize:vertical;}
+  .edit-check{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:14.5px;}
+  .edit-check input{width:20px;height:20px;margin:0;}
+  .edit-prod{border:1px solid var(--border);border-radius:12px;padding:10px;margin-top:8px;}
+  .edit-prod-linha{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;}
+  .edit-prod-linha input{padding:8px;font-size:13.5px;}
+  .edit-prod small{display:block;font-size:11px;color:var(--text-mute);margin:6px 0 2px;}
   .lista-rec summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 2px;list-style:none;display:flex;align-items:center;gap:8px;}
   .lista-rec summary::-webkit-details-marker{display:none}
   .lista-rec summary::before{content:"▸";font-size:13px;transition:transform .15s;}
@@ -844,6 +857,18 @@
 
 </div>
 
+<div class="edit-modal" id="editModal">
+  <div class="edit-box">
+    <div class="edit-titulo" id="editTitulo">Editar</div>
+    <div id="editCampos"></div>
+    <div class="err" id="editErr" style="color:#DC2626;font-size:13px;margin-top:8px"></div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn-primary" id="btnEditCancelar" style="background:#64748b">Cancelar</button>
+      <button class="btn-primary" id="btnEditSalvar">Salvar</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -855,7 +880,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  collection, doc, addDoc, setDoc, updateDoc, deleteDoc, getDocs, query, orderBy, where, serverTimestamp
+  collection, doc, addDoc, setDoc, updateDoc, deleteDoc, getDoc, getDocs, query, orderBy, where, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 // Fotos do monitoramento vão para o Cloudinary (plano gratuito, sem cartão),
 // não para o Firebase Storage — só a URL da foto é salva no Firestore.
@@ -1276,7 +1301,7 @@ async function loadAdminPluviometros(){
     rows.sort((a,b)=>a.nome.localeCompare(b.nome));
     card.innerHTML = rows.length ? listaRecolhivel(rows.map(r=>{
       const coord = (r.lat!=null && r.lng!=null) ? `${r.lat}, ${r.lng}` : "sem coordenada";
-      return `<div class="list-item">
+      return `<div class="list-item" data-rid="${r.id}">
         <div class="li-main"><b>${r.nome}</b><small>${coord} · ${r.ativo===false?"Inativo":"Ativo"}</small></div>
       </div>`;
     }).join(""), rows.length, "pluviômetro", "pluviômetros") : "<div class='empty'>Nenhum pluviômetro ainda.</div>";
@@ -1316,10 +1341,17 @@ async function loadAdminTalhoes(){
   const card = $("cardAdminTalhoes");
   card.innerHTML = "<div class='empty'>Carregando...</div>";
   await loadTalhoes(fid);
-  card.innerHTML = talhoesCache.length ? listaRecolhivel(talhoesCache.map(t=>`
-    <div class="list-item">
-      <div class="li-main"><b>${t.nome}</b><small>${t.areaHa!=null ? t.areaHa+" ha" : "sem área"}${t.culturaAtual ? " · "+t.culturaAtual : ""}</small></div>
-    </div>`).join(""), talhoesCache.length, "talhão", "talhões") : "<div class='empty'>Nenhum talhão ainda.</div>";
+  // na Administração aparecem também os inativos (para poder reativar)
+  let todos = [];
+  try{
+    const snap = await getDocs(collection(db, "fazendas", fid, "talhoes"));
+    snap.forEach(d=>todos.push({id:d.id, ...d.data()}));
+    todos.sort((a,b)=>(a.nome||"").localeCompare(b.nome||""));
+  }catch(e){ todos = talhoesCache; }
+  card.innerHTML = todos.length ? listaRecolhivel(todos.map(t=>`
+    <div class="list-item" data-rid="${t.id}">
+      <div class="li-main"><b>${t.nome}</b><small>${t.areaHa!=null ? t.areaHa+" ha" : "sem área"}${t.culturaAtual ? " · "+t.culturaAtual : ""}${t.ativo===false ? " · Inativo" : ""}</small></div>
+    </div>`).join(""), todos.length, "talhão", "talhões") : "<div class='empty'>Nenhum talhão ainda.</div>";
 }
 $("btnAdminTalhaoAdd").onclick = () => salvarCadastro("btnAdminTalhaoAdd", async () => {
   const fid = farmAtivo;
@@ -1350,7 +1382,7 @@ async function loadAdminProfissionais(){
   card.innerHTML = "<div class='empty'>Carregando...</div>";
   await loadProfissionaisCatalog();
   card.innerHTML = profissionaisCache.length ? listaRecolhivel(profissionaisCache.map(p=>`
-    <div class="list-item">
+    <div class="list-item" data-rid="${p.id}">
       <div class="li-main"><b>${p.nome}</b><small>${p.tipo === "veterinario" ? "Veterinário" : "Agrônomo"} · ${p.registro || "sem registro"}${p.telefone ? " · "+p.telefone : ""}</small></div>
     </div>`).join(""), profissionaisCache.length, "profissional", "profissionais") : "<div class='empty'>Nenhum profissional cadastrado.</div>";
 }
@@ -2225,7 +2257,7 @@ async function loadLotes(fid){
     lotesCache = []; snap.forEach(d=>{ const v=d.data(); if(v.ativo!==false) lotesCache.push({id:d.id, ...v}); });
     lotesCache.sort((a,b)=>(a.nome||"").localeCompare(b.nome||""));
     card.innerHTML = lotesCache.length ? lotesCache.map(l=>`
-      <div class="list-item">
+      <div class="list-item" data-rid="${l.id}">
         <div class="li-main"><b>${l.nome}</b><small>${l.categoria||""}${l.talhaoNome ? " · "+l.talhaoNome : ""}</small></div>
         <div class="li-mm">${l.quantidade ?? 0}</div>
       </div>`).join("") : "<div class='empty'>Nenhum lote cadastrado.</div>";
@@ -2866,36 +2898,232 @@ $("btnGpsBaixar").onclick = () => {
 atualizarModoMedida();
 
 
-// ---------- Excluir registros dos históricos (só Administração) ----------
-const COLECAO_POR_LISTA = {
-  cardHistorico: "leituras", cardAgroHistorico: "aplicacoes", cardMonHistorico: "monitoramentos",
-  cardRecHistorico: "receituarios", cardPrepHistorico: "preparosSolo", cardMovimentacoes: "movimentacoes",
-  cardRefHistorico: "reformasPasto", cardSupHistorico: "suplementacoes"
+// ---------- Editar e excluir registros (só Administração) ----------
+// Cada lista diz qual coleção mostra, se pode excluir e quais campos podem ser editados.
+const opcoesDoSelect = (id) => () => [...($(id)?.options || [])].filter(o=>o.value).map(o=>[o.value, o.textContent]);
+const opcoesTalhoes = () => talhoesCache.map(t=>[t.id, t.nome]);
+const HORIMETRO = [
+  { k:"horimetroInicial", label:"Horímetro inicial", tipo:"number" },
+  { k:"horimetroFinal", label:"Horímetro final", tipo:"number" }
+];
+const EDICAO = {
+  cardHistorico: { col:"leituras", titulo:"lançamento de chuva", excluir:true, campos:[
+    { k:"data", label:"Data", tipo:"date" }, { k:"mm", label:"Chuva (mm)", tipo:"number" } ]},
+  cardAgroHistorico: { col:"aplicacoes", titulo:"aplicação", excluir:true, campos:[
+    { k:"data", label:"Data", tipo:"date" },
+    { k:"talhaoId", label:"Talhão", tipo:"select", opcoes: opcoesTalhoes },
+    { k:"produtoNome", label:"Produto", tipo:"text" },
+    { k:"doseHa", label:"Dose por hectare", tipo:"number" },
+    { k:"unidade", label:"Unidade", tipo:"select", opcoes: opcoesDoSelect("agroUnidade") },
+    { k:"areaHa", label:"Área (ha)", tipo:"number" },
+    { k:"qtdTotal", label:"Quantidade total", tipo:"number" },
+    { k:"carenciaDias", label:"Carência (dias)", tipo:"number" }, ...HORIMETRO ]},
+  cardMonHistorico: { col:"monitoramentos", titulo:"monitoramento", excluir:true, campos:[
+    { k:"data", label:"Data", tipo:"date" },
+    { k:"talhaoId", label:"Talhão", tipo:"select", opcoes: opcoesTalhoes },
+    { k:"tipo", label:"Tipo", tipo:"select", opcoes: opcoesDoSelect("monTipo") },
+    { k:"alvoNome", label:"Alvo", tipo:"text" },
+    { k:"quantidade", label:"Quantidade/contagem", tipo:"number" },
+    { k:"observacao", label:"Observação", tipo:"textarea" } ]},
+  cardRecHistorico: { col:"receituarios", titulo:"receituário", excluir:true, campos:[
+    { k:"dataEmissao", label:"Data de emissão", tipo:"date" },
+    { k:"agronomoId", label:"Agrônomo responsável", tipo:"select",
+      opcoes: () => profissionaisCache.filter(p=>p.tipo==="agronomo").map(p=>[p.id, p.nome + (p.registro ? " — "+p.registro : "")]) },
+    { k:"talhaoNome", label:"Talhões", tipo:"text" },
+    { k:"cultura", label:"Cultura", tipo:"text" },
+    { k:"areaHa", label:"Área de aplicação (ha)", tipo:"number" },
+    { k:"alvo", label:"Alvos", tipo:"text" },
+    { k:"produtos", label:"Produtos", tipo:"produtos" },
+    { k:"observacoes", label:"Observações", tipo:"textarea" } ]},
+  cardPrepHistorico: { col:"preparosSolo", titulo:"preparo de solo", excluir:true, campos:[
+    { k:"data", label:"Data", tipo:"date" },
+    { k:"talhaoId", label:"Talhão", tipo:"select", opcoes: opcoesTalhoes },
+    { k:"tipoServico", label:"Serviço", tipo:"select", opcoes: opcoesDoSelect("prepTipoServico") },
+    ...HORIMETRO, { k:"observacao", label:"Observação", tipo:"textarea" } ]},
+  cardMovimentacoes: { col:"movimentacoes", titulo:"movimentação", excluir:true, campos:[
+    { k:"data", label:"Data", tipo:"date" },
+    { k:"loteId", label:"Lote", tipo:"select", opcoes: () => lotesCache.map(l=>[l.id, l.nome]) },
+    { k:"tipo", label:"Tipo", tipo:"select", opcoes: opcoesDoSelect("movTipo") },
+    { k:"quantidade", label:"Quantidade", tipo:"number" },
+    { k:"obs", label:"Observação", tipo:"textarea" } ]},
+  cardRefHistorico: { col:"reformasPasto", titulo:"reforma de pasto", excluir:true, campos:[
+    { k:"data", label:"Data", tipo:"date" },
+    { k:"talhaoId", label:"Talhão / invernada", tipo:"select", opcoes: opcoesTalhoes },
+    { k:"tipoServico", label:"Serviço", tipo:"select", opcoes: opcoesDoSelect("refTipoServico") },
+    { k:"semente", label:"Semente", tipo:"text" },
+    { k:"qtdSementeKg", label:"Semente (kg)", tipo:"number" },
+    { k:"qtdCalcario", label:"Calcário", tipo:"number" },
+    { k:"outrosInsumos", label:"Outros insumos", tipo:"text" },
+    ...HORIMETRO, { k:"observacao", label:"Observação", tipo:"textarea" } ]},
+  cardSupHistorico: { col:"suplementacoes", titulo:"suplementação", excluir:true, campos:[
+    { k:"data", label:"Data", tipo:"date" },
+    { k:"talhaoId", label:"Talhão / invernada", tipo:"select", opcoes: opcoesTalhoes },
+    { k:"tipo", label:"Suplemento", tipo:"text" },
+    { k:"quantidadeKg", label:"Quantidade (kg)", tipo:"number" },
+    { k:"observacao", label:"Observação", tipo:"textarea" } ]},
+  cardPecLotes: { col:"lotes", titulo:"lote", excluir:false, campos:[
+    { k:"nome", label:"Nome do lote", tipo:"text" },
+    { k:"categoria", label:"Categoria", tipo:"select", opcoes: opcoesDoSelect("pecCategoria") },
+    { k:"quantidade", label:"Quantidade de animais", tipo:"number" },
+    { k:"talhaoId", label:"Talhão / invernada", tipo:"select", opcoes: opcoesTalhoes, vazio:"Nenhum" },
+    { k:"ativo", label:"Lote ativo", tipo:"check" } ]},
+  cardAdminLista: { col:"pluviometros", titulo:"pluviômetro", excluir:false, campos:[
+    { k:"nome", label:"Nome", tipo:"text" },
+    { k:"lat", label:"Latitude", tipo:"number" },
+    { k:"lng", label:"Longitude", tipo:"number" },
+    { k:"ativo", label:"Pluviômetro ativo (desmarque para tirar das listas)", tipo:"check" } ]},
+  cardAdminTalhoes: { col:"talhoes", titulo:"talhão", excluir:false, campos:[
+    { k:"nome", label:"Nome", tipo:"text" },
+    { k:"areaHa", label:"Área (ha)", tipo:"number" },
+    { k:"culturaAtual", label:"Cultura atual", tipo:"text" },
+    { k:"ativo", label:"Talhão ativo (desmarque para tirar das listas)", tipo:"check" } ]},
+  cardAdminProfissionais: { col:"profissionais", raiz:true, titulo:"profissional", excluir:true, campos:[
+    { k:"nome", label:"Nome completo", tipo:"text" },
+    { k:"tipo", label:"Tipo", tipo:"select", opcoes: opcoesDoSelect("adminProfTipo") },
+    { k:"registro", label:"Registro (CREA/CRMV)", tipo:"text" },
+    { k:"telefone", label:"Telefone", tipo:"text" } ]}
 };
-function addBotoesExcluir(card){
+const refRegistro = (cfg, id) => cfg.raiz ? doc(db, cfg.col, id) : doc(db, "fazendas", farmAtivo, cfg.col, id);
+
+function addBotoesRegistro(card){
   if(!isAdminUser) return;
+  const cfg = EDICAO[card.id];
   card.querySelectorAll(".list-item[data-rid]").forEach(li => {
-    if(li.querySelector(".btn-excluir") || !li.dataset.rid || li.dataset.rid === "undefined") return;
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "iconbtn btn-excluir"; b.title = "Excluir registro"; b.textContent = "🗑️";
-    b.onclick = async (ev) => {
+    if(li.querySelector(".btn-editar") || !li.dataset.rid || li.dataset.rid === "undefined") return;
+    const ed = document.createElement("button");
+    ed.type = "button"; ed.className = "iconbtn btn-editar"; ed.title = "Editar"; ed.textContent = "✏️";
+    ed.onclick = (ev) => { ev.stopPropagation(); ev.preventDefault(); abrirEdicao(cfg, li.dataset.rid); };
+    li.appendChild(ed);
+    if(!cfg.excluir) return;
+    const ex = document.createElement("button");
+    ex.type = "button"; ex.className = "iconbtn btn-excluir"; ex.title = "Excluir"; ex.textContent = "🗑️";
+    ex.onclick = async (ev) => {
       ev.stopPropagation(); ev.preventDefault();
-      if(!confirm("Excluir este registro? Essa ação não pode ser desfeita.")) return;
+      if(!confirm(`Excluir este ${cfg.titulo}? Essa ação não pode ser desfeita.`)) return;
       try{
-        await deleteDoc(doc(db, "fazendas", farmAtivo, COLECAO_POR_LISTA[card.id], li.dataset.rid));
+        await deleteDoc(refRegistro(cfg, li.dataset.rid));
         li.remove();
-        toast("Registro excluído.");
+        toast("Excluído.");
       }catch(e){
-        toast(e?.code === "permission-denied" ? "Sem permissão para excluir." : "Erro ao excluir o registro.");
+        toast(e?.code === "permission-denied" ? "Sem permissão para excluir." : "Erro ao excluir.");
       }
     };
-    li.appendChild(b);
+    li.appendChild(ex);
   });
 }
-Object.keys(COLECAO_POR_LISTA).forEach(id => {
+Object.keys(EDICAO).forEach(id => {
   const c = $(id);
-  if(c) new MutationObserver(() => addBotoesExcluir(c)).observe(c, { childList: true });
+  if(c) new MutationObserver(() => addBotoesRegistro(c)).observe(c, { childList: true, subtree: true });
 });
+
+let edicaoAtual = null; // { cfg, id, dados }
+const escV = (v) => String(v ?? "").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+
+async function abrirEdicao(cfg, id){
+  try{
+    const snap = await getDoc(refRegistro(cfg, id));
+    if(!snap.exists()){ toast("Registro não encontrado."); return; }
+    const dados = snap.data();
+    // garante as listas usadas nos campos de seleção
+    if(cfg.campos.some(c=>c.k==="talhaoId")) await loadTalhoes(farmAtivo);
+    if(cfg.campos.some(c=>c.k==="agronomoId")) await loadProfissionaisCatalog();
+    if(cfg.campos.some(c=>c.k==="loteId") && !lotesCache.length){
+      const ls = await getDocs(collection(db, "fazendas", farmAtivo, "lotes"));
+      lotesCache = []; ls.forEach(d=>lotesCache.push({id:d.id, ...d.data()}));
+    }
+    edicaoAtual = { cfg, id, dados };
+    $("editTitulo").textContent = "Editar " + cfg.titulo;
+    $("editErr").textContent = "";
+    $("editCampos").innerHTML = cfg.campos.map(c => campoEdicaoHtml(c, dados[c.k])).join("");
+    $("editCampos").querySelectorAll("[data-prod-del]").forEach(b => b.onclick = () => b.closest(".edit-prod").remove());
+    $("editModal").classList.add("aberto");
+  }catch(e){
+    toast(e?.code === "permission-denied" ? "Sem permissão para editar." : "Erro ao abrir o registro.");
+  }
+}
+function campoEdicaoHtml(c, v){
+  const id = "ed_" + c.k;
+  if(c.tipo === "check")
+    return `<label class="edit-check"><input type="checkbox" id="${id}" ${v !== false ? "checked" : ""}> ${c.label}</label>`;
+  if(c.tipo === "textarea")
+    return `<label>${c.label}</label><textarea id="${id}" rows="3">${escV(v)}</textarea>`;
+  if(c.tipo === "select"){
+    let ops = c.opcoes();
+    if(v && !ops.some(o=>o[0]===v)) ops = [[v, v], ...ops]; // mantém valor antigo que não está mais na lista
+    return `<label>${c.label}</label><select id="${id}"><option value="">${c.vazio || "Selecione..."}</option>` +
+      ops.map(([val, txt]) => `<option value="${escV(val)}" ${val===v ? "selected" : ""}>${escV(txt)}</option>`).join("") + `</select>`;
+  }
+  if(c.tipo === "produtos"){
+    return `<label>${c.label}</label><div id="${id}">` + (v || []).map((p, i) => `
+      <div class="edit-prod" data-i="${i}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <input data-f="produtoNome" value="${escV(p.produtoNome)}" style="flex:1">
+          <button type="button" class="iconbtn" data-prod-del title="Remover produto">✕</button>
+        </div>
+        <div class="edit-prod-linha">
+          <div><small>Dose/ha</small><input data-f="doseHa" type="number" step="0.01" value="${escV(p.doseHa)}"></div>
+          <div><small>Qtd. total</small><input data-f="qtdTotal" type="number" step="0.01" value="${escV(p.qtdTotal)}"></div>
+          <div><small>Carência (dias)</small><input data-f="carenciaDias" type="number" value="${escV(p.carenciaDias)}"></div>
+        </div>
+      </div>`).join("") + `</div>`;
+  }
+  const tipo = c.tipo === "number" ? `type="number" step="any" inputmode="decimal"` : c.tipo === "date" ? `type="date"` : `type="text"`;
+  return `<label>${c.label}</label><input id="${id}" ${tipo} value="${escV(v)}">`;
+}
+
+$("btnEditCancelar").onclick = () => { $("editModal").classList.remove("aberto"); edicaoAtual = null; };
+$("editModal").onclick = (e) => { if(e.target === $("editModal")) $("btnEditCancelar").onclick(); };
+$("btnEditSalvar").onclick = async () => {
+  if(!edicaoAtual) return;
+  const { cfg, id, dados } = edicaoAtual;
+  const num = (t) => { const n = parseFloat(String(t).replace(",", ".")); return isNaN(n) ? null : n; };
+  const upd = {};
+  for(const c of cfg.campos){
+    const el = $("ed_" + c.k);
+    if(c.tipo === "check") upd[c.k] = el.checked;
+    else if(c.tipo === "number") upd[c.k] = el.value.trim() === "" ? null : num(el.value);
+    else if(c.tipo === "produtos"){
+      const originais = dados.produtos || [];
+      upd.produtos = [...el.querySelectorAll(".edit-prod")].map(div => {
+        const base = originais[parseInt(div.dataset.i, 10)] || {};
+        const f = (n) => div.querySelector(`[data-f="${n}"]`).value;
+        return { ...base, produtoNome: f("produtoNome").trim(), doseHa: num(f("doseHa")), qtdTotal: num(f("qtdTotal")),
+                 carenciaDias: f("carenciaDias") === "" ? null : parseInt(f("carenciaDias"), 10) };
+      });
+    }
+    else upd[c.k] = el.value.trim() || null;
+  }
+  // campos que dependem de outros
+  if("nome" in upd && !upd.nome){ $("editErr").textContent = "O nome não pode ficar vazio."; return; }
+  if("data" in upd && !upd.data){ $("editErr").textContent = "Informe a data."; return; }
+  if("talhaoId" in upd) upd.talhaoNome = talhoesCache.find(t=>t.id===upd.talhaoId)?.nome || (upd.talhaoId ? dados.talhaoNome || "" : null);
+  if("loteId" in upd) upd.loteNome = lotesCache.find(l=>l.id===upd.loteId)?.nome || dados.loteNome || "";
+  if("agronomoId" in upd){
+    const ag = profissionaisCache.find(p=>p.id===upd.agronomoId);
+    if(ag){ upd.agronomoNome = ag.nome; upd.agronomoRegistro = ag.registro || ""; }
+  }
+  if("horimetroInicial" in upd){
+    const ini = upd.horimetroInicial, fim = upd.horimetroFinal;
+    upd.horasTrabalhadas = (ini != null && fim != null && fim >= ini) ? Number((fim-ini).toFixed(2)) : null;
+  }
+  if(cfg.col === "receituarios" && upd.alvo !== undefined) upd.alvos = upd.alvo ? upd.alvo.split(",").map(t=>t.trim()).filter(Boolean) : [];
+  upd.editadoEm = serverTimestamp();
+  upd.editadoPor = currentFid;
+
+  $("btnEditSalvar").disabled = true; $("btnEditSalvar").textContent = "Salvando...";
+  try{
+    await updateDoc(refRegistro(cfg, id), upd);
+    toast("Alterações salvas.");
+    $("editModal").classList.remove("aberto"); edicaoAtual = null;
+    await carregarTela(screenStack[screenStack.length-1]);
+  }catch(e){
+    $("editErr").textContent = e?.code === "permission-denied"
+      ? "Sem permissão para salvar — confira se as regras do Firestore estão publicadas."
+      : "Erro ao salvar: " + (e?.message || e);
+  }finally{
+    $("btnEditSalvar").disabled = false; $("btnEditSalvar").textContent = "Salvar";
+  }
+};
 </script>
 </body>
 </html>
