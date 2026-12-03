@@ -1047,9 +1047,12 @@ function mostrarTela(id){
 function irParaHome(){
   screenStack = ["screenHome"];
   mostrarTela("screenHome");
+  // garante um passo "extra" no histórico para o voltar do Android não fechar o app direto da tela inicial
+  if(!history.state || !history.state.home) history.pushState({ home: true }, "");
 }
 async function abrirTela(id){
   screenStack.push(id);
+  history.pushState({ tela: id }, ""); // cada tela vira um passo no "voltar" do celular
   mostrarTela(id);
   await carregarTela(id);
 }
@@ -1058,7 +1061,31 @@ async function trocarTela(id){ // substitui o topo da pilha (ex: pílulas dentro
   mostrarTela(id);
   await carregarTela(id);
 }
-$("btnBack").onclick = async () => {
+// Seta do app e botão "voltar" do Android fazem a mesma coisa: tudo passa pelo histórico do navegador.
+$("btnBack").onclick = () => history.back();
+let saidaArmada = false;
+window.addEventListener("popstate", async () => {
+  // 1) janela de edição aberta: o voltar só fecha a janela
+  if($("editModal").classList.contains("aberto")){
+    $("editModal").classList.remove("aberto"); edicaoAtual = null;
+    return;
+  }
+  // 2) dentro de alguma tela: volta uma tela no app
+  if(screenStack.length > 1){
+    await voltarTelaInterna();
+    return;
+  }
+  // 3) na tela inicial: pede um segundo toque para sair (evita fechar o app sem querer)
+  if(!saidaArmada){
+    saidaArmada = true;
+    toast("Toque em voltar de novo para sair do app.");
+    history.pushState({ home: true }, "");
+    setTimeout(() => { saidaArmada = false; }, 2500);
+  }else{
+    history.back(); // segundo toque: sai de verdade
+  }
+});
+async function voltarTelaInterna(){
   screenStack.pop();
   const anterior = screenStack[screenStack.length-1] || "screenHome";
   if(!screenStack.length) screenStack = ["screenHome"];
@@ -3037,6 +3064,7 @@ async function abrirEdicao(cfg, id){
     $("editCampos").innerHTML = cfg.campos.map(c => campoEdicaoHtml(c, dados[c.k])).join("");
     $("editCampos").querySelectorAll("[data-prod-del]").forEach(b => b.onclick = () => b.closest(".edit-prod").remove());
     $("editModal").classList.add("aberto");
+    history.pushState({ modal: true }, "");
   }catch(e){
     toast(e?.code === "permission-denied" ? "Sem permissão para editar." : "Erro ao abrir o registro.");
   }
@@ -3071,7 +3099,7 @@ function campoEdicaoHtml(c, v){
   return `<label>${c.label}</label><input id="${id}" ${tipo} value="${escV(v)}">`;
 }
 
-$("btnEditCancelar").onclick = () => { $("editModal").classList.remove("aberto"); edicaoAtual = null; };
+$("btnEditCancelar").onclick = () => { if($("editModal").classList.contains("aberto")) history.back(); };
 $("editModal").onclick = (e) => { if(e.target === $("editModal")) $("btnEditCancelar").onclick(); };
 $("btnEditSalvar").onclick = async () => {
   if(!edicaoAtual) return;
@@ -3114,7 +3142,7 @@ $("btnEditSalvar").onclick = async () => {
   try{
     await updateDoc(refRegistro(cfg, id), upd);
     toast("Alterações salvas.");
-    $("editModal").classList.remove("aberto"); edicaoAtual = null;
+    history.back(); // fecha a janela (o popstate cuida de esconder)
     await carregarTela(screenStack[screenStack.length-1]);
   }catch(e){
     $("editErr").textContent = e?.code === "permission-denied"
