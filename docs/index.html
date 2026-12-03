@@ -102,6 +102,19 @@
   .multi-tal-item span{flex:1}
   .multi-tal-item small{color:var(--text-mute);font-size:12px;}
   .multi-tal-limpar{background:none;border:none;color:var(--rain);font-size:12.5px;font-weight:600;padding:8px 4px;cursor:pointer;}
+  .multi-tal-grupo{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-mute);padding:12px 4px 4px;}
+  .combo{position:relative;}
+  .combo input{padding-right:40px;}
+  .combo-seta{position:absolute;right:4px;top:4px;bottom:4px;width:34px;border:none;background:none;color:var(--text-mute);font-size:16px;cursor:pointer;}
+  .combo-lista{display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--surface);
+    border:1px solid var(--border-strong);border-radius:12px;max-height:280px;overflow-y:auto;box-shadow:0 10px 30px rgba(0,0,0,.15);}
+  .combo-lista.aberto{display:block;}
+  .combo-item{padding:10px 12px;border-bottom:1px solid var(--border);cursor:pointer;display:flex;flex-direction:column;}
+  .combo-item:last-child{border-bottom:none}
+  .combo-item:active,.combo-item:hover{background:var(--surface-2);}
+  .combo-item b{font-size:14.5px;font-weight:600}
+  .combo-item small{font-size:12px;color:var(--text-mute)}
+  .combo-vazio{padding:12px;font-size:13px;color:var(--text-mute);}
   .lista-rec summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 2px;list-style:none;display:flex;align-items:center;gap:8px;}
   .lista-rec summary::-webkit-details-marker{display:none}
   .lista-rec summary::before{content:"▸";font-size:13px;transition:transform .15s;}
@@ -452,9 +465,12 @@
       <input id="recCultura" placeholder="Ex: Soja">
       <label>Área de aplicação (ha)</label>
       <input id="recArea" type="number" step="0.1" min="0" placeholder="Área a ser aplicada">
-      <label>Alvo (praga/doença/daninha) — opcional</label>
-      <select id="recAlvoSel"><option value="">Carregando...</option></select>
-      <input id="recAlvo" placeholder="Digite o alvo" style="display:none;margin-top:8px">
+      <label>Alvos (praga/doença/daninha)</label>
+      <details class="multi-tal" id="recAlvosBox">
+        <summary id="recAlvosResumo">Selecione os alvos</summary>
+        <div class="multi-tal-lista" id="recAlvosLista"></div>
+      </details>
+      <input id="recAlvo" placeholder="Outro alvo que não está na lista (digitar)" style="margin-top:8px">
       <label>Data de emissão</label>
       <input type="date" id="recData">
     </div>
@@ -462,8 +478,11 @@
     <div class="section-label">Produtos receitados</div>
     <div class="card">
       <label>Produto</label>
-      <input list="recProdutosList" id="recProdutoBusca" placeholder="Digite pra buscar o produto...">
-      <datalist id="recProdutosList"></datalist>
+      <div class="combo">
+        <input id="recProdutoBusca" placeholder="Toque para ver a lista ou digite o nome..." autocomplete="off">
+        <button type="button" class="combo-seta" id="recProdutoSeta" tabindex="-1">▾</button>
+        <div class="combo-lista" id="recProdutosPainel"></div>
+      </div>
       <label>Dose por hectare</label>
       <input id="recDose" type="number" step="0.01" min="0" placeholder="0,00">
       <label>Quantidade total</label>
@@ -1765,9 +1784,8 @@ $("btnRelGerarPdf").onclick = async () => {
 // ---------- receituário agronômico (PDF + histórico) ----------
 let recProdutosAdicionados = [];
 let recHistoricoCache = [];
-// Lista suspensa de alvos do receituário: manejo pré/pós-emergente + catálogo de alvos
-// (mesmo catálogo do Monitoramento), agrupado por tipo; "Outro" libera digitar.
-const REC_ALVO_OUTRO = "__outro";
+// Alvos do receituário: seleção múltipla (manejo pré/pós-emergente + catálogo de alvos,
+// o mesmo do Monitoramento, agrupado por tipo) + campo livre para alvo fora da lista.
 const REC_GRUPOS_ALVO = [
   ["Praga (inseto/ácaro)", "Pragas"],
   ["Doença (fungo/bactéria)", "Doenças"],
@@ -1775,38 +1793,65 @@ const REC_GRUPOS_ALVO = [
   ["Deficiência Nutricional", "Deficiência nutricional"],
   ["Outro", "Outros"]
 ];
-function montarSelectAlvosReceituario(){
-  const esc = (t) => String(t).replace(/"/g, "&quot;").replace(/</g, "&lt;");
-  let html = `<option value="">Não informar</option>
-    <optgroup label="Manejo de plantas daninhas">
-      <option value="Plantas daninhas (pré-emergente)">Pré-emergente</option>
-      <option value="Plantas daninhas (pós-emergente)">Pós-emergente</option>
-    </optgroup>`;
+function escAttr(t){ return String(t).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;"); }
+function montarListaAlvosRec(){
+  const item = (valor, rotulo, extra) => `<label class="multi-tal-item">
+      <input type="checkbox" value="${escAttr(valor)}"><span>${escAttr(rotulo)}</span>${extra ? `<small>${escAttr(extra)}</small>` : ""}
+    </label>`;
+  let html = `<button type="button" class="multi-tal-limpar" id="recAlvosLimpar">Limpar seleção</button>
+    <div class="multi-tal-grupo">Manejo de plantas daninhas</div>` +
+    item("Plantas daninhas (pré-emergente)", "Pré-emergente") +
+    item("Plantas daninhas (pós-emergente)", "Pós-emergente");
   const usados = new Set();
-  REC_GRUPOS_ALVO.forEach(([tipo, rotulo]) => {
-    const itens = alvosCache.filter(a => a.tipo === tipo);
+  const grupos = [...REC_GRUPOS_ALVO];
+  alvosCache.forEach(a => { if(!grupos.some(g=>g[0]===a.tipo)) grupos.push([a.tipo, a.tipo || "Outros cadastrados"]); });
+  grupos.forEach(([tipo, rotulo]) => {
+    const itens = alvosCache.filter(a => a.tipo === tipo && !usados.has(a));
     itens.forEach(a => usados.add(a));
-    if(itens.length) html += `<optgroup label="${rotulo}">` +
-      itens.map(a => `<option value="${esc(a.nome)}">${esc(a.nome)}${a.nomeCientifico ? " (" + esc(a.nomeCientifico) + ")" : ""}</option>`).join("") +
-      `</optgroup>`;
+    if(itens.length) html += `<div class="multi-tal-grupo">${escAttr(rotulo)}</div>` +
+      itens.map(a => item(a.nome, a.nome, a.nomeCientifico)).join("");
   });
-  const resto = alvosCache.filter(a => !usados.has(a));
-  if(resto.length) html += `<optgroup label="Outros cadastrados">` +
-    resto.map(a => `<option value="${esc(a.nome)}">${esc(a.nome)}</option>`).join("") + `</optgroup>`;
-  html += `<option value="${REC_ALVO_OUTRO}">Outro (digitar)...</option>`;
-  const atual = $("recAlvoSel").value;
-  $("recAlvoSel").innerHTML = html;
-  if(atual) $("recAlvoSel").value = atual;
-  $("recAlvo").style.display = $("recAlvoSel").value === REC_ALVO_OUTRO ? "block" : "none";
+  const lista = $("recAlvosLista");
+  lista.innerHTML = html;
+  lista.querySelectorAll("input[type=checkbox]").forEach(cb => cb.onchange = atualizarResumoAlvosRec);
+  $("recAlvosLimpar").onclick = () => { lista.querySelectorAll("input:checked").forEach(cb=>cb.checked=false); atualizarResumoAlvosRec(); };
+  atualizarResumoAlvosRec();
 }
-$("recAlvoSel").onchange = () => {
-  const outro = $("recAlvoSel").value === REC_ALVO_OUTRO;
-  $("recAlvo").style.display = outro ? "block" : "none";
-  if(outro) $("recAlvo").focus();
-};
-function alvoReceituario(){
-  const v = $("recAlvoSel").value;
-  return v === REC_ALVO_OUTRO ? $("recAlvo").value.trim() : v;
+function alvosSelecionadosRec(){
+  const marcados = [...$("recAlvosLista").querySelectorAll("input:checked")].map(cb => cb.value);
+  const outro = $("recAlvo").value.trim();
+  if(outro) marcados.push(outro);
+  return marcados;
+}
+function atualizarResumoAlvosRec(){
+  const sel = [...$("recAlvosLista").querySelectorAll("input:checked")].map(cb => cb.value);
+  $("recAlvosResumo").textContent = !sel.length ? "Selecione os alvos"
+    : sel.length <= 2 ? sel.join(", ") : `${sel.length} alvos selecionados`;
+}
+
+// Produto: lista suspensa que também filtra pelo que for digitado
+function montarComboProdutos(){
+  const inp = $("recProdutoBusca"), painel = $("recProdutosPainel");
+  const norm = (t) => String(t||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+  const render = () => {
+    const q = norm(inp.value);
+    const itens = produtosCache.filter(p => !q || norm(p.nome).includes(q) || norm(p.ingredienteAtivo).includes(q));
+    painel.innerHTML = itens.length
+      ? itens.slice(0, 200).map(p => `<div class="combo-item" data-nome="${escAttr(p.nome)}"><b>${escAttr(p.nome)}</b>${p.ingredienteAtivo ? `<small>${escAttr(p.ingredienteAtivo)}</small>` : ""}</div>`).join("")
+      : `<div class="combo-vazio">Nenhum produto com esse nome — pode digitar mesmo assim.</div>`;
+    painel.querySelectorAll(".combo-item").forEach(el => {
+      el.onmousedown = (e) => e.preventDefault(); // não perde o foco antes do clique
+      el.onclick = () => { inp.value = el.dataset.nome; painel.classList.remove("aberto"); $("recDose").focus(); };
+    });
+  };
+  inp.onfocus = () => { render(); painel.classList.add("aberto"); };
+  inp.oninput = () => { render(); painel.classList.add("aberto"); };
+  inp.onblur = () => setTimeout(() => painel.classList.remove("aberto"), 150);
+  $("recProdutoSeta").onmousedown = (e) => e.preventDefault();
+  $("recProdutoSeta").onclick = () => {
+    if(painel.classList.contains("aberto")){ painel.classList.remove("aberto"); inp.blur(); }
+    else inp.focus();
+  };
 }
 
 async function loadReceituario(fid){
@@ -1820,10 +1865,10 @@ async function loadReceituario(fid){
     : "<option value=''>Nenhum agrônomo cadastrado (peça à Administração)</option>";
 
   await loadAlvosCatalog();
-  montarSelectAlvosReceituario();
+  montarListaAlvosRec();
 
   await loadProdutosCatalog();
-  $("recProdutosList").innerHTML = produtosCache.map(p=>`<option value="${p.nome}">`).join("");
+  montarComboProdutos();
 
   if(!$("recData").value) $("recData").value = todayStr();
   recProdutosAdicionados = [];
@@ -1927,6 +1972,14 @@ async function loadReceituariosHistorico(fid){
   }
 }
 
+// Layout do receituário por empresa: IBIS (Ibis Agrária) ou FSO (Santa Otília)
+const FAZENDAS_IBIS = ["fcl", "fsm", "fdm", "fal"];
+const LAYOUT_RECEITUARIO = {
+  fso:  { logo: "assets/logo-santa-otilia.jpg", titulo: [0,0,0],    rotulo: [0,0,0],    texto: [0,0,0],    faixa: [235,235,235], linha: 180 },
+  ibis: { logo: "assets/logo-ibis.png",         titulo: [64,64,64], rotulo: [90,90,90], texto: [70,70,70], faixa: [228,228,228], linha: 170 }
+};
+function layoutReceituario(fid){ return LAYOUT_RECEITUARIO[FAZENDAS_IBIS.includes(fid) ? "ibis" : "fso"]; }
+
 async function gerarPdfReceituario(r){
   const { jsPDF } = window.jspdf;
   const pdf = new jsPDF({ unit: "mm", format: "a4" });
@@ -1934,22 +1987,34 @@ async function gerarPdfReceituario(r){
   let y = margem;
   const largura = 210 - margem*2;
 
+  const lay = layoutReceituario(r.fazendaId || farmAtivo);
+  // rótulos (negrito) e valores (normal) com a cor do layout
+  const origSetFont = pdf.setFont.bind(pdf);
+  pdf.setFont = (f, estilo) => {
+    origSetFont(f, estilo);
+    pdf.setTextColor(...(estilo === "bold" ? lay.rotulo : lay.texto));
+    return pdf;
+  };
+
+  let alturaLogo = 18;
   try{
-    const dataUrl = await imgUrlParaDataUrl("assets/logo-santa-otilia.jpg");
+    const dataUrl = await imgUrlParaDataUrl(lay.logo);
     const imgProps = pdf.getImageProperties(dataUrl);
     const imgLargura = 28;
-    const imgAltura = (imgProps.height / imgProps.width) * imgLargura;
-    pdf.addImage(dataUrl, imgProps.fileType, margem, y, imgLargura, imgAltura);
+    const imgAltura = Math.min((imgProps.height / imgProps.width) * imgLargura, 26);
+    const imgLarguraFinal = imgAltura * (imgProps.width / imgProps.height);
+    pdf.addImage(dataUrl, imgProps.fileType, margem, y, imgLarguraFinal, imgAltura);
+    alturaLogo = Math.max(alturaLogo, imgAltura);
   }catch(e){}
 
-  pdf.setFontSize(14); pdf.setFont(undefined, "bold");
+  pdf.setFontSize(14); pdf.setFont(undefined, "bold"); pdf.setTextColor(...lay.titulo);
   pdf.text("RECEITUÁRIO AGRONÔMICO", margem + 34, y + 6);
   pdf.setFontSize(10); pdf.setFont(undefined, "normal");
   pdf.text(r.fazendaNome || "", margem + 34, y + 12);
   pdf.text(`Nº ${r.numero}`, 210 - margem - 40, y + 6);
   pdf.text(`Emitido em ${fmtBR(r.dataEmissao)}`, 210 - margem - 40, y + 12);
-  y += 24;
-  pdf.setDrawColor(180); pdf.line(margem, y, margem+largura, y); y += 8;
+  y += alturaLogo + 6;
+  pdf.setDrawColor(lay.linha); pdf.line(margem, y, margem+largura, y); y += 8;
 
   pdf.setFont(undefined, "bold"); pdf.text("AGRÔNOMO RESPONSÁVEL", margem, y);
   pdf.setFont(undefined, "normal"); pdf.text(r.agronomoNome || "—", margem + 55, y); y += 8;
@@ -1966,11 +2031,13 @@ async function gerarPdfReceituario(r){
   pdf.setFont(undefined, "bold"); pdf.text("ÁREA (HA)", margem + 105, y);
   pdf.setFont(undefined, "normal"); pdf.text(String(r.areaHa ?? "—"), margem + 128, y); y += 8;
 
-  pdf.setFont(undefined, "bold"); pdf.text("ALVO", margem, y);
-  pdf.setFont(undefined, "normal"); pdf.text(r.alvo || "—", margem + 25, y); y += 10;
+  pdf.setFont(undefined, "bold"); pdf.text((r.alvos && r.alvos.length > 1) ? "ALVOS" : "ALVO", margem, y);
+  pdf.setFont(undefined, "normal");
+  const linhasAlvo = pdf.splitTextToSize(r.alvo || "—", largura - 25);
+  pdf.text(linhasAlvo, margem + 25, y); y += 10 + (linhasAlvo.length - 1) * 5;
 
   const colX = [margem, margem+55, margem+95, margem+118, margem+143, margem+165];
-  pdf.setFillColor(235,235,235);
+  pdf.setFillColor(...lay.faixa);
   pdf.rect(margem, y-5, largura, 7, "F");
   pdf.setFontSize(9); pdf.setFont(undefined, "bold");
   pdf.text("Produto", colX[0]+1, y);
@@ -2018,7 +2085,7 @@ $("btnRecGerarPdf").onclick = async () => {
   const agronomo = profissionaisCache.find(p=>p.id===agronomoId);
   const cultura = $("recCultura").value.trim();
   const area = parseFloat(($("recArea").value||"").replace(",", "."));
-  const alvo = alvoReceituario();
+  const alvosSel = alvosSelecionadosRec();
   const dataEmissao = $("recData").value;
   const obs = $("recObs").value.trim();
   $("recErr").textContent = "";
@@ -2036,8 +2103,10 @@ $("btnRecGerarPdf").onclick = async () => {
       talhaoId: talhoesSel[0]?.id || null,
       talhaoIds: talhoesSel.map(t=>t.id),
       talhaoNome: talhoesSel.map(t=>t.nome).join(", "),
+      fazendaId: farmAtivo,
       fazendaNome: FAZENDAS[farmAtivo]?.nome || farmAtivo,
-      cultura, areaHa: area, alvo: alvo || null,
+      cultura, areaHa: area,
+      alvo: alvosSel.join(", ") || null, alvos: alvosSel,
       agronomoId, agronomoNome: agronomo?.nome || "", agronomoRegistro: agronomo?.registro || "",
       produtos: recProdutosAdicionados,
       observacoes: obs || null,
@@ -2048,7 +2117,8 @@ $("btnRecGerarPdf").onclick = async () => {
     toast("Receituário emitido!");
     recProdutosAdicionados = []; renderRecProdutosAdicionados();
     $("recAlvo").value = ""; $("recObs").value = "";
-    $("recAlvoSel").value = ""; $("recAlvo").style.display = "none";
+    $("recAlvosLista").querySelectorAll("input:checked").forEach(cb=>cb.checked=false);
+    atualizarResumoAlvosRec();
     await loadReceituariosHistorico(farmAtivo);
   }catch(e){
     $("recErr").textContent = "Erro ao gerar o receituário: " + (e && e.message ? e.message : "tente novamente.");
