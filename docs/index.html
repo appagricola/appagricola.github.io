@@ -186,6 +186,7 @@
     <div class="module-grid" id="homeGrid">
       <div class="module-card" data-open="screenLancar"><span class="ic">🌧️</span><b>Chuva</b></div>
       <div class="module-card" data-open="screenMapaTalhoes"><span class="ic">🗺️</span><b>Mapa de Talhões</b></div>
+      <div class="module-card" data-open="screenGps"><span class="ic">📍</span><b>GPS</b></div>
       <div class="module-card" data-open="screenReceituario"><span class="ic">📄</span><b>Receituário</b></div>
       <div class="module-card" data-open="screenAgricultura"><span class="ic">🌱</span><b>Agricultura</b></div>
       <div class="module-card" data-open="screenPecuariaMenu"><span class="ic">🐂</span><b>Pecuária</b></div>
@@ -269,99 +270,150 @@
     </div>
   </div>
 
+  <!-- ---- GPS (posição, pontos e medição) ---- -->
+  <div class="screen" id="screenGps">
+    <div class="subnav" id="gpsSubnav" style="padding:0 0 12px">
+      <button type="button" data-gps="posicao" class="active">Posição</button>
+      <button type="button" data-gps="pontos">Pontos</button>
+      <button type="button" data-gps="medir">Medir</button>
+    </div>
+    <div class="card">
+      <div id="gpsStatus" class="gps-status">Buscando sinal do GPS...</div>
+      <div id="gpsAviso" class="empty" style="display:none; margin-bottom:10px"></div>
+      <div id="mapaGps" style="height:52vh; border-radius:8px;"></div>
+      <button class="btn-primary" id="btnGpsCentralizar" style="margin-top:12px">📍 Centralizar em mim</button>
+    </div>
+
+    <div class="card" id="gpsPainelPontos" style="display:none">
+      <label style="margin-top:0">Observação do ponto</label>
+      <input id="gpsObs" type="text" placeholder="Ex: cupinzeiro, erosão, cocho, porteira...">
+      <button class="btn-primary" id="btnGpsMarcar" style="margin-top:12px">Marcar ponto onde estou</button>
+      <div class="section-label" style="margin-top:18px">Pontos marcados</div>
+      <div id="gpsListaPontos"><div class="empty">Nenhum ponto marcado.</div></div>
+    </div>
+
+    <div class="card" id="gpsPainelMedir" style="display:none">
+      <label style="margin-top:0">Como medir</label>
+      <select id="gpsModoMedida">
+        <option value="tocar">Tocando no mapa</option>
+        <option value="gps">Andando ou rodando (a pé, moto ou carro)</option>
+      </select>
+      <div class="gps-medida" id="gpsMedida">
+        <div><small>Distância</small><b id="gpsDist">0 m</b></div>
+        <div><small>Área</small><b id="gpsArea">—</b></div>
+        <div><small>Pontos</small><b id="gpsNPts">0</b></div>
+      </div>
+      <button class="btn-primary" id="btnGpsGravar" style="display:none">▶ Iniciar percurso</button>
+      <div style="display:flex; gap:8px; margin-top:8px">
+        <button class="btn-primary" id="btnGpsDesfazer" style="background:var(--accent-2)">Desfazer</button>
+        <button class="btn-primary" id="btnGpsLimpar" style="background:#64748b">Limpar</button>
+      </div>
+      <button class="btn-primary" id="btnGpsBaixar" style="margin-top:8px; background:#1b5e20">Baixar medição (GeoJSON p/ QGIS)</button>
+      <div class="gps-dica" id="gpsDica"></div>
+    </div>
+  </div>
+
   <style>
     .rotulo-talhao { background:transparent; border:none; box-shadow:none;
       color:#fff; font-weight:700; text-shadow:0 0 3px #000, 0 0 3px #000; }
     .rotulo-talhao::before { display:none; }
     /* afastado: esconde os nomes dos talhões para não amontoar */
-    #mapaTalhoes.sem-rotulos .rotulo-talhao { display:none; }
+    .sem-rotulos .rotulo-talhao { display:none; }
+    .gps-status { font-size:13px; font-weight:600; color:var(--text-soft); margin-bottom:10px; }
+    .gps-medida { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:14px 0 10px; }
+    .gps-medida div { background:var(--surface-2); border-radius:10px; padding:8px; text-align:center; }
+    .gps-medida small { display:block; font-size:11px; color:var(--text-mute); text-transform:uppercase; }
+    .gps-medida b { font-size:17px; }
+    .gps-dica { font-size:12px; color:var(--text-mute); margin-top:10px; line-height:1.4; }
   </style>
 
   <script>
-  // Mapa de Talhões: aberto pelo carregarTela() do módulo principal,
-  // sempre com a fazenda ativa (login da fazenda ou seletor do admin).
+  // Base comum dos mapas (Mapa de Talhões e GPS): satélite Esri + talhões e perímetro da fazenda.
   (function () {
     const ESRI_KEY = "AAPTafNZBIiMb_j6u6MuokACJ_g..LEm94cJsm02MmB9skwm9UT7kAlKtuDbAzDElhVdenyfZZ3aj0cm5tsv2o1Iol1OmnYv-XRW-MpuXa6GhioNhyLHG1oaIl_aKvnsbl7pGG-wKgvuB0fpNXp52QNsA50StIrKGlyYJH8rW_LM_F69DRuxDNMdbTcietyjgI58lK-coL5xPYESFc4A6LWKhF0g_YVH_eiWrP8Hu3PZZNJB5gq1ExffDfNoo52UNIGpu95-ASzCmtXxtIM1bdm8s7i8.AT1_WKtCDZoB";
     const cores = { "Agricultura": "#f2c200", "Pastagem": "#3ddc84" };
     const ZOOM_ROTULOS = 14; // a partir deste zoom os nomes aparecem
-    let mapa = null, camadaTalhoes = null, camadaPerimetro = null, fazendaNoMapa = null;
 
-    function aviso(msg) {
-      const el = document.getElementById("mapaTalhoesAviso");
-      el.textContent = msg || "";
-      el.style.display = msg ? "block" : "none";
+    async function lerGeojson(url) {
+      try {
+        const r = await fetch(url, { cache: "no-cache" });
+        return r.ok ? await r.json() : null;
+      } catch (e) { return null; }
     }
 
-    function atualizarRotulos() {
-      document.getElementById("mapaTalhoes")
-        .classList.toggle("sem-rotulos", mapa.getZoom() < ZOOM_ROTULOS);
-    }
-
-    function criarMapa() {
+    window.criarMapaFazenda = function (containerId, avisoId) {
+      const el = document.getElementById(containerId);
       const satelite = L.tileLayer(
         "https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=" + ESRI_KEY,
         { maxZoom: 19, attribution: "Powered by Esri | Esri, Maxar, Earthstar Geographics" });
       const ruas = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
         { maxZoom: 19, attribution: "© OpenStreetMap" });
-      mapa = L.map("mapaTalhoes", { layers: [satelite] }).setView([-20.5, -54.6], 6);
+      const mapa = L.map(containerId, { layers: [satelite] }).setView([-20.5, -54.6], 6);
       L.control.layers({ "Satélite": satelite, "Mapa": ruas }).addTo(mapa);
-      mapa.on("zoomend", atualizarRotulos);
-    }
+      const rotulos = () => el.classList.toggle("sem-rotulos", mapa.getZoom() < ZOOM_ROTULOS);
+      mapa.on("zoomend", rotulos);
 
-    async function lerGeojson(url) {
-      const r = await fetch(url, { cache: "no-cache" });
-      if (!r.ok) return null;
-      return r.json();
-    }
+      const inst = { mapa, fid: null, talhoes: null, camadaTalhoes: null, camadaPerimetro: null };
+      const aviso = (msg) => {
+        const a = avisoId && document.getElementById(avisoId);
+        if (!a) return;
+        a.textContent = msg || ""; a.style.display = msg ? "block" : "none";
+      };
 
-    async function carregarFazenda(fid) {
-      const cod = String(fid || "").toUpperCase();
-      if (camadaTalhoes) { mapa.removeLayer(camadaTalhoes); camadaTalhoes = null; }
-      if (camadaPerimetro) { mapa.removeLayer(camadaPerimetro); camadaPerimetro = null; }
-      aviso("Carregando mapa...");
+      inst.abrir = async function (fid, enquadrar = true) {
+        setTimeout(() => mapa.invalidateSize(), 50); // a tela acabou de aparecer
+        if (fid === inst.fid) return inst.talhoes;
+        inst.fid = fid;
+        const cod = String(fid || "").toUpperCase();
+        if (inst.camadaTalhoes) { mapa.removeLayer(inst.camadaTalhoes); inst.camadaTalhoes = null; }
+        if (inst.camadaPerimetro) { mapa.removeLayer(inst.camadaPerimetro); inst.camadaPerimetro = null; }
+        inst.talhoes = null;
+        aviso("Carregando mapa...");
 
-      const [perim, talhoes] = await Promise.all([
-        lerGeojson("Dados/" + cod + "_Perimetro.geojson").catch(() => null),
-        lerGeojson("Dados/" + cod + "_Talhoes_Aplicativo.geojson").catch(() => null)
-      ]);
-      if (fazendaNoMapa !== fid) return; // trocou de fazenda no meio do carregamento
+        const [perim, talhoes] = await Promise.all([
+          lerGeojson("Dados/" + cod + "_Perimetro.geojson"),
+          lerGeojson("Dados/" + cod + "_Talhoes_Aplicativo.geojson")
+        ]);
+        if (inst.fid !== fid) return null; // trocou de fazenda no meio do caminho
 
-      if (perim) {
-        camadaPerimetro = L.geoJSON(perim, {
-          style: { color: "#ff3b30", weight: 3, fill: false, dashArray: "8 6" },
-          interactive: false
-        }).addTo(mapa);
-      }
-      if (talhoes) {
-        camadaTalhoes = L.geoJSON(talhoes, {
-          style: f => ({ color: cores[f.properties.Atividade] || "#fff", weight: 2, fillOpacity: 0.15 }),
-          onEachFeature: (f, layer) => {
-            const p = f.properties;
-            const nome = p.Talhao ?? p["Talhão"] ?? "";
-            layer.bindTooltip(String(nome), { permanent: true, direction: "center", className: "rotulo-talhao" });
-            const area = p.Area != null ? Number(p.Area).toLocaleString("pt-BR") + " ha" : "";
-            layer.bindPopup(`<b>Talhão ${nome}</b><br>${p.Atividade || ""}<br>${area}`);
-          }
-        }).addTo(mapa);
-      }
+        if (perim) {
+          inst.camadaPerimetro = L.geoJSON(perim, {
+            style: { color: "#ff3b30", weight: 3, fill: false, dashArray: "8 6" },
+            interactive: false
+          }).addTo(mapa);
+        }
+        if (talhoes) {
+          inst.talhoes = talhoes;
+          inst.camadaTalhoes = L.geoJSON(talhoes, {
+            style: f => ({ color: cores[f.properties.Atividade] || "#fff", weight: 2, fillOpacity: 0.15 }),
+            onEachFeature: (f, layer) => {
+              const p = f.properties;
+              const nome = window.nomeTalhao(p);
+              layer.bindTooltip(String(nome), { permanent: true, direction: "center", className: "rotulo-talhao" });
+              const area = p.Area != null ? Number(p.Area).toLocaleString("pt-BR") + " ha" : "";
+              layer.bindPopup(`<b>Talhão ${nome}</b><br>${p.Atividade || ""}<br>${area}`);
+            }
+          }).addTo(mapa);
+        }
+        const ref = inst.camadaTalhoes || inst.camadaPerimetro;
+        if (ref) {
+          if (enquadrar) mapa.fitBounds(ref.getBounds(), { padding: [10, 10] });
+          aviso(talhoes ? "" : "Talhões desta fazenda ainda não cadastrados — mostrando só o perímetro.");
+        } else {
+          aviso("O mapa desta fazenda ainda não foi cadastrado.");
+        }
+        rotulos();
+        return inst.talhoes;
+      };
+      return inst;
+    };
 
-      const ref = camadaTalhoes || camadaPerimetro;
-      if (ref) {
-        mapa.fitBounds(ref.getBounds(), { padding: [10, 10] });
-        aviso(talhoes ? "" : "Talhões desta fazenda ainda não cadastrados — mostrando só o perímetro.");
-      } else {
-        aviso("O mapa desta fazenda ainda não foi cadastrado.");
-      }
-      atualizarRotulos();
-    }
+    window.nomeTalhao = (p) => p.Talhao ?? p["Talhão"] ?? "";
 
+    let mapaTalhoes = null;
     window.abrirMapaTalhoes = function (fid) {
-      if (!mapa) criarMapa();
-      // a tela acabou de ficar visível: o Leaflet precisa recalcular o tamanho
-      setTimeout(() => mapa.invalidateSize(), 50);
-      if (fid === fazendaNoMapa) return;
-      fazendaNoMapa = fid;
-      carregarFazenda(fid);
+      if (!mapaTalhoes) mapaTalhoes = window.criarMapaFazenda("mapaTalhoes", "mapaTalhoesAviso");
+      mapaTalhoes.abrir(fid);
     };
   })();
   </script>
@@ -760,7 +812,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  collection, doc, addDoc, setDoc, updateDoc, getDocs, query, orderBy, where, serverTimestamp
+  collection, doc, addDoc, setDoc, updateDoc, deleteDoc, getDocs, query, orderBy, where, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 // Fotos do monitoramento vão para o Cloudinary (plano gratuito, sem cartão),
 // não para o Firebase Storage — só a URL da foto é salva no Firestore.
@@ -914,6 +966,7 @@ let screenStack = ["screenHome"];
 const TELAS_CHUVA = ["screenLancar","screenHistorico","screenDashboard"];
 
 function mostrarTela(id){
+  if(id !== "screenGps") pararGps();
   document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
   document.getElementById(id).classList.add("active");
   $("btnBack").style.display = (id === "screenHome") ? "none" : "flex";
@@ -959,6 +1012,7 @@ async function carregarTela(id){
   else if(id === "screenSuplementacao") await loadSuplementacao(farmAtivo);
   else if(id === "screenAlertas") await loadAlertas(farmAtivo);
   else if(id === "screenMapaTalhoes") window.abrirMapaTalhoes?.(farmAtivo);
+  else if(id === "screenGps") await loadGps(farmAtivo);
 }
 
 // ---------- Alertas (desmatamento/queimadas, gravados pelo robô do GitHub Actions) ----------
@@ -2361,6 +2415,267 @@ function renderChartPluv(agg){
   });
   $("selAnoPluv").onchange = () => renderChartPluv(agg);
 }
+
+// ---------- GPS: posição ao vivo, pontos marcados e medição de área/distância ----------
+let gpsInst = null;          // mapa da tela GPS (base comum com o Mapa de Talhões)
+var gpsWatchId = null;       // watchPosition ativo enquanto a tela GPS está aberta
+let gpsPos = null;           // última posição {lat, lng, acc}
+let gpsMarcador = null, gpsCirculo = null, gpsSeguir = true;
+let gpsModo = "posicao";
+let gpsPontosCamada = null, gpsPontosCache = [];
+let medPts = [], medLinha = null, medPoligono = null, medVertices = null;
+var medGravando = false, gpsWakeLock = null;
+const GPS_PRECISAO_MAX = 25;   // m — ignora leituras piores que isso na medição por percurso
+const GPS_PASSO_MIN = 3;       // m — não grava ponto novo se andou menos que isso (evita "tremida" parado)
+
+async function loadGps(fid){
+  if(!gpsInst){
+    gpsInst = window.criarMapaFazenda("mapaGps", "gpsAviso");
+    gpsInst.mapa.on("dragstart", () => { gpsSeguir = false; });
+    gpsInst.mapa.on("click", (e) => {
+      if(gpsModo === "medir" && $("gpsModoMedida").value === "tocar") addPontoMedida(e.latlng);
+    });
+    gpsPontosCamada = L.layerGroup().addTo(gpsInst.mapa);
+    medVertices = L.layerGroup().addTo(gpsInst.mapa);
+  }
+  await gpsInst.abrir(fid, !gpsPos);
+  iniciarGps();
+  if(gpsModo === "pontos") await loadPontos(fid);
+}
+
+function iniciarGps(){
+  if(gpsWatchId !== null) return;
+  if(!("geolocation" in navigator)){ $("gpsStatus").textContent = "Este aparelho não tem GPS disponível no navegador."; return; }
+  $("gpsStatus").textContent = "Buscando sinal do GPS...";
+  gpsSeguir = true;
+  gpsWatchId = navigator.geolocation.watchPosition(onGpsPos, onGpsErro,
+    { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
+}
+function pararGps(){
+  if(gpsWatchId !== null){ navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
+  if(medGravando) alternarGravacao(false);
+}
+function onGpsErro(err){
+  const msg = err.code === 1
+    ? "Permissão de localização negada. Libere a localização para o site nas configurações do navegador."
+    : "Sem sinal do GPS no momento. Tente em área aberta.";
+  $("gpsStatus").textContent = msg;
+}
+function onGpsPos(p){
+  gpsPos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy,
+             vel: p.coords.speed };
+  const ll = [gpsPos.lat, gpsPos.lng];
+  if(!gpsMarcador){
+    gpsCirculo = L.circle(ll, { radius: gpsPos.acc, color: "#2563eb", weight: 1, fillOpacity: 0.12, interactive:false }).addTo(gpsInst.mapa);
+    gpsMarcador = L.circleMarker(ll, { radius: 8, color: "#fff", weight: 3, fillColor: "#2563eb", fillOpacity: 1 }).addTo(gpsInst.mapa);
+    gpsInst.mapa.setView(ll, 16);
+  }else{
+    gpsMarcador.setLatLng(ll); gpsCirculo.setLatLng(ll).setRadius(gpsPos.acc);
+    if(gpsSeguir) gpsInst.mapa.panTo(ll, { animate: false });
+  }
+  const tal = talhaoEm(gpsPos.lat, gpsPos.lng);
+  const vel = (gpsPos.vel != null && gpsPos.vel > 0.5) ? ` · ${(gpsPos.vel*3.6).toFixed(0)} km/h` : "";
+  $("gpsStatus").textContent = `Precisão ±${Math.round(gpsPos.acc)} m · ${tal ? "Talhão " + tal : "Fora dos talhões"}${vel}`;
+
+  if(medGravando && gpsPos.acc <= GPS_PRECISAO_MAX){
+    const ult = medPts[medPts.length-1];
+    if(!ult || gpsInst.mapa.distance(ult, ll) >= GPS_PASSO_MIN) addPontoMedida(L.latLng(ll));
+  }
+}
+
+// ----- em qual talhão estou (ponto dentro de polígono, com furos) -----
+function dentroDoAnel(lng, lat, anel){
+  let dentro = false;
+  for(let i=0, j=anel.length-1; i<anel.length; j=i++){
+    const [xi, yi] = anel[i], [xj, yj] = anel[j];
+    if(((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi)) dentro = !dentro;
+  }
+  return dentro;
+}
+function talhaoEm(lat, lng){
+  const geo = gpsInst && gpsInst.talhoes;
+  if(!geo) return null;
+  for(const f of geo.features){
+    const g = f.geometry; if(!g) continue;
+    const polis = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
+    for(const pol of polis){
+      if(dentroDoAnel(lng, lat, pol[0]) && !pol.slice(1).some(furo => dentroDoAnel(lng, lat, furo)))
+        return window.nomeTalhao(f.properties);
+    }
+  }
+  return null;
+}
+
+// ----- abas Posição / Pontos / Medir -----
+document.querySelectorAll("#gpsSubnav button").forEach(b => {
+  b.onclick = async () => {
+    gpsModo = b.dataset.gps;
+    document.querySelectorAll("#gpsSubnav button").forEach(x => x.classList.toggle("active", x === b));
+    $("gpsPainelPontos").style.display = gpsModo === "pontos" ? "block" : "none";
+    $("gpsPainelMedir").style.display = gpsModo === "medir" ? "block" : "none";
+    if(gpsModo === "pontos") await loadPontos(farmAtivo);
+    atualizarModoMedida();
+  };
+});
+$("btnGpsCentralizar").onclick = () => {
+  gpsSeguir = true;
+  if(gpsPos) gpsInst.mapa.setView([gpsPos.lat, gpsPos.lng], Math.max(gpsInst.mapa.getZoom(), 16));
+  else toast("Ainda sem sinal do GPS.");
+};
+
+// ----- Pontos marcados (Firestore: fazendas/{fid}/pontos) -----
+async function loadPontos(fid){
+  try{
+    const snap = await getDocs(query(collection(db, "fazendas", fid, "pontos"), orderBy("data", "desc")));
+    gpsPontosCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  }catch(e){ gpsPontosCache = []; }
+  renderPontos();
+}
+function renderPontos(){
+  gpsPontosCamada.clearLayers();
+  const lista = $("gpsListaPontos");
+  if(!gpsPontosCache.length){ lista.innerHTML = '<div class="empty">Nenhum ponto marcado.</div>'; return; }
+  lista.innerHTML = gpsPontosCache.map(p => {
+    const dt = p.data?.toDate ? p.data.toDate().toLocaleString("pt-BR", {dateStyle:"short", timeStyle:"short"}) : "agora";
+    return `<div class="list-item">
+      <div class="li-main" data-ir="${p.id}" style="cursor:pointer">
+        <b>${escHtml(p.obs || "Ponto")}</b>
+        <small>${p.talhao ? "Talhão " + escHtml(p.talhao) + " · " : ""}${dt} · ±${Math.round(p.precisao||0)} m</small>
+        <small>${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}</small>
+      </div>
+      <div style="display:flex;gap:6px">
+        <a class="iconbtn" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" title="Ir até o ponto">🧭</a>
+        ${isAdminUser ? `<button class="iconbtn" data-del="${p.id}" title="Excluir">🗑️</button>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+  gpsPontosCache.forEach(p => {
+    L.circleMarker([p.lat, p.lng], { radius: 7, color: "#fff", weight: 2, fillColor: "#ef4444", fillOpacity: 1 })
+      .bindPopup(`<b>${escHtml(p.obs || "Ponto")}</b>${p.talhao ? "<br>Talhão " + escHtml(p.talhao) : ""}`)
+      .addTo(gpsPontosCamada);
+  });
+  lista.querySelectorAll("[data-ir]").forEach(el => el.onclick = () => {
+    const p = gpsPontosCache.find(x => x.id === el.dataset.ir);
+    gpsSeguir = false; gpsInst.mapa.setView([p.lat, p.lng], 17);
+  });
+  lista.querySelectorAll("[data-del]").forEach(el => el.onclick = async () => {
+    if(!confirm("Excluir este ponto?")) return;
+    try{ await deleteDoc(doc(db, "fazendas", farmAtivo, "pontos", el.dataset.del)); await loadPontos(farmAtivo); }
+    catch(e){ toast("Erro ao excluir o ponto."); }
+  });
+}
+function escHtml(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+$("btnGpsMarcar").onclick = async () => {
+  if(!gpsPos){ toast("Ainda sem sinal do GPS."); return; }
+  if(gpsPos.acc > 50 && !confirm(`O GPS está com precisão de ±${Math.round(gpsPos.acc)} m. Marcar mesmo assim?`)) return;
+  const reg = {
+    lat: gpsPos.lat, lng: gpsPos.lng, precisao: gpsPos.acc,
+    obs: $("gpsObs").value.trim(), talhao: talhaoEm(gpsPos.lat, gpsPos.lng) || "",
+    usuario: currentFid, data: serverTimestamp()
+  };
+  try{
+    // sem await no addDoc: offline ele entra na fila do Firestore e sobe quando voltar o sinal
+    addDoc(collection(db, "fazendas", farmAtivo, "pontos"), reg).catch(()=>toast("Erro ao salvar o ponto."));
+    gpsPontosCache.unshift({ id: "novo" + Date.now(), ...reg, data: null });
+    renderPontos();
+    $("gpsObs").value = "";
+    toast("Ponto marcado.");
+  }catch(e){ toast("Erro ao salvar o ponto."); }
+};
+
+// ----- Medição de área e distância -----
+function atualizarModoMedida(){
+  const porGps = $("gpsModoMedida").value === "gps";
+  $("btnGpsGravar").style.display = (gpsModo === "medir" && porGps) ? "block" : "none";
+  $("gpsDica").innerHTML = porGps
+    ? "Toque em <b>Iniciar</b> e percorra o contorno da área. Funciona a pé, de moto ou de carro: o app só grava leituras com precisão de até ±25 m e ignora a tremida quando você para. Mantenha o app aberto e a tela ligada durante o percurso — com a tela bloqueada o celular para de enviar o GPS. Para área, termine perto de onde começou."
+    : "Toque no mapa para marcar os vértices. Com 2 pontos mede distância; com 3 ou mais, área e perímetro.";
+  if(!porGps && medGravando) alternarGravacao(false);
+}
+$("gpsModoMedida").onchange = atualizarModoMedida;
+
+function addPontoMedida(ll){
+  medPts.push(ll);
+  if($("gpsModoMedida").value === "tocar")
+    L.circleMarker(ll, { radius: 5, color: "#fff", weight: 2, fillColor: "#f59e0b", fillOpacity: 1, interactive:false }).addTo(medVertices);
+  desenharMedida();
+}
+function desenharMedida(){
+  const m = gpsInst.mapa;
+  if(medLinha){ m.removeLayer(medLinha); medLinha = null; }
+  if(medPoligono){ m.removeLayer(medPoligono); medPoligono = null; }
+  if(medPts.length >= 3)
+    medPoligono = L.polygon(medPts, { color: "#f59e0b", weight: 3, fillOpacity: 0.2, interactive:false }).addTo(m);
+  else if(medPts.length === 2)
+    medLinha = L.polyline(medPts, { color: "#f59e0b", weight: 3, interactive:false }).addTo(m);
+
+  let dist = 0;
+  for(let i=1; i<medPts.length; i++) dist += m.distance(medPts[i-1], medPts[i]);
+  const fechado = medPts.length >= 3;
+  const perim = fechado ? dist + m.distance(medPts[medPts.length-1], medPts[0]) : dist;
+  $("gpsDist").textContent = fmtDist(fechado ? perim : dist);
+  $("gpsDist").previousElementSibling.textContent = fechado ? "Perímetro" : "Distância";
+  $("gpsArea").textContent = fechado ? (areaGeodesica(medPts)/10000).toLocaleString("pt-BR", {maximumFractionDigits:2}) + " ha" : "—";
+  $("gpsNPts").textContent = medPts.length;
+}
+function fmtDist(mts){
+  return mts >= 1000 ? (mts/1000).toLocaleString("pt-BR", {maximumFractionDigits:2}) + " km"
+                     : Math.round(mts).toLocaleString("pt-BR") + " m";
+}
+// área na superfície da Terra (mesma fórmula usada pelo Leaflet.draw), em m²
+function areaGeodesica(pts){
+  const R = 6378137, rad = Math.PI/180;
+  let a = 0;
+  for(let i=0; i<pts.length; i++){
+    const p1 = pts[i], p2 = pts[(i+1) % pts.length];
+    a += (p2.lng - p1.lng) * rad * (2 + Math.sin(p1.lat*rad) + Math.sin(p2.lat*rad));
+  }
+  return Math.abs(a * R * R / 2);
+}
+
+async function alternarGravacao(ligar = !medGravando){
+  medGravando = ligar;
+  $("btnGpsGravar").textContent = ligar ? "⏸ Pausar percurso" : (medPts.length ? "▶ Continuar percurso" : "▶ Iniciar percurso");
+  $("btnGpsGravar").style.background = ligar ? "#dc2626" : "";
+  if(ligar){
+    gpsSeguir = true;
+    try{ gpsWakeLock = await navigator.wakeLock?.request("screen"); }catch(e){} // mantém a tela acesa
+    toast("Gravando percurso — mantenha o app aberto.");
+  }else{
+    try{ await gpsWakeLock?.release(); }catch(e){}
+    gpsWakeLock = null;
+  }
+}
+$("btnGpsGravar").onclick = () => alternarGravacao();
+$("btnGpsDesfazer").onclick = () => {
+  if(!medPts.length) return;
+  medPts.pop();
+  const v = medVertices.getLayers(); if(v.length) medVertices.removeLayer(v[v.length-1]);
+  desenharMedida();
+};
+$("btnGpsLimpar").onclick = () => {
+  if(medPts.length > 5 && !confirm("Apagar a medição atual?")) return;
+  if(medGravando) alternarGravacao(false);
+  medPts = []; medVertices.clearLayers(); desenharMedida();
+  $("btnGpsGravar").textContent = "▶ Iniciar percurso";
+};
+$("btnGpsBaixar").onclick = () => {
+  if(medPts.length < 2){ toast("Faça uma medição primeiro."); return; }
+  const coords = medPts.map(p => [p.lng, p.lat]);
+  const fechado = medPts.length >= 3;
+  const geom = fechado ? { type: "Polygon", coordinates: [[...coords, coords[0]]] }
+                       : { type: "LineString", coordinates: coords };
+  const props = { fazenda: farmAtivo, data: todayStr() };
+  if(fechado) props.area_ha = +(areaGeodesica(medPts)/10000).toFixed(4);
+  const geo = { type: "FeatureCollection", features: [{ type: "Feature", properties: props, geometry: geom }] };
+  const blob = new Blob([JSON.stringify(geo)], { type: "application/geo+json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `medicao_${farmAtivo}_${todayStr()}.geojson`;
+  a.click();
+};
+atualizarModoMedida();
 </script>
 </body>
 </html>

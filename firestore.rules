@@ -106,6 +106,13 @@ service cloud.firestore {
         allow update, delete: if isAdmin();
       }
 
+      // Pontos marcados pelo GPS do app (coordenada + observação + talhão em que caiu).
+      match /pontos/{pontoId} {
+        allow read: if isFarmUser(fazendaId) || isAdmin();
+        allow create: if isFarmUser(fazendaId) || isAdmin();
+        allow update, delete: if isAdmin();
+      }
+
       // Alertas de desmatamento (DETER) e queimadas (BDQueimadas), gravados pelo robô
       // do GitHub Actions via conta de serviço (Admin SDK — ignora estas regras na gravação).
       // A fazenda só pode marcar como lido (update); quem cria/apaga é o admin/robô.
