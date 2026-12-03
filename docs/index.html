@@ -90,6 +90,13 @@
   .li-mm{font-family:var(--font-display);font-size:17px;font-weight:600;color:var(--rain);white-space:nowrap}
   .badge-pend{font-size:10px;background:#FEF3C7;color:#92400E;padding:2px 7px;border-radius:7px;margin-left:6px;}
   .empty{color:var(--text-mute);font-size:13.5px;text-align:center;padding:30px 10px;}
+  .lista-rec summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 2px;list-style:none;display:flex;align-items:center;gap:8px;}
+  .lista-rec summary::-webkit-details-marker{display:none}
+  .lista-rec summary::before{content:"▸";font-size:13px;transition:transform .15s;}
+  .lista-rec[open] summary::before{transform:rotate(90deg);}
+  .lista-rec summary span{font-weight:400;font-size:12px;color:var(--text-mute);}
+  .lista-rec[open] summary span{display:none}
+  .lista-rec[open] summary{margin-bottom:6px;}
   .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#0F172A;
     border:1px solid rgba(255,255,255,.08);color:#F1F5F9;padding:11px 18px;border-radius:12px;font-size:13.5px;
     box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:40;opacity:0;pointer-events:none;transition:.25s;}
@@ -1203,6 +1210,25 @@ $("btnExportarCsv").onclick = () => {
 };
 
 // ---------- admin ----------
+// Salva com retorno visual: trava o botão, mostra "Salvando..." e avisa se der erro
+// (antes, um erro de permissão no Firestore fazia o botão simplesmente não responder).
+async function salvarCadastro(btnId, acao){
+  const b = $(btnId);
+  if(b.disabled) return;
+  const txt = b.textContent;
+  b.disabled = true; b.textContent = "Salvando...";
+  try{ await acao(); }
+  catch(e){
+    console.error(e);
+    toast(e?.code === "permission-denied"
+      ? "Sem permissão para salvar — confira se as regras do Firestore estão publicadas."
+      : "Erro ao salvar: " + (e?.message || e));
+  }finally{ b.disabled = false; b.textContent = txt; }
+}
+// Lista que começa fechada, com a contagem no título (evita lista gigante na tela)
+function listaRecolhivel(itensHtml, n, singular, plural){
+  return `<details class="lista-rec"><summary>${n} ${n === 1 ? singular : plural} <span>toque para ver</span></summary>${itensHtml}</details>`;
+}
 async function loadAdminPluviometros(){
   const fid = farmAtivo;
   $("adminFazendaLabel").textContent = FAZENDAS[fid]?.nome || fid;
@@ -1212,29 +1238,30 @@ async function loadAdminPluviometros(){
     const snap = await getDocs(collection(db, "fazendas", fid, "pluviometros"));
     const rows = []; snap.forEach(d=>rows.push({id:d.id, ...d.data()}));
     rows.sort((a,b)=>a.nome.localeCompare(b.nome));
-    card.innerHTML = rows.length ? rows.map(r=>{
+    card.innerHTML = rows.length ? listaRecolhivel(rows.map(r=>{
       const coord = (r.lat!=null && r.lng!=null) ? `${r.lat}, ${r.lng}` : "sem coordenada";
       return `<div class="list-item">
         <div class="li-main"><b>${r.nome}</b><small>${coord} · ${r.ativo===false?"Inativo":"Ativo"}</small></div>
       </div>`;
-    }).join("") : "<div class='empty'>Nenhum pluviômetro ainda.</div>";
+    }).join(""), rows.length, "pluviômetro", "pluviômetros") : "<div class='empty'>Nenhum pluviômetro ainda.</div>";
   }catch(e){
     card.innerHTML = "<div class='empty'>Erro ao carregar.</div>";
   }
 }
-$("btnAdminAdd").onclick = async () => {
+$("btnAdminAdd").onclick = () => salvarCadastro("btnAdminAdd", async () => {
   const fid = farmAtivo;
   const nome = $("adminNovoNome").value.trim();
   const latRaw = $("adminLat").value.trim().replace(",", ".");
   const lngRaw = $("adminLng").value.trim().replace(",", ".");
-  if(!nome) return;
+  if(!nome){ toast("Informe o nome do pluviômetro."); return; }
   const lat = latRaw ? parseFloat(latRaw) : null;
   const lng = lngRaw ? parseFloat(lngRaw) : null;
+  if((latRaw && isNaN(lat)) || (lngRaw && isNaN(lng))){ toast("Latitude/longitude inválida."); return; }
   await setDoc(doc(collection(db, "fazendas", fid, "pluviometros")), { nome, lat, lng, ativo: true });
   $("adminNovoNome").value = ""; $("adminLat").value = ""; $("adminLng").value = "";
   toast("Pluviômetro adicionado!");
   loadAdminPluviometros();
-};
+});
 
 // ---------- talhões (cadastro admin + leitura geral) ----------
 let talhoesCache = []; // [{id, nome, areaHa, culturaAtual}] da fazenda ativa
@@ -1253,23 +1280,23 @@ async function loadAdminTalhoes(){
   const card = $("cardAdminTalhoes");
   card.innerHTML = "<div class='empty'>Carregando...</div>";
   await loadTalhoes(fid);
-  card.innerHTML = talhoesCache.length ? talhoesCache.map(t=>`
+  card.innerHTML = talhoesCache.length ? listaRecolhivel(talhoesCache.map(t=>`
     <div class="list-item">
       <div class="li-main"><b>${t.nome}</b><small>${t.areaHa!=null ? t.areaHa+" ha" : "sem área"}${t.culturaAtual ? " · "+t.culturaAtual : ""}</small></div>
-    </div>`).join("") : "<div class='empty'>Nenhum talhão ainda.</div>";
+    </div>`).join(""), talhoesCache.length, "talhão", "talhões") : "<div class='empty'>Nenhum talhão ainda.</div>";
 }
-$("btnAdminTalhaoAdd").onclick = async () => {
+$("btnAdminTalhaoAdd").onclick = () => salvarCadastro("btnAdminTalhaoAdd", async () => {
   const fid = farmAtivo;
   const nome = $("adminTalhaoNome").value.trim();
   const areaRaw = $("adminTalhaoArea").value.trim().replace(",", ".");
   const cultura = $("adminTalhaoCultura").value.trim() || null;
-  if(!nome) return;
+  if(!nome){ toast("Informe o nome do talhão."); return; }
   const areaHa = areaRaw ? parseFloat(areaRaw) : null;
   await setDoc(doc(collection(db, "fazendas", fid, "talhoes")), { nome, areaHa, culturaAtual: cultura, ativo: true });
   $("adminTalhaoNome").value = ""; $("adminTalhaoArea").value = ""; $("adminTalhaoCultura").value = "";
   toast("Talhão adicionado!");
   loadAdminTalhoes();
-};
+});
 
 // ---------- profissionais (agrônomos/veterinários — compartilhado, só admin cadastra) ----------
 let profissionaisCache = [];
@@ -1286,22 +1313,22 @@ async function loadAdminProfissionais(){
   const card = $("cardAdminProfissionais");
   card.innerHTML = "<div class='empty'>Carregando...</div>";
   await loadProfissionaisCatalog();
-  card.innerHTML = profissionaisCache.length ? profissionaisCache.map(p=>`
+  card.innerHTML = profissionaisCache.length ? listaRecolhivel(profissionaisCache.map(p=>`
     <div class="list-item">
       <div class="li-main"><b>${p.nome}</b><small>${p.tipo === "veterinario" ? "Veterinário" : "Agrônomo"} · ${p.registro || "sem registro"}${p.telefone ? " · "+p.telefone : ""}</small></div>
-    </div>`).join("") : "<div class='empty'>Nenhum profissional cadastrado.</div>";
+    </div>`).join(""), profissionaisCache.length, "profissional", "profissionais") : "<div class='empty'>Nenhum profissional cadastrado.</div>";
 }
-$("btnAdminProfAdd").onclick = async () => {
+$("btnAdminProfAdd").onclick = () => salvarCadastro("btnAdminProfAdd", async () => {
   const nome = $("adminProfNome").value.trim();
   const tipo = $("adminProfTipo").value;
   const registro = $("adminProfRegistro").value.trim() || null;
   const telefone = $("adminProfTelefone").value.trim() || null;
-  if(!nome) return;
+  if(!nome){ toast("Informe o nome do profissional."); return; }
   await setDoc(doc(collection(db, "profissionais")), { nome, tipo, registro, telefone, ativo: true });
   $("adminProfNome").value = ""; $("adminProfRegistro").value = ""; $("adminProfTelefone").value = "";
   toast("Profissional adicionado!");
   loadAdminProfissionais();
-};
+});
 
 // ---------- produtos (catálogo compartilhado de insumos) ----------
 let produtosCache = [];
@@ -2050,13 +2077,13 @@ async function loadLotes(fid){
     card.innerHTML = "<div class='empty'>Erro ao carregar.</div>";
   }
 }
-$("btnPecAddLote").onclick = async () => {
+$("btnPecAddLote").onclick = () => salvarCadastro("btnPecAddLote", async () => {
   const nome = $("pecNovoNome").value.trim();
   const categoria = $("pecCategoria").value;
   const qtdRaw = $("pecQtd").value.trim();
   const talhaoId = $("pecSelTalhao").value;
   const talhao = talhoesCache.find(t=>t.id===talhaoId);
-  if(!nome) return;
+  if(!nome){ toast("Informe o nome do lote."); return; }
   await setDoc(doc(collection(db, "fazendas", farmAtivo, "lotes")), {
     nome, categoria, quantidade: qtdRaw ? parseInt(qtdRaw,10) : 0,
     talhaoId: talhaoId || null, talhaoNome: talhao?.nome || null, ativo: true
@@ -2064,7 +2091,7 @@ $("btnPecAddLote").onclick = async () => {
   $("pecNovoNome").value = ""; $("pecQtd").value = "";
   toast("Lote adicionado!");
   loadLotes(farmAtivo);
-};
+});
 async function loadMovimentacoes(fid){
   const card = $("cardMovimentacoes");
   card.innerHTML = "<div class='empty'>Carregando...</div>";
