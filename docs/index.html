@@ -90,6 +90,18 @@
   .li-mm{font-family:var(--font-display);font-size:17px;font-weight:600;color:var(--rain);white-space:nowrap}
   .badge-pend{font-size:10px;background:#FEF3C7;color:#92400E;padding:2px 7px;border-radius:7px;margin-left:6px;}
   .empty{color:var(--text-mute);font-size:13.5px;text-align:center;padding:30px 10px;}
+  .multi-tal{border:1px solid var(--border-strong);border-radius:12px;background:var(--surface);}
+  .multi-tal summary{cursor:pointer;padding:12px 14px;font-size:15px;list-style:none;display:flex;justify-content:space-between;gap:8px;}
+  .multi-tal summary::-webkit-details-marker{display:none}
+  .multi-tal summary::after{content:"▾";color:var(--text-mute);}
+  .multi-tal[open] summary{border-bottom:1px solid var(--border);}
+  .multi-tal-lista{max-height:300px;overflow-y:auto;padding:4px 10px 8px;}
+  .multi-tal-item{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--border);margin:0;font-size:14.5px;}
+  .multi-tal-item:last-child{border-bottom:none}
+  .multi-tal-item input{width:20px;height:20px;margin:0;flex:none;}
+  .multi-tal-item span{flex:1}
+  .multi-tal-item small{color:var(--text-mute);font-size:12px;}
+  .multi-tal-limpar{background:none;border:none;color:var(--rain);font-size:12.5px;font-weight:600;padding:8px 4px;cursor:pointer;}
   .lista-rec summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 2px;list-style:none;display:flex;align-items:center;gap:8px;}
   .lista-rec summary::-webkit-details-marker{display:none}
   .lista-rec summary::before{content:"▸";font-size:13px;transition:transform .15s;}
@@ -432,7 +444,10 @@
       <label>Agrônomo responsável</label>
       <select id="recSelAgronomo"><option value="">Carregando...</option></select>
       <label>Talhão</label>
-      <select id="recSelTalhao"><option value="">Carregando...</option></select>
+      <details class="multi-tal" id="recTalhoesBox">
+        <summary id="recTalhoesResumo">Selecione os talhões</summary>
+        <div class="multi-tal-lista" id="recTalhoesLista"></div>
+      </details>
       <label>Cultura</label>
       <input id="recCultura" placeholder="Ex: Soja">
       <label>Área de aplicação (ha)</label>
@@ -1796,9 +1811,7 @@ function alvoReceituario(){
 
 async function loadReceituario(fid){
   await loadTalhoes(fid);
-  $("recSelTalhao").innerHTML = talhoesCache.length
-    ? `<option value="">Selecione...</option>` + talhoesCache.map(t=>`<option value="${t.id}">${t.nome}</option>`).join("")
-    : "<option value=''>Nenhum talhão cadastrado</option>";
+  montarListaTalhoesRec();
 
   await loadProfissionaisCatalog();
   const agronomos = profissionaisCache.filter(p=>p.tipo==="agronomo");
@@ -1818,13 +1831,37 @@ async function loadReceituario(fid){
   $("recErr").textContent = ""; $("recProdutoErr").textContent = "";
   await loadReceituariosHistorico(fid);
 }
-$("recSelTalhao").onchange = () => {
-  const t = talhoesCache.find(t=>t.id === $("recSelTalhao").value);
-  if(t){
-    if(t.culturaAtual && !$("recCultura").value) $("recCultura").value = t.culturaAtual;
-    if(t.areaHa != null) $("recArea").value = t.areaHa;
-  }
-};
+// Talhões do receituário: seleção múltipla, soma a área automaticamente
+function montarListaTalhoesRec(){
+  const lista = $("recTalhoesLista");
+  lista.innerHTML = talhoesCache.length
+    ? `<button type="button" class="multi-tal-limpar" id="recTalhoesLimpar">Limpar seleção</button>` +
+      talhoesCache.map(t=>`<label class="multi-tal-item">
+        <input type="checkbox" value="${t.id}">
+        <span>${t.nome}</span><small>${t.areaHa!=null ? Number(t.areaHa).toLocaleString("pt-BR")+" ha" : ""}</small>
+      </label>`).join("")
+    : "<div class='empty' style='padding:12px'>Nenhum talhão cadastrado</div>";
+  lista.querySelectorAll("input[type=checkbox]").forEach(cb => cb.onchange = () => atualizarTalhoesRec());
+  const limpar = $("recTalhoesLimpar");
+  if(limpar) limpar.onclick = () => { lista.querySelectorAll("input:checked").forEach(cb=>cb.checked=false); atualizarTalhoesRec(); };
+  atualizarTalhoesRec(false);
+}
+function talhoesSelecionadosRec(){
+  return [...$("recTalhoesLista").querySelectorAll("input:checked")]
+    .map(cb => talhoesCache.find(t=>t.id===cb.value)).filter(Boolean);
+}
+function atualizarTalhoesRec(preencher = true){
+  const sel = talhoesSelecionadosRec();
+  const soma = sel.reduce((acc,t)=> acc + (Number(t.areaHa) || 0), 0);
+  const fmtHa = (v) => v.toLocaleString("pt-BR", {maximumFractionDigits:2}) + " ha";
+  $("recTalhoesResumo").textContent = !sel.length ? "Selecione os talhões"
+    : sel.length <= 3 ? sel.map(t=>t.nome).join(", ") + (soma ? " · " + fmtHa(soma) : "")
+    : `${sel.length} talhões · ${fmtHa(soma)}`;
+  if(!preencher) return;
+  if(soma > 0){ $("recArea").value = +soma.toFixed(2); calcularQtdTotalRec(); }
+  const comCultura = sel.find(t=>t.culturaAtual);
+  if(comCultura && !$("recCultura").value) $("recCultura").value = comCultura.culturaAtual;
+}
 function calcularQtdTotalRec(){
   const dose = parseFloat(($("recDose").value||"").replace(",", "."));
   const area = parseFloat(($("recArea").value||"").replace(",", "."));
@@ -1920,7 +1957,9 @@ async function gerarPdfReceituario(r){
   pdf.setFont(undefined, "bold"); pdf.text("FAZENDA", margem, y);
   pdf.setFont(undefined, "normal"); pdf.text(r.fazendaNome || "—", margem + 25, y);
   pdf.setFont(undefined, "bold"); pdf.text("TALHÃO", margem + 105, y);
-  pdf.setFont(undefined, "normal"); pdf.text(r.talhaoNome || "—", margem + 125, y); y += 8;
+  pdf.setFont(undefined, "normal");
+  const linhasTalhao = pdf.splitTextToSize(r.talhaoNome || "—", largura - 125);
+  pdf.text(linhasTalhao, margem + 125, y); y += 8 + (linhasTalhao.length - 1) * 5;
 
   pdf.setFont(undefined, "bold"); pdf.text("CULTURA", margem, y);
   pdf.setFont(undefined, "normal"); pdf.text(r.cultura || "—", margem + 25, y);
@@ -1974,8 +2013,7 @@ async function gerarPdfReceituario(r){
 }
 
 $("btnRecGerarPdf").onclick = async () => {
-  const talhaoId = $("recSelTalhao").value;
-  const talhao = talhoesCache.find(t=>t.id===talhaoId);
+  const talhoesSel = talhoesSelecionadosRec();
   const agronomoId = $("recSelAgronomo").value;
   const agronomo = profissionaisCache.find(p=>p.id===agronomoId);
   const cultura = $("recCultura").value.trim();
@@ -1984,7 +2022,6 @@ $("btnRecGerarPdf").onclick = async () => {
   const dataEmissao = $("recData").value;
   const obs = $("recObs").value.trim();
   $("recErr").textContent = "";
-  if(!talhaoId){ $("recErr").textContent = "Selecione o talhão."; return; }
   if(!agronomoId){ $("recErr").textContent = "Selecione o agrônomo responsável."; return; }
   if(!cultura){ $("recErr").textContent = "Informe a cultura."; return; }
   if(isNaN(area) || area<=0){ $("recErr").textContent = "Informe a área de aplicação."; return; }
@@ -1996,7 +2033,9 @@ $("btnRecGerarPdf").onclick = async () => {
     const numero = await proximoNumeroReceituario(farmAtivo);
     const registro = {
       numero,
-      talhaoId, talhaoNome: talhao?.nome || "",
+      talhaoId: talhoesSel[0]?.id || null,
+      talhaoIds: talhoesSel.map(t=>t.id),
+      talhaoNome: talhoesSel.map(t=>t.nome).join(", "),
       fazendaNome: FAZENDAS[farmAtivo]?.nome || farmAtivo,
       cultura, areaHa: area, alvo: alvo || null,
       agronomoId, agronomoNome: agronomo?.nome || "", agronomoRegistro: agronomo?.registro || "",
