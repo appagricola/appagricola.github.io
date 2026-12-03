@@ -122,7 +122,7 @@
     --bg:#0B1120;--surface:#131D33;--surface-2:#172339;--border:rgba(148,170,210,.12);
     --border-strong:rgba(148,170,210,.22);--rain:#38BDF8;--rain-deep:#0EA5E9;--accent-2:#34D399;
     --danger:#F87171;--text:#E8EEF7;--text-soft:#94A3BC;--text-mute:#5A6A85;
-    background:var(--bg);border-radius:18px;margin:14px 0 0;
+    background:var(--bg);border-radius:18px;margin:14px 0 0;color:var(--text);
   }
 </style>
 </head>
@@ -750,7 +750,7 @@
 
     <div class="chart-card">
       <div class="chart-head"><b>Por pluviômetro</b><select class="mes-sel" id="selAnoPluv"></select></div>
-      <div class="chart-box"><canvas id="chartPluv"></canvas></div>
+      <div class="chart-box" style="height:280px"><canvas id="chartPluv"></canvas></div>
     </div>
   </div>
 
@@ -2383,7 +2383,8 @@ function renderChartDiario(agg){
   $("selAnoDiario").onchange = () => renderChartDiario(agg);
 }
 
-const CORES_PLUV = ["#38BDF8","#34D399","#FBBF24","#F87171","#A78BFA","#FB923C","#22D3EE","#F472B6"];
+const CORES_PLUV = ["#38BDF8","#34D399","#FBBF24","#F87171","#A78BFA","#FB923C","#22D3EE","#F472B6",
+  "#A3E635","#E879F9","#FDE68A","#2DD4BF","#FCA5A5","#93C5FD","#C4B5FD","#FDBA74"];
 
 function renderChartPluv(agg){
   const ano = $("selAnoPluv").value;
@@ -2398,7 +2399,7 @@ function renderChartPluv(agg){
     data: datasAno.map(d => agg.porPluvMap[nome][d] ?? null),
     borderColor: CORES_PLUV[i % CORES_PLUV.length],
     backgroundColor: CORES_PLUV[i % CORES_PLUV.length],
-    spanGaps: true, tension: .25, pointRadius: 2
+    spanGaps: true, tension: .2, borderWidth: 1.2, pointRadius: 0, pointHoverRadius: 4, pointHitRadius: 8
   }));
   if(chartPluv) chartPluv.destroy();
   chartPluv = new Chart($("chartPluv"), {
@@ -2406,7 +2407,8 @@ function renderChartPluv(agg){
     data: { labels, datasets },
     options: {
       responsive:true, maintainAspectRatio:false,
-      plugins:{ legend:{ position:"bottom", labels:{ color:"#94A3BC", boxWidth:10, font:{size:10.5} } } },
+      interaction:{ mode:"nearest", intersect:false },
+      plugins:{ legend:{ position:"bottom", labels:{ color:"#94A3BC", boxWidth:10, boxHeight:2, font:{size:10.5} } } },
       scales:{
         x:{ ticks:{ color:"#5A6A85", maxRotation:0, autoSkip:true, maxTicksLimit:8 }, grid:{ display:false } },
         y:{ ticks:{ color:"#5A6A85" }, grid:{ color:"rgba(148,170,210,.1)" } }
