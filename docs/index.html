@@ -258,84 +258,113 @@
   </div>
 
   <!-- ---- Mapa de Talhões ---- -->
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-<div class="screen" id="screenMapaTalhoes">
-  <div class="section-label">Mapa de Talhões</div>
-  <div class="card">
-    <div style="display:flex; gap:8px; margin-bottom:10px;">
-      <button type="button" class="btnFazendaMapa" data-faz="FSD">São Domingos</button>
-      <button type="button" class="btnFazendaMapa" data-faz="FCR">Cristal</button>
+  <div class="screen" id="screenMapaTalhoes">
+    <div class="section-label">Mapa de Talhões</div>
+    <div class="card">
+      <div id="mapaTalhoesAviso" class="empty" style="display:none; margin-bottom:10px"></div>
+      <div id="mapaTalhoes" style="height:70vh; border-radius:8px;"></div>
     </div>
-    <div id="mapaTalhoes" style="height:70vh; border-radius:8px;"></div>
   </div>
-</div>
 
-<style>
-  .rotulo-talhao { background:transparent; border:none; box-shadow:none;
-    color:#fff; font-weight:700; text-shadow:0 0 3px #000, 0 0 3px #000; }
-  .btnFazendaMapa { padding:8px 14px; border-radius:6px; border:1px solid #888;
-    background:#fff; font-weight:600; cursor:pointer; }
-  .btnFazendaMapa.ativo { background:#1b5e20; color:#fff; border-color:#1b5e20; }
-</style>
+  <style>
+    .rotulo-talhao { background:transparent; border:none; box-shadow:none;
+      color:#fff; font-weight:700; text-shadow:0 0 3px #000, 0 0 3px #000; }
+    .rotulo-talhao::before { display:none; }
+    /* afastado: esconde os nomes dos talhões para não amontoar */
+    #mapaTalhoes.sem-rotulos .rotulo-talhao { display:none; }
+  </style>
 
-<script>
-(function () {
-  const ESRI_KEY = "AAPTafNZBIiMb_j6u6MuokACJ_g..LEm94cJsm02MmB9skwm9UT7kAlKtuDbAzDElhVdenyfZZ3aj0cm5tsv2o1Iol1OmnYv-XRW-MpuXa6GhioNhyLHG1oaIl_aKvnsbl7pGG-wKgvuB0fpNXp52QNsA50StIrKGlyYJH8rW_LM_F69DRuxDNMdbTcietyjgI58lK-coL5xPYESFc4A6LWKhF0g_YVH_eiWrP8Hu3PZZNJB5gq1ExffDfNoo52UNIGpu95-ASzCmtXxtIM1bdm8s7i8.AT1_WKtCDZoB";
-  const cores = { "Agricultura": "#f2c200", "Pastagem": "#3ddc84" };
-  let mapa = null, camadaTalhoes = null, camadaPerimetro = null;
+  <script>
+  // Mapa de Talhões: aberto pelo carregarTela() do módulo principal,
+  // sempre com a fazenda ativa (login da fazenda ou seletor do admin).
+  (function () {
+    const ESRI_KEY = "AAPTafNZBIiMb_j6u6MuokACJ_g..LEm94cJsm02MmB9skwm9UT7kAlKtuDbAzDElhVdenyfZZ3aj0cm5tsv2o1Iol1OmnYv-XRW-MpuXa6GhioNhyLHG1oaIl_aKvnsbl7pGG-wKgvuB0fpNXp52QNsA50StIrKGlyYJH8rW_LM_F69DRuxDNMdbTcietyjgI58lK-coL5xPYESFc4A6LWKhF0g_YVH_eiWrP8Hu3PZZNJB5gq1ExffDfNoo52UNIGpu95-ASzCmtXxtIM1bdm8s7i8.AT1_WKtCDZoB";
+    const cores = { "Agricultura": "#f2c200", "Pastagem": "#3ddc84" };
+    const ZOOM_ROTULOS = 14; // a partir deste zoom os nomes aparecem
+    let mapa = null, camadaTalhoes = null, camadaPerimetro = null, fazendaNoMapa = null;
 
-  function iniciarMapa() {
-    if (mapa) { mapa.invalidateSize(); return; }
-    const satelite = L.tileLayer(
-      "https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=" + ESRI_KEY,
-      { maxZoom: 19, attribution: "Powered by Esri | Esri, Maxar, Earthstar Geographics" });
-    const ruas = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-      { maxZoom: 19, attribution: "© OpenStreetMap" });
-    mapa = L.map("mapaTalhoes", { layers: [satelite] });
-    L.control.layers({ "Satélite": satelite, "Mapa": ruas }).addTo(mapa);
-    carregarFazenda("FSD");
-  }
+    function aviso(msg) {
+      const el = document.getElementById("mapaTalhoesAviso");
+      el.textContent = msg || "";
+      el.style.display = msg ? "block" : "none";
+    }
 
-  function carregarFazenda(faz) {
-    document.querySelectorAll(".btnFazendaMapa").forEach(b =>
-      b.classList.toggle("ativo", b.dataset.faz === faz));
-    if (camadaTalhoes) mapa.removeLayer(camadaTalhoes);
-    if (camadaPerimetro) mapa.removeLayer(camadaPerimetro);
+    function atualizarRotulos() {
+      document.getElementById("mapaTalhoes")
+        .classList.toggle("sem-rotulos", mapa.getZoom() < ZOOM_ROTULOS);
+    }
 
-    fetch("Dados/" + faz + "_Perimetro.geojson").then(r => r.json()).then(geo => {
-      camadaPerimetro = L.geoJSON(geo, {
-        style: { color: "#ff3b30", weight: 3, fill: false, dashArray: "8 6" },
-        interactive: false
-      }).addTo(mapa);
-      camadaPerimetro.bringToBack();
-    });
+    function criarMapa() {
+      const satelite = L.tileLayer(
+        "https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=" + ESRI_KEY,
+        { maxZoom: 19, attribution: "Powered by Esri | Esri, Maxar, Earthstar Geographics" });
+      const ruas = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        { maxZoom: 19, attribution: "© OpenStreetMap" });
+      mapa = L.map("mapaTalhoes", { layers: [satelite] }).setView([-20.5, -54.6], 6);
+      L.control.layers({ "Satélite": satelite, "Mapa": ruas }).addTo(mapa);
+      mapa.on("zoomend", atualizarRotulos);
+    }
 
-    fetch("Dados/" + faz + "_Talhoes_Aplicativo.geojson").then(r => r.json()).then(geo => {
-      camadaTalhoes = L.geoJSON(geo, {
-        style: f => ({ color: cores[f.properties.Atividade] || "#fff", weight: 2, fillOpacity: 0.15 }),
-        onEachFeature: (f, layer) => {
-          const p = f.properties;
-          const nome = p.Talhao ?? p["Talhão"] ?? "";
-          layer.bindTooltip(String(nome), { permanent: true, direction: "center", className: "rotulo-talhao" });
-          layer.bindPopup(`<b>Talhão ${nome}</b><br>${p.Atividade || ""}<br>${Number(p.Area || 0).toLocaleString("pt-BR")} ha`);
-        }
-      }).addTo(mapa);
-      mapa.fitBounds(camadaTalhoes.getBounds());
-    });
-  }
+    async function lerGeojson(url) {
+      const r = await fetch(url, { cache: "no-cache" });
+      if (!r.ok) return null;
+      return r.json();
+    }
 
-  document.querySelectorAll(".btnFazendaMapa").forEach(b =>
-    b.addEventListener("click", () => carregarFazenda(b.dataset.faz)));
+    async function carregarFazenda(fid) {
+      const cod = String(fid || "").toUpperCase();
+      if (camadaTalhoes) { mapa.removeLayer(camadaTalhoes); camadaTalhoes = null; }
+      if (camadaPerimetro) { mapa.removeLayer(camadaPerimetro); camadaPerimetro = null; }
+      aviso("Carregando mapa...");
 
-  // Abre o mapa quando a tela ficar visível
-  const tela = document.getElementById("screenMapaTalhoes");
-  new MutationObserver(() => {
-    if (tela.classList.contains("active")) setTimeout(iniciarMapa, 50);
-  }).observe(tela, { attributes: true, attributeFilter: ["class"] });
-})();
-</script>
+      const [perim, talhoes] = await Promise.all([
+        lerGeojson("Dados/" + cod + "_Perimetro.geojson").catch(() => null),
+        lerGeojson("Dados/" + cod + "_Talhoes_Aplicativo.geojson").catch(() => null)
+      ]);
+      if (fazendaNoMapa !== fid) return; // trocou de fazenda no meio do carregamento
+
+      if (perim) {
+        camadaPerimetro = L.geoJSON(perim, {
+          style: { color: "#ff3b30", weight: 3, fill: false, dashArray: "8 6" },
+          interactive: false
+        }).addTo(mapa);
+      }
+      if (talhoes) {
+        camadaTalhoes = L.geoJSON(talhoes, {
+          style: f => ({ color: cores[f.properties.Atividade] || "#fff", weight: 2, fillOpacity: 0.15 }),
+          onEachFeature: (f, layer) => {
+            const p = f.properties;
+            const nome = p.Talhao ?? p["Talhão"] ?? "";
+            layer.bindTooltip(String(nome), { permanent: true, direction: "center", className: "rotulo-talhao" });
+            const area = p.Area != null ? Number(p.Area).toLocaleString("pt-BR") + " ha" : "";
+            layer.bindPopup(`<b>Talhão ${nome}</b><br>${p.Atividade || ""}<br>${area}`);
+          }
+        }).addTo(mapa);
+      }
+
+      const ref = camadaTalhoes || camadaPerimetro;
+      if (ref) {
+        mapa.fitBounds(ref.getBounds(), { padding: [10, 10] });
+        aviso(talhoes ? "" : "Talhões desta fazenda ainda não cadastrados — mostrando só o perímetro.");
+      } else {
+        aviso("O mapa desta fazenda ainda não foi cadastrado.");
+      }
+      atualizarRotulos();
+    }
+
+    window.abrirMapaTalhoes = function (fid) {
+      if (!mapa) criarMapa();
+      // a tela acabou de ficar visível: o Leaflet precisa recalcular o tamanho
+      setTimeout(() => mapa.invalidateSize(), 50);
+      if (fid === fazendaNoMapa) return;
+      fazendaNoMapa = fid;
+      carregarFazenda(fid);
+    };
+  })();
+  </script>
 
   <!-- ---- Receituário ---- -->
   <div class="screen" id="screenReceituario">
@@ -929,6 +958,7 @@ async function carregarTela(id){
   else if(id === "screenReformaPasto") await loadReformaPasto(farmAtivo);
   else if(id === "screenSuplementacao") await loadSuplementacao(farmAtivo);
   else if(id === "screenAlertas") await loadAlertas(farmAtivo);
+  else if(id === "screenMapaTalhoes") window.abrirMapaTalhoes?.(farmAtivo);
 }
 
 // ---------- Alertas (desmatamento/queimadas, gravados pelo robô do GitHub Actions) ----------
