@@ -115,6 +115,7 @@
   .combo-item b{font-size:14.5px;font-weight:600}
   .combo-item small{font-size:12px;color:var(--text-mute)}
   .combo-vazio{padding:12px;font-size:13px;color:var(--text-mute);}
+  .btn-excluir{flex:none;width:34px;height:34px;font-size:15px;margin-left:6px;}
   .lista-rec summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 2px;list-style:none;display:flex;align-items:center;gap:8px;}
   .lista-rec summary::-webkit-details-marker{display:none}
   .lista-rec summary::before{content:"▸";font-size:13px;transition:transform .15s;}
@@ -1218,7 +1219,7 @@ function renderHistorico(rows){
   const card = $("cardHistorico");
   if(!filtradas.length){ card.innerHTML = "<div class='empty'>Nenhum lançamento neste período.</div>"; return; }
   card.innerHTML = filtradas.map(r=>`
-    <div class="list-item">
+    <div class="list-item" data-rid="${r.id}">
       <div class="li-main">
         <b>${r.pluviometroNome || r.pluviometroId}</b>
         <small>${fmtBR(r.data)}${r.criadoEm ? "" : "<span class='badge-pend'>pendente</span>"}</small>
@@ -1491,7 +1492,7 @@ function renderAplicacoes(rows){
   const card = $("cardAgroHistorico");
   if(!filtradas.length){ card.innerHTML = "<div class='empty'>Nenhuma aplicação neste período.</div>"; return; }
   card.innerHTML = filtradas.map(r=>`
-    <div class="list-item">
+    <div class="list-item" data-rid="${r.id}">
       <div class="li-main">
         <b>${r.produtoNome}</b>
         <small>${r.talhaoNome} · ${fmtBR(r.data)} · ${r.doseHa} ${r.unidade}/ha${r.horasTrabalhadas!=null ? " · "+r.horasTrabalhadas+"h trator" : ""}</small>
@@ -1649,7 +1650,7 @@ function renderMonitoramentos(rows){
   const card = $("cardMonHistorico");
   if(!filtradas.length){ card.innerHTML = "<div class='empty'>Nenhum monitoramento neste período.</div>"; return; }
   card.innerHTML = filtradas.map(r=>`
-    <div class="list-item">
+    <div class="list-item" data-rid="${r.id}">
       <div class="li-main">
         <b>${r.alvoNome || "—"}</b>
         <small>${tipoAbrev(r.tipo)} · ${r.talhaoNome} · ${fmtBR(r.data)}${r.quantidade!=null ? " · "+r.quantidade : ""}</small>
@@ -1960,7 +1961,7 @@ async function loadReceituariosHistorico(fid){
     recHistoricoCache = []; snap.forEach(d=>recHistoricoCache.push({id:d.id, ...d.data()}));
     if(!recHistoricoCache.length){ card.innerHTML = "<div class='empty'>Nenhum receituário emitido ainda.</div>"; return; }
     card.innerHTML = recHistoricoCache.map(r=>`
-      <div class="list-item">
+      <div class="list-item" data-rid="${r.id}">
         <div class="li-main"><b>Nº ${r.numero}</b><small>${r.talhaoNome || "—"} · ${r.cultura || "—"} · ${fmtBR(r.dataEmissao)} · ${r.agronomoNome || "—"}</small></div>
         <button class="iconbtn" data-id="${r.id}">⬇</button>
       </div>`).join("");
@@ -2187,7 +2188,7 @@ function renderPreparos(rows){
   const card = $("cardPrepHistorico");
   if(!filtradas.length){ card.innerHTML = "<div class='empty'>Nenhum preparo neste período.</div>"; return; }
   card.innerHTML = filtradas.map(r=>`
-    <div class="list-item">
+    <div class="list-item" data-rid="${r.id}">
       <div class="li-main"><b>${r.tipoServico}</b><small>${r.talhaoNome} · ${fmtBR(r.data)}${r.horasTrabalhadas!=null ? " · "+r.horasTrabalhadas+"h" : ""}${r.observacao ? " · "+r.observacao : ""}</small></div>
     </div>`).join("");
 }
@@ -2257,7 +2258,7 @@ async function loadMovimentacoes(fid){
     const snap = await getDocs(query(collection(db, "fazendas", fid, "movimentacoes"), orderBy("data","desc")));
     const rows = []; snap.forEach(d=>rows.push({id:d.id, ...d.data()}));
     card.innerHTML = rows.length ? rows.slice(0,30).map(r=>`
-      <div class="list-item">
+      <div class="list-item" data-rid="${r.id}">
         <div class="li-main"><b>${r.loteNome} · ${r.tipo}</b><small>${fmtBR(r.data)}${r.obs ? " · "+r.obs : ""}</small></div>
         <div class="li-mm">${r.quantidade}</div>
       </div>`).join("") : "<div class='empty'>Nenhuma movimentação ainda.</div>";
@@ -2368,7 +2369,7 @@ function renderReformas(rows){
     if(r.outrosInsumos) partes.push(r.outrosInsumos);
     if(r.horasTrabalhadas!=null) partes.push(r.horasTrabalhadas+"h trator");
     return `
-    <div class="list-item">
+    <div class="list-item" data-rid="${r.id}">
       <div class="li-main"><b>${r.talhaoNome}</b><small>${fmtBR(r.data)}${partes.length ? " · "+partes.join(" · ") : ""}</small></div>
     </div>`;
   }).join("");
@@ -2451,7 +2452,7 @@ function renderSuplementacoes(rows){
   const card = $("cardSupHistorico");
   if(!filtradas.length){ card.innerHTML = "<div class='empty'>Nenhuma suplementação neste período.</div>"; return; }
   card.innerHTML = filtradas.map(r=>`
-    <div class="list-item">
+    <div class="list-item" data-rid="${r.id}">
       <div class="li-main"><b>${r.tipo}</b><small>${r.talhaoNome} · ${fmtBR(r.data)}${r.observacao ? " · "+r.observacao : ""}</small></div>
       <div class="li-mm">${r.quantidadeKg} kg</div>
     </div>`).join("");
@@ -2863,6 +2864,38 @@ $("btnGpsBaixar").onclick = () => {
   a.click();
 };
 atualizarModoMedida();
+
+
+// ---------- Excluir registros dos históricos (só Administração) ----------
+const COLECAO_POR_LISTA = {
+  cardHistorico: "leituras", cardAgroHistorico: "aplicacoes", cardMonHistorico: "monitoramentos",
+  cardRecHistorico: "receituarios", cardPrepHistorico: "preparosSolo", cardMovimentacoes: "movimentacoes",
+  cardRefHistorico: "reformasPasto", cardSupHistorico: "suplementacoes"
+};
+function addBotoesExcluir(card){
+  if(!isAdminUser) return;
+  card.querySelectorAll(".list-item[data-rid]").forEach(li => {
+    if(li.querySelector(".btn-excluir") || !li.dataset.rid || li.dataset.rid === "undefined") return;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "iconbtn btn-excluir"; b.title = "Excluir registro"; b.textContent = "🗑️";
+    b.onclick = async (ev) => {
+      ev.stopPropagation(); ev.preventDefault();
+      if(!confirm("Excluir este registro? Essa ação não pode ser desfeita.")) return;
+      try{
+        await deleteDoc(doc(db, "fazendas", farmAtivo, COLECAO_POR_LISTA[card.id], li.dataset.rid));
+        li.remove();
+        toast("Registro excluído.");
+      }catch(e){
+        toast(e?.code === "permission-denied" ? "Sem permissão para excluir." : "Erro ao excluir o registro.");
+      }
+    };
+    li.appendChild(b);
+  });
+}
+Object.keys(COLECAO_POR_LISTA).forEach(id => {
+  const c = $(id);
+  if(c) new MutationObserver(() => addBotoesExcluir(c)).observe(c, { childList: true });
+});
 </script>
 </body>
 </html>
