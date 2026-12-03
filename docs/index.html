@@ -257,13 +257,85 @@
     </div>
   </div>
 
-  <!-- ---- Mapa de Talhões (placeholder) ---- -->
-  <div class="screen" id="screenMapaTalhoes">
-    <div class="section-label">Mapa de Talhões</div>
-    <div class="card">
-      <div class="empty">Em construção — vamos trazer o contorno real dos talhões (a partir dos shapefiles/KML que você já usa no QGIS) numa próxima etapa. Por enquanto, a lista de talhões cadastrados fica em Administração.</div>
+  <!-- ---- Mapa de Talhões ---- -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<div class="screen" id="screenMapaTalhoes">
+  <div class="section-label">Mapa de Talhões</div>
+  <div class="card">
+    <div style="display:flex; gap:8px; margin-bottom:10px;">
+      <button type="button" class="btnFazendaMapa" data-faz="FSD">São Domingos</button>
+      <button type="button" class="btnFazendaMapa" data-faz="FCR">Cristal</button>
     </div>
+    <div id="mapaTalhoes" style="height:70vh; border-radius:8px;"></div>
   </div>
+</div>
+
+<style>
+  .rotulo-talhao { background:transparent; border:none; box-shadow:none;
+    color:#fff; font-weight:700; text-shadow:0 0 3px #000, 0 0 3px #000; }
+  .btnFazendaMapa { padding:8px 14px; border-radius:6px; border:1px solid #888;
+    background:#fff; font-weight:600; cursor:pointer; }
+  .btnFazendaMapa.ativo { background:#1b5e20; color:#fff; border-color:#1b5e20; }
+</style>
+
+<script>
+(function () {
+  const ESRI_KEY = "AAPTafNZBIiMb_j6u6MuokACJ_g..LEm94cJsm02MmB9skwm9UT7kAlKtuDbAzDElhVdenyfZZ3aj0cm5tsv2o1Iol1OmnYv-XRW-MpuXa6GhioNhyLHG1oaIl_aKvnsbl7pGG-wKgvuB0fpNXp52QNsA50StIrKGlyYJH8rW_LM_F69DRuxDNMdbTcietyjgI58lK-coL5xPYESFc4A6LWKhF0g_YVH_eiWrP8Hu3PZZNJB5gq1ExffDfNoo52UNIGpu95-ASzCmtXxtIM1bdm8s7i8.AT1_WKtCDZoB";
+  const cores = { "Agricultura": "#f2c200", "Pastagem": "#3ddc84" };
+  let mapa = null, camadaTalhoes = null, camadaPerimetro = null;
+
+  function iniciarMapa() {
+    if (mapa) { mapa.invalidateSize(); return; }
+    const satelite = L.tileLayer(
+      "https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=" + ESRI_KEY,
+      { maxZoom: 19, attribution: "Powered by Esri | Esri, Maxar, Earthstar Geographics" });
+    const ruas = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      { maxZoom: 19, attribution: "© OpenStreetMap" });
+    mapa = L.map("mapaTalhoes", { layers: [satelite] });
+    L.control.layers({ "Satélite": satelite, "Mapa": ruas }).addTo(mapa);
+    carregarFazenda("FSD");
+  }
+
+  function carregarFazenda(faz) {
+    document.querySelectorAll(".btnFazendaMapa").forEach(b =>
+      b.classList.toggle("ativo", b.dataset.faz === faz));
+    if (camadaTalhoes) mapa.removeLayer(camadaTalhoes);
+    if (camadaPerimetro) mapa.removeLayer(camadaPerimetro);
+
+    fetch("Dados/" + faz + "_Perimetro.geojson").then(r => r.json()).then(geo => {
+      camadaPerimetro = L.geoJSON(geo, {
+        style: { color: "#ff3b30", weight: 3, fill: false, dashArray: "8 6" },
+        interactive: false
+      }).addTo(mapa);
+      camadaPerimetro.bringToBack();
+    });
+
+    fetch("Dados/" + faz + "_Talhoes_Aplicativo.geojson").then(r => r.json()).then(geo => {
+      camadaTalhoes = L.geoJSON(geo, {
+        style: f => ({ color: cores[f.properties.Atividade] || "#fff", weight: 2, fillOpacity: 0.15 }),
+        onEachFeature: (f, layer) => {
+          const p = f.properties;
+          const nome = p.Talhao ?? p["Talhão"] ?? "";
+          layer.bindTooltip(String(nome), { permanent: true, direction: "center", className: "rotulo-talhao" });
+          layer.bindPopup(`<b>Talhão ${nome}</b><br>${p.Atividade || ""}<br>${Number(p.Area || 0).toLocaleString("pt-BR")} ha`);
+        }
+      }).addTo(mapa);
+      mapa.fitBounds(camadaTalhoes.getBounds());
+    });
+  }
+
+  document.querySelectorAll(".btnFazendaMapa").forEach(b =>
+    b.addEventListener("click", () => carregarFazenda(b.dataset.faz)));
+
+  // Abre o mapa quando a tela ficar visível
+  const tela = document.getElementById("screenMapaTalhoes");
+  new MutationObserver(() => {
+    if (tela.classList.contains("active")) setTimeout(iniciarMapa, 50);
+  }).observe(tela, { attributes: true, attributeFilter: ["class"] });
+})();
+</script>
 
   <!-- ---- Receituário ---- -->
   <div class="screen" id="screenReceituario">
