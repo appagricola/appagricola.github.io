@@ -468,9 +468,9 @@
             onEachFeature: (f, layer) => {
               const p = f.properties;
               const nome = window.nomeTalhao(p);
-              layer.bindTooltip(String(nome), { permanent: true, direction: "center", className: "rotulo-talhao" });
+              if (nome) layer.bindTooltip(String(nome), { permanent: true, direction: "center", className: "rotulo-talhao" });
               const area = p.Area != null ? Number(p.Area).toLocaleString("pt-BR") + " ha" : "";
-              layer.bindPopup(`<b>Talhão ${nome}</b>${p.Retiro ? `<br>Retiro ${p.Retiro}` : ""}<br>${p.Atividade || ""}<br>${area}`);
+              layer.bindPopup(`<b>${nome ? "Talhão " + nome : "Área sem nome"}</b>${p.Retiro ? `<br>Retiro ${p.Retiro}` : ""}<br>${p.Atividade || ""}<br>${area}`);
             }
           }).addTo(mapa);
         }
