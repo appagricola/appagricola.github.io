@@ -301,6 +301,7 @@
       <div class="module-card" data-open="screenPecuaria"><span class="ic">🐮</span><b>Lotes &amp; Movimentações</b></div>
       <div class="module-card" data-open="screenReformaPasto"><span class="ic">🚜</span><b>Reforma de Pasto</b></div>
       <div class="module-card" data-open="screenSuplementacao"><span class="ic"><svg width="34" height="34" aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="#1F2937" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9 L50 9 Q47 20 49 32 Q52 44 49 55 L15 55 Q12 44 15 32 Q17 20 14 9 Z" fill="#FFFFFF"/><path d="M15 13 L19 9.5 L23 13 L27 9.5 L31 13 L35 9.5 L39 13 L43 9.5 L47 13 L49.5 10.5"/><path d="M15.5 51 L19 54.5 L23 51 L27 54.5 L31 51 L35 54.5 L39 51 L43 54.5 L47 51 L49 53"/><path d="M26.5 23.5 Q21.5 23 21 18.5 M37.5 23.5 Q42.5 23 43 18.5"/><path d="M26.5 25.5 Q22 25 20.5 27.5 Q23 29.5 27 28.5 M37.5 25.5 Q42 25 43.5 27.5 Q41 29.5 37 28.5"/><path d="M25.5 22.5 L38.5 22.5 Q39 29 36.5 33 L27.5 33 Q25 29 25.5 22.5 Z" fill="#FFFFFF"/><circle cx="29.3" cy="27.2" r="1" fill="#1F2937" stroke="none"/><circle cx="34.7" cy="27.2" r="1" fill="#1F2937" stroke="none"/><ellipse cx="32" cy="35" rx="5.3" ry="3.6" fill="#FFFFFF"/><circle cx="30.2" cy="35" r="0.9" fill="#1F2937" stroke="none"/><circle cx="33.8" cy="35" r="0.9" fill="#1F2937" stroke="none"/><path d="M22 43.5 L42 43.5 M26 48 L38 48"/></svg></span><b>Suplementação</b></div>
+      <div class="module-card" data-open="screenMortalidade"><span class="ic">🪦</span><b>Mortalidade</b></div>
     </div>
   </div>
 
@@ -789,6 +790,57 @@
     <button class="btn-primary" id="btnSupExportarCsv" style="margin-top:4px">Exportar CSV</button>
   </div>
 
+  <!-- ---- Mortalidade (registro de mortes de animais) ---- -->
+  <div class="screen" id="screenMortalidade">
+    <div class="section-label">Registrar morte</div>
+    <div class="card">
+      <label>Data</label>
+      <input type="date" id="mortData">
+      <label>Quantidade de animais</label>
+      <input type="number" min="1" step="1" id="mortQtd" value="1">
+      <label>Causa</label>
+      <input id="mortCausa" list="mortCausasList" placeholder="Escolha ou escreva a causa" autocomplete="off">
+      <datalist id="mortCausasList">
+        <option value="Ataque de onça"></option><option value="Picada de cobra"></option><option value="Raio"></option>
+        <option value="Doença"></option><option value="Parto / distocia"></option><option value="Intoxicação (planta tóxica)"></option>
+        <option value="Atolamento"></option><option value="Afogamento"></option><option value="Raiva (morcego)"></option>
+        <option value="Tristeza parasitária"></option><option value="Acidente"></option><option value="Causa desconhecida"></option>
+      </datalist>
+      <label>Categoria do animal</label>
+      <input id="mortCategoria" list="mortCategoriasList" placeholder="Ex: Vaca, Bezerro, Novilha..." autocomplete="off">
+      <datalist id="mortCategoriasList">
+        <option value="Bezerro"></option><option value="Bezerra"></option><option value="Garrote"></option><option value="Novilha"></option>
+        <option value="Novilho"></option><option value="Vaca"></option><option value="Boi"></option><option value="Touro"></option>
+      </datalist>
+      <label>Lote</label>
+      <select id="mortSelLote"><option value="">Carregando...</option></select>
+      <label>Invernada / talhão</label>
+      <select id="mortSelTalhao"><option value="">Carregando...</option></select>
+      <label>Brinco / identificação</label>
+      <input id="mortBrinco" placeholder="Se o animal for identificado">
+      <label>Localização</label>
+      <button type="button" class="btn-primary" id="btnMortGps" style="margin-top:0;background:var(--accent-2)">📍 Usar minha localização</button>
+      <div id="mortGpsInfo" class="gps-dica" style="margin-top:6px"></div>
+      <label>Foto</label>
+      <input type="file" accept="image/*" capture="environment" id="mortFoto">
+      <div id="mortFotoPreviewWrap" style="display:none;margin-top:8px">
+        <img id="mortFotoPreview" style="max-width:100%;border-radius:10px;border:1px solid var(--border)">
+      </div>
+      <label>Observação</label>
+      <textarea id="mortObs" rows="3" style="width:100%;box-sizing:border-box;font-family:inherit;font-size:15px;padding:10px 12px;border-radius:12px;border:1px solid var(--border-strong);resize:vertical"></textarea>
+      <button class="btn-primary" id="btnMortSalvar">Salvar registro</button>
+      <div class="err" id="mortErr"></div>
+    </div>
+
+    <div class="section-label" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>Mortes registradas</span>
+      <select class="mes-sel" id="mortSelMes"></select>
+    </div>
+    <div class="card" id="cardMortResumo" style="display:none"></div>
+    <div class="card" id="cardMortHistorico"><div class="empty">Carregando...</div></div>
+    <button class="btn-primary" id="btnMortExportarCsv" style="margin-top:4px">Exportar CSV</button>
+  </div>
+
   <!-- ---- Dashboard ---- -->
   <div class="screen" id="screenDashboard">
     <div class="section-label">Resumo</div>
@@ -1105,6 +1157,7 @@ async function carregarTela(id){
   else if(id === "screenPecuaria") await loadPecuaria(farmAtivo);
   else if(id === "screenReformaPasto") await loadReformaPasto(farmAtivo);
   else if(id === "screenSuplementacao") await loadSuplementacao(farmAtivo);
+  else if(id === "screenMortalidade") await loadMortalidade(farmAtivo);
   else if(id === "screenAlertas") await loadAlertas(farmAtivo);
   else if(id === "screenMapaTalhoes") window.abrirMapaTalhoes?.(farmAtivo);
   else if(id === "screenGps") await loadGps(farmAtivo);
@@ -2988,6 +3041,15 @@ const EDICAO = {
     { k:"tipo", label:"Suplemento", tipo:"text" },
     { k:"quantidadeKg", label:"Quantidade (kg)", tipo:"number" },
     { k:"observacao", label:"Observação", tipo:"textarea" } ]},
+  cardMortHistorico: { col:"mortes", titulo:"registro de morte", excluir:true, fazendaEdita:true, campos:[
+    { k:"data", label:"Data", tipo:"date" },
+    { k:"quantidade", label:"Quantidade de animais", tipo:"number" },
+    { k:"causa", label:"Causa", tipo:"text" },
+    { k:"categoria", label:"Categoria do animal", tipo:"text" },
+    { k:"loteId", label:"Lote", tipo:"select", opcoes: () => lotesCache.map(l=>[l.id, l.nome]), vazio:"Não informar" },
+    { k:"talhaoId", label:"Invernada / talhão", tipo:"select", opcoes: opcoesTalhoes, vazio:"Não informar" },
+    { k:"brinco", label:"Brinco / identificação", tipo:"text" },
+    { k:"observacao", label:"Observação", tipo:"textarea" } ]},
   cardPecLotes: { col:"lotes", titulo:"lote", excluir:false, campos:[
     { k:"nome", label:"Nome do lote", tipo:"text" },
     { k:"categoria", label:"Categoria", tipo:"select", opcoes: opcoesDoSelect("pecCategoria") },
@@ -3013,15 +3075,15 @@ const EDICAO = {
 const refRegistro = (cfg, id) => cfg.raiz ? doc(db, cfg.col, id) : doc(db, "fazendas", farmAtivo, cfg.col, id);
 
 function addBotoesRegistro(card){
-  if(!isAdminUser) return;
   const cfg = EDICAO[card.id];
+  if(!isAdminUser && !cfg.fazendaEdita) return;
   card.querySelectorAll(".list-item[data-rid]").forEach(li => {
     if(li.querySelector(".btn-editar") || !li.dataset.rid || li.dataset.rid === "undefined") return;
     const ed = document.createElement("button");
     ed.type = "button"; ed.className = "iconbtn btn-editar"; ed.title = "Editar"; ed.textContent = "✏️";
     ed.onclick = (ev) => { ev.stopPropagation(); ev.preventDefault(); abrirEdicao(cfg, li.dataset.rid); };
     li.appendChild(ed);
-    if(!cfg.excluir) return;
+    if(!cfg.excluir || !isAdminUser) return; // excluir é sempre só da Administração
     const ex = document.createElement("button");
     ex.type = "button"; ex.className = "iconbtn btn-excluir"; ex.title = "Excluir"; ex.textContent = "🗑️";
     ex.onclick = async (ev) => {
@@ -3151,6 +3213,148 @@ $("btnEditSalvar").onclick = async () => {
   }finally{
     $("btnEditSalvar").disabled = false; $("btnEditSalvar").textContent = "Salvar";
   }
+};
+
+// ---------- Mortalidade: registro de mortes de animais (só registro, não mexe no lote) ----------
+let mortFotoFile = null, mortPos = null, ultimasMortesFiltradas = [];
+async function loadMortalidade(fid){
+  await loadTalhoes(fid);
+  $("mortSelTalhao").innerHTML = `<option value="">Não informar</option>` +
+    talhoesCache.map(t=>`<option value="${t.id}">${t.nome}</option>`).join("");
+  try{
+    const ls = await getDocs(collection(db, "fazendas", fid, "lotes"));
+    lotesCache = []; ls.forEach(d=>{ const v=d.data(); if(v.ativo!==false) lotesCache.push({id:d.id, ...v}); });
+    lotesCache.sort((a,b)=>(a.nome||"").localeCompare(b.nome||""));
+  }catch(e){}
+  $("mortSelLote").innerHTML = `<option value="">Não informar</option>` +
+    lotesCache.map(l=>`<option value="${l.id}">${l.nome}</option>`).join("");
+  if(!$("mortData").value) $("mortData").value = todayStr();
+  await loadMortes(fid);
+}
+$("mortSelLote").onchange = () => {
+  const l = lotesCache.find(x=>x.id===$("mortSelLote").value);
+  if(l && l.talhaoId && !$("mortSelTalhao").value) $("mortSelTalhao").value = l.talhaoId;
+};
+$("mortFoto").onchange = () => {
+  const file = $("mortFoto").files[0];
+  mortFotoFile = file || null;
+  if(file){ $("mortFotoPreview").src = URL.createObjectURL(file); $("mortFotoPreviewWrap").style.display = "block"; }
+  else $("mortFotoPreviewWrap").style.display = "none";
+};
+$("btnMortGps").onclick = () => {
+  if(!("geolocation" in navigator)){ toast("GPS indisponível neste aparelho."); return; }
+  $("mortGpsInfo").textContent = "Buscando localização...";
+  navigator.geolocation.getCurrentPosition(p => {
+    mortPos = { lat: p.coords.latitude, lng: p.coords.longitude, precisao: p.coords.accuracy };
+    $("mortGpsInfo").textContent = `${mortPos.lat.toFixed(6)}, ${mortPos.lng.toFixed(6)} (±${Math.round(mortPos.precisao)} m)`;
+  }, err => {
+    $("mortGpsInfo").textContent = err.code === 1 ? "Permissão de localização negada." : "Não foi possível pegar a localização.";
+  }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 });
+};
+$("btnMortSalvar").onclick = async () => {
+  const data = $("mortData").value;
+  const qtd = parseInt($("mortQtd").value, 10);
+  const causa = $("mortCausa").value.trim();
+  const lote = lotesCache.find(l=>l.id===$("mortSelLote").value);
+  const talhao = talhoesCache.find(t=>t.id===$("mortSelTalhao").value);
+  $("mortErr").textContent = "";
+  if(!data){ $("mortErr").textContent = "Informe a data."; return; }
+  if(!qtd || qtd < 1){ $("mortErr").textContent = "Informe a quantidade de animais."; return; }
+  if(!causa){ $("mortErr").textContent = "Informe a causa (pode ser \"Causa desconhecida\")."; return; }
+  if(mortFotoFile && !navigator.onLine){ $("mortErr").textContent = "Sem internet para enviar a foto. Tire a foto do registro e salve, ou espere ter sinal."; return; }
+
+  $("btnMortSalvar").disabled = true; $("btnMortSalvar").textContent = "Salvando...";
+  try{
+    let fotoUrl = null;
+    if(mortFotoFile) fotoUrl = await uploadFotoCloudinary(mortFotoFile);
+    const reg = {
+      data, quantidade: qtd, causa,
+      categoria: $("mortCategoria").value.trim() || null,
+      loteId: lote?.id || null, loteNome: lote?.nome || null,
+      talhaoId: talhao?.id || null, talhaoNome: talhao?.nome || null,
+      brinco: $("mortBrinco").value.trim() || null,
+      lat: mortPos?.lat ?? null, lng: mortPos?.lng ?? null, precisao: mortPos?.precisao ?? null,
+      fotoUrl, observacao: $("mortObs").value.trim() || null,
+      usuario: auth.currentUser.email, criadoEm: serverTimestamp()
+    };
+    // sem await: offline entra na fila do Firestore e sobe quando voltar o sinal
+    addDoc(collection(db, "fazendas", farmAtivo, "mortes"), reg).catch(()=>toast("Erro ao salvar o registro."));
+    toast(navigator.onLine ? "Registro salvo." : "Salvo offline — sincroniza quando voltar sinal.");
+    ["mortCausa","mortCategoria","mortBrinco","mortObs"].forEach(id=>$(id).value="");
+    $("mortQtd").value = "1"; $("mortFoto").value = ""; mortFotoFile = null; mortPos = null;
+    $("mortFotoPreviewWrap").style.display = "none"; $("mortGpsInfo").textContent = "";
+    setTimeout(() => loadMortes(farmAtivo), 400);
+  }catch(e){
+    $("mortErr").textContent = "Erro ao salvar: " + (e?.message || "tente novamente.");
+  }finally{
+    $("btnMortSalvar").disabled = false; $("btnMortSalvar").textContent = "Salvar registro";
+  }
+};
+async function loadMortes(fid){
+  const card = $("cardMortHistorico");
+  card.innerHTML = "<div class='empty'>Carregando...</div>";
+  try{
+    const snap = await getDocs(query(collection(db, "fazendas", fid, "mortes"), orderBy("data","desc")));
+    const rows = []; snap.forEach(d=>rows.push({id:d.id, ...d.data()}));
+    const sel = $("mortSelMes");
+    const meses = [...new Set(rows.map(r=>r.data.slice(0,7)))].sort().reverse();
+    const anos = [...new Set(rows.map(r=>r.data.slice(0,4)))].sort().reverse();
+    const nomesMes=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+    const atual = sel.value;
+    sel.innerHTML = `<option value="">Tudo</option>` +
+      anos.map(a=>`<option value="${a}">Ano ${a}</option>`).join("") +
+      meses.map(m=>{ const [y,mo]=m.split("-"); return `<option value="${m}">${nomesMes[parseInt(mo,10)-1]}/${y.slice(2)}</option>`; }).join("");
+    sel.value = atual && [...sel.options].some(o=>o.value===atual) ? atual : (meses[0] || "");
+    renderMortes(rows);
+    sel.onchange = () => renderMortes(rows);
+  }catch(e){
+    card.innerHTML = "<div class='empty'>Não foi possível carregar (sem conexão).</div>";
+    $("cardMortResumo").style.display = "none";
+  }
+}
+function renderMortes(rows){
+  const per = $("mortSelMes").value;
+  const filtradas = per ? rows.filter(r=>r.data.startsWith(per)) : rows;
+  ultimasMortesFiltradas = filtradas;
+  const card = $("cardMortHistorico"), resumo = $("cardMortResumo");
+  if(!filtradas.length){
+    card.innerHTML = "<div class='empty'>Nenhuma morte registrada neste período.</div>";
+    resumo.style.display = "none"; return;
+  }
+  // resumo do período por causa
+  const porCausa = {};
+  filtradas.forEach(r => { const c = r.causa || "Não informada"; porCausa[c] = (porCausa[c]||0) + (r.quantidade||1); });
+  const total = Object.values(porCausa).reduce((a,b)=>a+b,0);
+  resumo.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
+      <b>Total no período</b><b style="font-size:22px">${total} ${total===1?"animal":"animais"}</b></div>` +
+    Object.entries(porCausa).sort((a,b)=>b[1]-a[1]).map(([c,n]) => `
+      <div style="display:flex;justify-content:space-between;font-size:14px;padding:4px 0;border-top:1px solid var(--border)">
+        <span>${escAttr(c)}</span><span><b>${n}</b> · ${Math.round(n/total*100)}%</span></div>`).join("");
+  resumo.style.display = "block";
+  card.innerHTML = filtradas.map(r=>`
+    <div class="list-item" data-rid="${r.id}">
+      <div class="li-main"><b>${escAttr(r.causa || "Causa não informada")}</b>
+        <small>${fmtBR(r.data)}${r.categoria ? " · "+escAttr(r.categoria) : ""}${r.loteNome ? " · Lote "+escAttr(r.loteNome) : ""}${r.talhaoNome ? " · "+escAttr(r.talhaoNome) : ""}${r.brinco ? " · Brinco "+escAttr(r.brinco) : ""}</small>
+        ${r.observacao ? `<small>${escAttr(r.observacao)}</small>` : ""}
+        <small>${r.fotoUrl ? `<a href="${r.fotoUrl}" target="_blank">📷 Ver foto</a>` : ""}${r.fotoUrl && r.lat!=null ? " · " : ""}${r.lat!=null ? `<a href="https://www.google.com/maps?q=${r.lat},${r.lng}" target="_blank">📍 Ver no mapa</a>` : ""}</small>
+      </div>
+      <div class="li-mm">${r.quantidade || 1}</div>
+    </div>`).join("");
+}
+$("btnMortExportarCsv").onclick = () => {
+  if(!ultimasMortesFiltradas.length){ toast("Nada para exportar neste período."); return; }
+  const cel = (v) => String(v ?? "").replace(/;/g, ",").replace(/\r?\n/g, " ");
+  const linhas = [["Data","Quantidade","Causa","Categoria","Lote","Invernada","Brinco","Latitude","Longitude","Foto","Observação","Usuário"].join(";")];
+  ultimasMortesFiltradas.slice().reverse().forEach(r=>{
+    linhas.push([fmtBR(r.data), r.quantidade||1, r.causa, r.categoria, r.loteNome, r.talhaoNome, r.brinco,
+      r.lat!=null ? String(r.lat).replace(".",",") : "", r.lng!=null ? String(r.lng).replace(".",",") : "",
+      r.fotoUrl, r.observacao, r.usuario].map(cel).join(";"));
+  });
+  const blob = new Blob(["﻿" + linhas.join("\r\n")], {type:"text/csv;charset=utf-8;"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `mortalidade_${farmAtivo}_${$("mortSelMes").value || "completo"}.csv`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
 };
 </script>
 </body>

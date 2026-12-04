@@ -106,6 +106,14 @@ service cloud.firestore {
         allow update, delete: if isAdmin();
       }
 
+      // Mortalidade — registro de mortes de animais (causa, foto, localização).
+      // A fazenda lança e corrige os próprios registros; excluir só o admin.
+      match /mortes/{morteId} {
+        allow read: if isFarmUser(fazendaId) || isAdmin();
+        allow create, update: if isFarmUser(fazendaId) || isAdmin();
+        allow delete: if isAdmin();
+      }
+
       // Pontos marcados pelo GPS do app (coordenada + observação + talhão em que caiu).
       match /pontos/{pontoId} {
         allow read: if isFarmUser(fazendaId) || isAdmin();
