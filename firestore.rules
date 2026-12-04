@@ -114,6 +114,24 @@ service cloud.firestore {
         allow delete: if isAdmin();
       }
 
+      // Pecuária — pesagens (GMD), ocupação de pastos (rodízio) e calendário sanitário.
+      // A fazenda lança e corrige; excluir só o admin.
+      match /pesagens/{id} {
+        allow read: if isFarmUser(fazendaId) || isAdmin();
+        allow create, update: if isFarmUser(fazendaId) || isAdmin();
+        allow delete: if isAdmin();
+      }
+      match /ocupacoes/{id} {
+        allow read: if isFarmUser(fazendaId) || isAdmin();
+        allow create, update: if isFarmUser(fazendaId) || isAdmin();
+        allow delete: if isAdmin();
+      }
+      match /sanitario/{id} {
+        allow read: if isFarmUser(fazendaId) || isAdmin();
+        allow create, update: if isFarmUser(fazendaId) || isAdmin();
+        allow delete: if isAdmin();
+      }
+
       // Pontos marcados pelo GPS do app (coordenada + observação + talhão em que caiu).
       match /pontos/{pontoId} {
         allow read: if isFarmUser(fazendaId) || isAdmin();

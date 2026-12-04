@@ -139,6 +139,7 @@
   .clima-hora:last-child{border-bottom:none}
   .clima-hora small{grid-column:3;font-size:11.5px;color:var(--text-mute);}
   .clima-dot{width:12px;height:12px;border-radius:50%;}
+  .aviso-san{font-size:10.5px;font-weight:700;color:#fff;background:#dc2626;border-radius:8px;padding:2px 7px;margin-top:2px;}
   .lista-rec summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 2px;list-style:none;display:flex;align-items:center;gap:8px;}
   .lista-rec summary::-webkit-details-marker{display:none}
   .lista-rec summary::before{content:"▸";font-size:13px;transition:transform .15s;}
@@ -313,6 +314,9 @@
       <div class="module-card" data-open="screenPecuaria"><span class="ic">🐮</span><b>Lotes &amp; Movimentações</b></div>
       <div class="module-card" data-open="screenReformaPasto"><span class="ic">🚜</span><b>Reforma de Pasto</b></div>
       <div class="module-card" data-open="screenSuplementacao"><span class="ic"><svg width="34" height="34" aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="#1F2937" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9 L50 9 Q47 20 49 32 Q52 44 49 55 L15 55 Q12 44 15 32 Q17 20 14 9 Z" fill="#FFFFFF"/><path d="M15 13 L19 9.5 L23 13 L27 9.5 L31 13 L35 9.5 L39 13 L43 9.5 L47 13 L49.5 10.5"/><path d="M15.5 51 L19 54.5 L23 51 L27 54.5 L31 51 L35 54.5 L39 51 L43 54.5 L47 51 L49 53"/><path d="M26.5 23.5 Q21.5 23 21 18.5 M37.5 23.5 Q42.5 23 43 18.5"/><path d="M26.5 25.5 Q22 25 20.5 27.5 Q23 29.5 27 28.5 M37.5 25.5 Q42 25 43.5 27.5 Q41 29.5 37 28.5"/><path d="M25.5 22.5 L38.5 22.5 Q39 29 36.5 33 L27.5 33 Q25 29 25.5 22.5 Z" fill="#FFFFFF"/><circle cx="29.3" cy="27.2" r="1" fill="#1F2937" stroke="none"/><circle cx="34.7" cy="27.2" r="1" fill="#1F2937" stroke="none"/><ellipse cx="32" cy="35" rx="5.3" ry="3.6" fill="#FFFFFF"/><circle cx="30.2" cy="35" r="0.9" fill="#1F2937" stroke="none"/><circle cx="33.8" cy="35" r="0.9" fill="#1F2937" stroke="none"/><path d="M22 43.5 L42 43.5 M26 48 L38 48"/></svg></span><b>Suplementação</b></div>
+      <div class="module-card" data-open="screenRodizio"><span class="ic">🌾</span><b>Pastos e Rodízio</b></div>
+      <div class="module-card" data-open="screenPesagem"><span class="ic">⚖️</span><b>Pesagem</b></div>
+      <div class="module-card" data-open="screenSanitario"><span class="ic">💉</span><b>Sanitário</b></div>
       <div class="module-card" data-open="screenMortalidade"><span class="ic">🪦</span><b>Mortalidade</b></div>
     </div>
   </div>
@@ -909,6 +913,95 @@
     <div class="gps-dica">Critérios: vento 3 a 10 km/h, umidade acima de 55%, temperatura abaixo de 30 °C, Delta T entre 2 e 8 e sem chuva prevista na hora. Previsão Open-Meteo — confira sempre as condições no momento da aplicação.</div>
   </div>
 
+  <!-- ---- Pastos / rodízio ---- -->
+  <div class="screen" id="screenRodizio">
+    <div class="section-label">Pastos e lotação</div>
+    <div class="card">
+      <div id="rodMapaAviso" class="empty" style="display:none;margin-bottom:8px"></div>
+      <div id="mapaRodizio" style="height:50vh;border-radius:8px"></div>
+      <div class="clima-legenda"><span><i style="background:#2563eb"></i>Ocupado</span><span><i style="background:#16a34a"></i>Em descanso</span><span><i style="background:#94a3b8"></i>Sem registro</span></div>
+    </div>
+    <div class="section-label">Mudar lote de pasto</div>
+    <div class="card">
+      <label style="margin-top:0">Lote</label>
+      <select id="rodSelLote"><option value="">Carregando...</option></select>
+      <div id="rodLoteInfo" class="gps-dica"></div>
+      <label>Vai para a invernada</label>
+      <select id="rodSelDestino"><option value="">Carregando...</option></select>
+      <label>Data da entrada</label>
+      <input type="date" id="rodData">
+      <button class="btn-primary" id="btnRodMover">Registrar mudança</button>
+      <div class="err" id="rodErr"></div>
+    </div>
+    <div class="section-label">Invernadas</div>
+    <div class="card" id="cardRodInvernadas"><div class="empty">Carregando...</div></div>
+    <div class="gps-dica">UA/ha = cabeças × peso médio ÷ 450 kg ÷ área. O peso vem da última pesagem do lote; sem pesagem, usa um peso de referência da categoria (Cria 200, Recria 300, Engorda 420, Matrizes 450 kg).</div>
+  </div>
+
+  <!-- ---- Pesagem ---- -->
+  <div class="screen" id="screenPesagem">
+    <div class="section-label">Nova pesagem</div>
+    <div class="card">
+      <label style="margin-top:0">Lote</label>
+      <select id="pesSelLote"><option value="">Carregando...</option></select>
+      <label>Data</label>
+      <input type="date" id="pesData">
+      <label>Como pesou</label>
+      <select id="pesModo">
+        <option value="media">Peso médio do lote</option>
+        <option value="individual">Animal a animal</option>
+      </select>
+      <div id="pesBoxMedia">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div><label>Animais pesados</label><input type="number" min="1" id="pesQtd"></div>
+          <div><label>Peso médio (kg)</label><input type="number" step="0.1" min="0" id="pesMedio"></div>
+        </div>
+      </div>
+      <div id="pesBoxInd" style="display:none">
+        <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end">
+          <div><label>Brinco</label><input id="pesBrinco" placeholder="Opcional"></div>
+          <div><label>Peso (kg)</label><input type="number" step="0.1" min="0" id="pesPesoAnimal" inputmode="decimal"></div>
+          <button type="button" class="btn-primary" id="btnPesAddAnimal" style="margin:0;width:auto;padding:13px 14px">+</button>
+        </div>
+        <div id="pesListaAnimais" class="gps-dica"></div>
+      </div>
+      <label>Observação</label>
+      <input id="pesObs">
+      <button class="btn-primary" id="btnPesSalvar">Salvar pesagem</button>
+      <div class="err" id="pesErr"></div>
+    </div>
+    <div class="section-label">Pesagens e ganho de peso (GMD)</div>
+    <div class="card" id="cardPesHistorico"><div class="empty">Carregando...</div></div>
+  </div>
+
+  <!-- ---- Calendário sanitário ---- -->
+  <div class="screen" id="screenSanitario">
+    <div class="section-label">Programar manejo sanitário</div>
+    <div class="card">
+      <label style="margin-top:0">Lote</label>
+      <select id="sanSelLote"><option value="">Todos os animais</option></select>
+      <label>Manejo</label>
+      <input id="sanManejo" list="sanManejosList" placeholder="Ex: Vacina brucelose, Vermifugação..." autocomplete="off">
+      <datalist id="sanManejosList">
+        <option value="Vacina brucelose (fêmeas 3 a 8 meses)"></option><option value="Vacina raiva"></option>
+        <option value="Vacina clostridioses"></option><option value="Vacina reprodutiva (IBR/BVD/lepto)"></option>
+        <option value="Vermifugação"></option><option value="Carrapaticida"></option><option value="Controle de mosca-dos-chifres"></option>
+        <option value="Cura de umbigo"></option><option value="Exame de brucelose/tuberculose"></option>
+      </datalist>
+      <label>Produto</label>
+      <input id="sanProduto" placeholder="Opcional">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div><label>Data prevista</label><input type="date" id="sanData"></div>
+        <div><label>Repetir a cada (dias)</label><input type="number" min="0" id="sanRepetir" placeholder="Não repetir"></div>
+      </div>
+      <label>Observação</label>
+      <input id="sanObs">
+      <button class="btn-primary" id="btnSanSalvar">Programar</button>
+      <div class="err" id="sanErr"></div>
+    </div>
+    <div class="card" id="cardSanLista"><div class="empty">Carregando...</div></div>
+  </div>
+
   <!-- ---- Dashboard ---- -->
   <div class="screen" id="screenDashboard">
     <div class="section-label">Resumo</div>
@@ -1130,6 +1223,7 @@ onAuthStateChanged(auth, async (user) => {
   }
   irParaHome();
   atualizarBadgeAlertas(farmAtivo);
+  atualizarAvisoSanitario(farmAtivo);
 });
 
 function atualizarTituloFazenda(){
@@ -1144,6 +1238,7 @@ $("selFarmAtivo").onchange = async () => {
   atualizarTituloFazenda();
   await carregarTela(screenStack[screenStack.length-1]);
   atualizarBadgeAlertas(farmAtivo);
+  atualizarAvisoSanitario(farmAtivo);
 };
 
 $("btnLogout").onclick = () => signOut(auth);
@@ -1227,6 +1322,9 @@ async function carregarTela(id){
   else if(id === "screenSuplementacao") await loadSuplementacao(farmAtivo);
   else if(id === "screenMortalidade") await loadMortalidade(farmAtivo);
   else if(id === "screenRelatorios") initRelatorios();
+  else if(id === "screenRodizio") await loadRodizio(farmAtivo);
+  else if(id === "screenPesagem") await loadPesagem(farmAtivo);
+  else if(id === "screenSanitario") await loadSanitario(farmAtivo);
   else if(id === "screenClima") await loadClima(farmAtivo);
   else if(id === "screenAlertas") await loadAlertas(farmAtivo);
   else if(id === "screenMapaTalhoes") window.abrirMapaTalhoes?.(farmAtivo);
@@ -1292,6 +1390,7 @@ function renderAlertas(){
         if(a) a.lido = true;
         renderAlertas();
         atualizarBadgeAlertas(farmAtivo);
+  atualizarAvisoSanitario(farmAtivo);
       }catch(e){ toast("Erro ao marcar como lido."); }
     };
   });
@@ -3124,6 +3223,20 @@ const EDICAO = {
     { k:"talhaoId", label:"Invernada / talhão", tipo:"select", opcoes: opcoesTalhoes, vazio:"Não informar" },
     { k:"brinco", label:"Brinco / identificação", tipo:"text" },
     { k:"observacao", label:"Observação", tipo:"textarea" } ]},
+  cardPesHistorico: { col:"pesagens", titulo:"pesagem", excluir:true, fazendaEdita:true, campos:[
+    { k:"data", label:"Data", tipo:"date" },
+    { k:"loteId", label:"Lote", tipo:"select", opcoes: () => lotesCache.map(l=>[l.id, l.nome]) },
+    { k:"qtdAnimais", label:"Animais pesados", tipo:"number" },
+    { k:"pesoMedio", label:"Peso médio (kg)", tipo:"number" },
+    { k:"observacao", label:"Observação", tipo:"textarea" } ]},
+  cardSanLista: { col:"sanitario", titulo:"manejo sanitário", excluir:true, fazendaEdita:true, campos:[
+    { k:"manejo", label:"Manejo", tipo:"text" },
+    { k:"loteId", label:"Lote", tipo:"select", opcoes: () => lotesCache.map(l=>[l.id, l.nome]), vazio:"Todos os animais" },
+    { k:"produto", label:"Produto", tipo:"text" },
+    { k:"dataPrevista", label:"Data prevista", tipo:"date" },
+    { k:"dataRealizada", label:"Data em que foi feito (vazio = pendente)", tipo:"date" },
+    { k:"repetirDias", label:"Repetir a cada (dias)", tipo:"number" },
+    { k:"observacao", label:"Observação", tipo:"textarea" } ]},
   cardPecLotes: { col:"lotes", titulo:"lote", excluir:false, campos:[
     { k:"nome", label:"Nome do lote", tipo:"text" },
     { k:"categoria", label:"Categoria", tipo:"select", opcoes: opcoesDoSelect("pecCategoria") },
@@ -3261,7 +3374,7 @@ $("btnEditSalvar").onclick = async () => {
   if("nome" in upd && !upd.nome){ $("editErr").textContent = "O nome não pode ficar vazio."; return; }
   if("data" in upd && !upd.data){ $("editErr").textContent = "Informe a data."; return; }
   if("talhaoId" in upd) upd.talhaoNome = talhoesCache.find(t=>t.id===upd.talhaoId)?.nome || (upd.talhaoId ? dados.talhaoNome || "" : null);
-  if("loteId" in upd) upd.loteNome = lotesCache.find(l=>l.id===upd.loteId)?.nome || dados.loteNome || "";
+  if("loteId" in upd) upd.loteNome = lotesCache.find(l=>l.id===upd.loteId)?.nome || (cfg.col === "sanitario" && !upd.loteId ? "Todos os animais" : dados.loteNome || "");
   if("agronomoId" in upd){
     const ag = profissionaisCache.find(p=>p.id===upd.agronomoId);
     if(ag){ upd.agronomoNome = ag.nome; upd.agronomoRegistro = ag.registro || ""; }
@@ -3726,6 +3839,280 @@ async function renderMapaMonitoramento(){
 }
 $("monMapaAlvo").onchange = renderMapaMonitoramento;
 $("monMapaPeriodo").onchange = renderMapaMonitoramento;
+
+// =================== Pecuária: pastos/rodízio, pesagem/GMD e calendário sanitário ===================
+const PESO_REF = { "Cria": 200, "Recria": 300, "Engorda": 420, "Matrizes": 450, "Outros": 400 };
+const diasEntre = (a, b) => Math.round((new Date(b+"T12:00") - new Date(a+"T12:00")) / 86400000);
+const fmtN = (n, c = 1) => Number(n).toLocaleString("pt-BR", { maximumFractionDigits: c });
+async function carregarLotesTodos(fid){
+  const ls = await getDocs(collection(db, "fazendas", fid, "lotes"));
+  lotesCache = []; ls.forEach(d => { const v = d.data(); if(v.ativo !== false) lotesCache.push({ id: d.id, ...v }); });
+  lotesCache.sort((a,b) => (a.nome||"").localeCompare(b.nome||""));
+  return lotesCache;
+}
+async function ultimasPesagens(fid){
+  const ult = {}; // loteId -> pesagem mais recente
+  try{
+    const snap = await getDocs(query(collection(db, "fazendas", fid, "pesagens"), orderBy("data","desc")));
+    snap.forEach(d => { const v = d.data(); if(v.loteId && !ult[v.loteId]) ult[v.loteId] = v; });
+  }catch(e){}
+  return ult;
+}
+const opcoesLotes = (vazio) => (vazio ? `<option value="">${vazio}</option>` : `<option value="">Selecione...</option>`) +
+  lotesCache.map(l => `<option value="${l.id}">${escAttr(l.nome)} (${l.quantidade ?? 0} cab.)</option>`).join("");
+
+// ---------- Pastos e rodízio ----------
+let mapaRodInst = null, rodOcupacoes = [], rodPesos = {};
+async function loadRodizio(fid){
+  await loadTalhoes(fid);
+  await carregarLotesTodos(fid);
+  rodPesos = await ultimasPesagens(fid);
+  try{
+    const snap = await getDocs(collection(db, "fazendas", fid, "ocupacoes"));
+    rodOcupacoes = []; snap.forEach(d => rodOcupacoes.push({ id: d.id, ...d.data() }));
+  }catch(e){ rodOcupacoes = []; }
+  $("rodSelLote").innerHTML = opcoesLotes();
+  $("rodSelDestino").innerHTML = `<option value="">Selecione...</option>` + talhoesCache.map(t => `<option value="${t.id}">${escAttr(t.nome)}</option>`).join("");
+  if(!$("rodData").value) $("rodData").value = todayStr();
+  $("rodLoteInfo").textContent = "";
+  const status = calcularStatusInvernadas();
+  renderInvernadas(status);
+  if(!mapaRodInst) mapaRodInst = window.criarMapaFazenda("mapaRodizio", "rodMapaAviso");
+  await mapaRodInst.abrir(fid);
+  pintarMapaRodizio(status);
+}
+function pesoMedioLote(l){ return rodPesos[l.id]?.pesoMedio || PESO_REF[l.categoria] || 400; }
+function calcularStatusInvernadas(){
+  const hoje = todayStr();
+  return talhoesCache.map(t => {
+    const lotes = lotesCache.filter(l => l.talhaoId === t.id);
+    const cab = lotes.reduce((a,l) => a + (Number(l.quantidade)||0), 0);
+    const ua = lotes.reduce((a,l) => a + (Number(l.quantidade)||0) * pesoMedioLote(l) / 450, 0);
+    const desdeLotes = lotes.map(l => l.talhaoDesde || rodOcupacoes.find(o => o.loteId === l.id && !o.saida && o.talhaoId === t.id)?.entrada).filter(Boolean).sort();
+    const saidas = rodOcupacoes.filter(o => o.talhaoId === t.id && o.saida).map(o => o.saida).sort();
+    return {
+      t, lotes, cab, ua, uaHa: t.areaHa ? ua / t.areaHa : null,
+      diasOcupado: lotes.length && desdeLotes.length ? diasEntre(desdeLotes[0], hoje) : null,
+      diasDescanso: !lotes.length && saidas.length ? diasEntre(saidas[saidas.length-1], hoje) : null
+    };
+  });
+}
+function renderInvernadas(status){
+  const ord = status.slice().sort((a,b) => (b.lotes.length - a.lotes.length) || (b.diasDescanso ?? -1) - (a.diasDescanso ?? -1));
+  $("cardRodInvernadas").innerHTML = ord.length ? listaRecolhivel(ord.map(s => {
+    const det = s.lotes.length
+      ? `${s.lotes.map(l => escAttr(l.nome)).join(", ")} · ${s.cab} cab.${s.uaHa != null ? ` · <b>${fmtN(s.uaHa, 2)} UA/ha</b>` : ""}${s.diasOcupado != null ? ` · ${s.diasOcupado} dias ocupado` : ""}`
+      : (s.diasDescanso != null ? `Em descanso há <b>${s.diasDescanso} dias</b>` : "Sem lote");
+    return `<div class="list-item"><div class="li-main"><b>${escAttr(s.t.nome)}</b><small>${det}${s.t.areaHa ? ` · ${fmtN(s.t.areaHa)} ha` : ""}</small></div></div>`;
+  }).join(""), ord.length, "invernada", "invernadas") : "<div class='empty'>Nenhum talhão/invernada cadastrado.</div>";
+  // abre direto, é a lista principal da tela
+  const det = $("cardRodInvernadas").querySelector("details"); if(det) det.open = true;
+}
+function pintarMapaRodizio(status){
+  if(!mapaRodInst?.camadaTalhoes) return;
+  const porNome = {}; status.forEach(s => porNome[normNome(s.t.nome)] = s);
+  mapaRodInst.camadaTalhoes.eachLayer(layer => {
+    const nome = window.nomeTalhao(layer.feature.properties);
+    const s = porNome[normNome(nome)];
+    let cor = "#94a3b8", txt = "Sem registro", op = 0.1;
+    if(s && s.lotes.length){ cor = "#2563eb"; op = 0.45; txt = `${s.cab} cab.${s.uaHa != null ? " · " + fmtN(s.uaHa,2) + " UA/ha" : ""}${s.diasOcupado != null ? " · " + s.diasOcupado + " dias" : ""}`; }
+    else if(s && s.diasDescanso != null){ cor = "#16a34a"; op = 0.4; txt = `Descanso há ${s.diasDescanso} dias`; }
+    layer.setStyle({ color: "#fff", weight: 1.5, fillColor: cor, fillOpacity: op });
+    layer.setPopupContent(`<b>${escAttr(nome)}</b><br>${s && s.lotes.length ? s.lotes.map(l=>escAttr(l.nome)).join(", ") + "<br>" : ""}${txt}`);
+  });
+}
+$("rodSelLote").onchange = () => {
+  const l = lotesCache.find(x => x.id === $("rodSelLote").value);
+  $("rodLoteInfo").textContent = l ? (l.talhaoNome ? `Hoje está em: ${l.talhaoNome}${l.talhaoDesde ? " desde " + fmtBR(l.talhaoDesde) : ""}` : "Hoje sem invernada definida.") : "";
+};
+$("btnRodMover").onclick = async () => {
+  const l = lotesCache.find(x => x.id === $("rodSelLote").value);
+  const t = talhoesCache.find(x => x.id === $("rodSelDestino").value);
+  const data = $("rodData").value;
+  $("rodErr").textContent = "";
+  if(!l){ $("rodErr").textContent = "Selecione o lote."; return; }
+  if(!t){ $("rodErr").textContent = "Selecione a invernada de destino."; return; }
+  if(!data){ $("rodErr").textContent = "Informe a data."; return; }
+  if(l.talhaoId === t.id){ $("rodErr").textContent = "O lote já está nessa invernada."; return; }
+  $("btnRodMover").disabled = true; $("btnRodMover").textContent = "Salvando...";
+  try{
+    const abertas = rodOcupacoes.filter(o => o.loteId === l.id && !o.saida);
+    for(const o of abertas) await updateDoc(doc(db, "fazendas", farmAtivo, "ocupacoes", o.id), { saida: data });
+    if(!abertas.length && l.talhaoId) // lote já estava num pasto antes do rodízio começar a ser registrado
+      await addDoc(collection(db, "fazendas", farmAtivo, "ocupacoes"), { loteId: l.id, loteNome: l.nome, talhaoId: l.talhaoId, talhaoNome: l.talhaoNome || "", entrada: l.talhaoDesde || null, saida: data, cabecas: l.quantidade ?? 0, usuario: auth.currentUser.email });
+    await addDoc(collection(db, "fazendas", farmAtivo, "ocupacoes"), { loteId: l.id, loteNome: l.nome, talhaoId: t.id, talhaoNome: t.nome, entrada: data, saida: null, cabecas: l.quantidade ?? 0, usuario: auth.currentUser.email, criadoEm: serverTimestamp() });
+    await updateDoc(doc(db, "fazendas", farmAtivo, "lotes", l.id), { talhaoId: t.id, talhaoNome: t.nome, talhaoDesde: data });
+    await addDoc(collection(db, "fazendas", farmAtivo, "movimentacoes"), { loteId: l.id, loteNome: l.nome, tipo: "Troca de pasto", quantidade: l.quantidade ?? 0, data,
+      obs: `${l.talhaoNome || "—"} → ${t.nome}`, usuario: auth.currentUser.email, criadoEm: serverTimestamp() });
+    toast(`${l.nome} agora em ${t.nome}.`);
+    $("rodSelLote").value = ""; $("rodSelDestino").value = "";
+    await loadRodizio(farmAtivo);
+  }catch(e){
+    $("rodErr").textContent = e?.code === "permission-denied" ? "Sem permissão — publique as regras do Firestore." : "Erro ao salvar: " + (e?.message || e);
+  }finally{ $("btnRodMover").disabled = false; $("btnRodMover").textContent = "Registrar mudança"; }
+};
+
+// ---------- Pesagem e GMD ----------
+let pesAnimais = [];
+async function loadPesagem(fid){
+  await carregarLotesTodos(fid);
+  $("pesSelLote").innerHTML = opcoesLotes();
+  if(!$("pesData").value) $("pesData").value = todayStr();
+  await loadPesagens(fid);
+}
+$("pesModo").onchange = () => {
+  const ind = $("pesModo").value === "individual";
+  $("pesBoxMedia").style.display = ind ? "none" : "block";
+  $("pesBoxInd").style.display = ind ? "block" : "none";
+};
+function renderPesAnimais(){
+  if(!pesAnimais.length){ $("pesListaAnimais").textContent = ""; return; }
+  const media = pesAnimais.reduce((a,p)=>a+p.peso,0) / pesAnimais.length;
+  $("pesListaAnimais").innerHTML = `<b>${pesAnimais.length} animais · média ${fmtN(media)} kg</b><br>` +
+    pesAnimais.map((p,i) => `${p.brinco ? escAttr(p.brinco)+": " : ""}${fmtN(p.peso)} kg <a href="#" data-rm="${i}">remover</a>`).reverse().join(" · ");
+  $("pesListaAnimais").querySelectorAll("[data-rm]").forEach(a => a.onclick = (e) => { e.preventDefault(); pesAnimais.splice(+a.dataset.rm, 1); renderPesAnimais(); });
+}
+$("btnPesAddAnimal").onclick = () => {
+  const peso = parseFloat(String($("pesPesoAnimal").value).replace(",", "."));
+  if(!peso || peso <= 0){ toast("Informe o peso."); return; }
+  pesAnimais.push({ brinco: $("pesBrinco").value.trim() || null, peso });
+  $("pesBrinco").value = ""; $("pesPesoAnimal").value = ""; $("pesPesoAnimal").focus();
+  renderPesAnimais();
+};
+$("btnPesSalvar").onclick = async () => {
+  const l = lotesCache.find(x => x.id === $("pesSelLote").value);
+  const data = $("pesData").value, modo = $("pesModo").value;
+  $("pesErr").textContent = "";
+  if(!l){ $("pesErr").textContent = "Selecione o lote."; return; }
+  if(!data){ $("pesErr").textContent = "Informe a data."; return; }
+  let qtd, media, pesos = null;
+  if(modo === "individual"){
+    if(!pesAnimais.length){ $("pesErr").textContent = "Inclua pelo menos um animal."; return; }
+    qtd = pesAnimais.length; media = pesAnimais.reduce((a,p)=>a+p.peso,0) / qtd; pesos = pesAnimais.slice();
+  }else{
+    qtd = parseInt($("pesQtd").value, 10); media = parseFloat(String($("pesMedio").value).replace(",", "."));
+    if(!qtd || !media){ $("pesErr").textContent = "Informe animais pesados e peso médio."; return; }
+  }
+  $("btnPesSalvar").disabled = true; $("btnPesSalvar").textContent = "Salvando...";
+  try{
+    addDoc(collection(db, "fazendas", farmAtivo, "pesagens"), {
+      loteId: l.id, loteNome: l.nome, data, modo, qtdAnimais: qtd, pesoMedio: Number(media.toFixed(1)), pesos,
+      observacao: $("pesObs").value.trim() || null, usuario: auth.currentUser.email, criadoEm: serverTimestamp()
+    }).catch(() => toast("Erro ao salvar a pesagem."));
+    toast("Pesagem salva.");
+    pesAnimais = []; renderPesAnimais(); $("pesQtd").value = ""; $("pesMedio").value = ""; $("pesObs").value = "";
+    setTimeout(() => loadPesagens(farmAtivo), 400);
+  }finally{ $("btnPesSalvar").disabled = false; $("btnPesSalvar").textContent = "Salvar pesagem"; }
+};
+async function loadPesagens(fid){
+  const card = $("cardPesHistorico");
+  try{
+    const snap = await getDocs(query(collection(db, "fazendas", fid, "pesagens"), orderBy("data","asc")));
+    const rows = []; snap.forEach(d => rows.push({ id: d.id, ...d.data() }));
+    if(!rows.length){ card.innerHTML = "<div class='empty'>Nenhuma pesagem ainda.</div>"; return; }
+    // GMD = diferença de peso médio ÷ dias desde a pesagem anterior do mesmo lote
+    const anterior = {};
+    rows.forEach(r => {
+      const a = anterior[r.loteId];
+      if(a){ const d = diasEntre(a.data, r.data); if(d > 0){ r.gmd = (r.pesoMedio - a.pesoMedio) / d; r.dias = d; } }
+      anterior[r.loteId] = r;
+    });
+    card.innerHTML = rows.reverse().map(r => `
+      <div class="list-item" data-rid="${r.id}">
+        <div class="li-main"><b>${escAttr(r.loteNome)}</b>
+          <small>${fmtBR(r.data)} · ${r.qtdAnimais} animais${r.modo === "individual" ? " (individual)" : ""}${r.gmd != null ? ` · GMD <b>${fmtN(r.gmd, 3)} kg/dia</b> em ${r.dias} dias` : " · primeira pesagem"}</small>
+          ${r.observacao ? `<small>${escAttr(r.observacao)}</small>` : ""}
+        </div>
+        <div class="li-mm">${fmtN(r.pesoMedio)} kg<small style="display:block;font-size:11px;font-weight:400">≈ ${fmtN(r.pesoMedio/30, 1)} @</small></div>
+      </div>`).join("");
+  }catch(e){ card.innerHTML = "<div class='empty'>Não foi possível carregar (sem conexão).</div>"; }
+}
+
+// ---------- Calendário sanitário ----------
+async function loadSanitario(fid){
+  await carregarLotesTodos(fid);
+  $("sanSelLote").innerHTML = opcoesLotes("Todos os animais");
+  if(!$("sanData").value) $("sanData").value = todayStr();
+  await loadManejosSanitarios(fid);
+}
+$("btnSanSalvar").onclick = async () => {
+  const manejo = $("sanManejo").value.trim(), data = $("sanData").value;
+  const l = lotesCache.find(x => x.id === $("sanSelLote").value);
+  $("sanErr").textContent = "";
+  if(!manejo){ $("sanErr").textContent = "Informe o manejo."; return; }
+  if(!data){ $("sanErr").textContent = "Informe a data prevista."; return; }
+  const rep = parseInt($("sanRepetir").value, 10);
+  addDoc(collection(db, "fazendas", farmAtivo, "sanitario"), {
+    loteId: l?.id || null, loteNome: l?.nome || "Todos os animais", manejo,
+    produto: $("sanProduto").value.trim() || null, dataPrevista: data, dataRealizada: null,
+    repetirDias: rep > 0 ? rep : null, observacao: $("sanObs").value.trim() || null,
+    usuario: auth.currentUser.email, criadoEm: serverTimestamp()
+  }).catch(() => toast("Erro ao salvar."));
+  toast("Manejo programado.");
+  ["sanManejo","sanProduto","sanRepetir","sanObs"].forEach(id => $(id).value = "");
+  setTimeout(() => { loadManejosSanitarios(farmAtivo); atualizarAvisoSanitario(farmAtivo); }, 400);
+};
+async function lerManejos(fid){
+  const snap = await getDocs(query(collection(db, "fazendas", fid, "sanitario"), orderBy("dataPrevista","asc")));
+  const rows = []; snap.forEach(d => rows.push({ id: d.id, ...d.data() })); return rows;
+}
+async function loadManejosSanitarios(fid){
+  const card = $("cardSanLista");
+  try{
+    const rows = await lerManejos(fid);
+    const hoje = todayStr(), em7 = new Date(Date.now()+7*86400000).toISOString().slice(0,10);
+    const pend = rows.filter(r => !r.dataRealizada);
+    const grupos = [
+      ["Atrasados", pend.filter(r => r.dataPrevista < hoje), "#dc2626"],
+      ["Próximos 7 dias", pend.filter(r => r.dataPrevista >= hoje && r.dataPrevista <= em7), "#f59e0b"],
+      ["Programados", pend.filter(r => r.dataPrevista > em7), "#2563eb"],
+      ["Realizados", rows.filter(r => r.dataRealizada).sort((a,b)=>b.dataRealizada.localeCompare(a.dataRealizada)).slice(0,30), "#16a34a"]
+    ];
+    const item = (r, feito) => `
+      <div class="list-item" data-rid="${r.id}">
+        <div class="li-main"><b>${escAttr(r.manejo)}</b>
+          <small>${escAttr(r.loteNome || "Todos os animais")}${r.produto ? " · "+escAttr(r.produto) : ""} · ${feito ? "feito em "+fmtBR(r.dataRealizada) : "previsto "+fmtBR(r.dataPrevista)}${r.repetirDias ? ` · repete a cada ${r.repetirDias} dias` : ""}</small>
+          ${r.observacao ? `<small>${escAttr(r.observacao)}</small>` : ""}
+        </div>
+        ${feito ? "" : `<button type="button" class="iconbtn" data-feito="${r.id}" title="Marcar como feito" style="width:auto;padding:0 10px;font-size:13px">✔ Feito</button>`}
+      </div>`;
+    card.innerHTML = grupos.some(g => g[1].length) ? grupos.filter(g => g[1].length).map(([tit, lst, cor]) =>
+      `<div class="multi-tal-grupo" style="color:${cor}">${tit} (${lst.length})</div>` + lst.map(r => item(r, tit === "Realizados")).join("")).join("")
+      : "<div class='empty'>Nenhum manejo programado.</div>";
+    card.querySelectorAll("[data-feito]").forEach(b => b.onclick = async (ev) => {
+      ev.stopPropagation();
+      const r = rows.find(x => x.id === b.dataset.feito);
+      const data = prompt("Data em que foi feito (dd/mm/aaaa):", fmtBR(todayStr()));
+      if(data === null) return;
+      const m = data.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      const iso = m ? `${m[3]}-${m[2]}-${m[1]}` : todayStr();
+      try{
+        await updateDoc(doc(db, "fazendas", farmAtivo, "sanitario", r.id), { dataRealizada: iso });
+        if(r.repetirDias){
+          const prox = new Date(new Date(iso+"T12:00").getTime() + r.repetirDias*86400000).toISOString().slice(0,10);
+          const { id: _ignorado, editadoEm, editadoPor, ...base } = r;
+          await addDoc(collection(db, "fazendas", farmAtivo, "sanitario"), { ...base, dataPrevista: prox, dataRealizada: null, criadoEm: serverTimestamp(), usuario: auth.currentUser.email });
+        }
+        toast(r.repetirDias ? "Feito. Próximo já programado." : "Marcado como feito.");
+        await loadManejosSanitarios(farmAtivo); atualizarAvisoSanitario(farmAtivo);
+      }catch(e){ toast(e?.code === "permission-denied" ? "Sem permissão — publique as regras do Firestore." : "Erro ao salvar."); }
+    });
+  }catch(e){ card.innerHTML = "<div class='empty'>Não foi possível carregar (sem conexão).</div>"; }
+}
+// aviso no card de Pecuária (tela inicial) e no de Sanitário
+async function atualizarAvisoSanitario(fid){
+  let n = 0;
+  try{
+    const em7 = new Date(Date.now()+7*86400000).toISOString().slice(0,10);
+    n = (await lerManejos(fid)).filter(r => !r.dataRealizada && r.dataPrevista <= em7).length;
+  }catch(e){}
+  document.querySelectorAll('[data-open="screenPecuariaMenu"], [data-open="screenSanitario"]').forEach(card => {
+    let b = card.querySelector(".aviso-san");
+    if(!n){ if(b) b.remove(); return; }
+    if(!b){ b = document.createElement("span"); b.className = "aviso-san"; card.appendChild(b); }
+    b.textContent = `${n} manejo${n>1?"s":""} sanitário${n>1?"s":""} vencendo`;
+  });
+}
 </script>
 </body>
 </html>
