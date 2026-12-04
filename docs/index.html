@@ -402,7 +402,15 @@
   // Base comum dos mapas (Mapa de Talhões e GPS): satélite Esri + talhões e perímetro da fazenda.
   (function () {
     const ESRI_KEY = "AAPTafNZBIiMb_j6u6MuokACJ_g..LEm94cJsm02MmB9skwm9UT7kAlKtuDbAzDElhVdenyfZZ3aj0cm5tsv2o1Iol1OmnYv-XRW-MpuXa6GhioNhyLHG1oaIl_aKvnsbl7pGG-wKgvuB0fpNXp52QNsA50StIrKGlyYJH8rW_LM_F69DRuxDNMdbTcietyjgI58lK-coL5xPYESFc4A6LWKhF0g_YVH_eiWrP8Hu3PZZNJB5gq1ExffDfNoo52UNIGpu95-ASzCmtXxtIM1bdm8s7i8.AT1_WKtCDZoB";
-    const cores = { "Agricultura": "#f2c200", "Pastagem": "#3ddc84" };
+    // cor por atividade, tolerante a maiúscula/acento/erro de digitação ("PAstagem", "Pstagem", "reserva"...)
+    const corAtividade = (a) => {
+      const t = String(a || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      if(t.includes("nativ")) return "#a3e635";
+      if(t.startsWith("p") && t.includes("stag")) return "#3ddc84";
+      if(t.includes("reserv") || t.includes("app") || t.includes("mata")) return "#15803d";
+      if(t.includes("agric") || t.includes("lavoura")) return "#f2c200";
+      return "#ffffff";
+    };
     const ZOOM_ROTULOS = 14; // a partir deste zoom os nomes aparecem
 
     async function lerGeojson(url) {
@@ -456,13 +464,13 @@
         if (talhoes) {
           inst.talhoes = talhoes;
           inst.camadaTalhoes = L.geoJSON(talhoes, {
-            style: f => ({ color: cores[f.properties.Atividade] || "#fff", weight: 2, fillOpacity: 0.15 }),
+            style: f => ({ color: corAtividade(f.properties.Atividade), weight: 2, fillOpacity: 0.15 }),
             onEachFeature: (f, layer) => {
               const p = f.properties;
               const nome = window.nomeTalhao(p);
               layer.bindTooltip(String(nome), { permanent: true, direction: "center", className: "rotulo-talhao" });
               const area = p.Area != null ? Number(p.Area).toLocaleString("pt-BR") + " ha" : "";
-              layer.bindPopup(`<b>Talhão ${nome}</b><br>${p.Atividade || ""}<br>${area}`);
+              layer.bindPopup(`<b>Talhão ${nome}</b>${p.Retiro ? `<br>Retiro ${p.Retiro}` : ""}<br>${p.Atividade || ""}<br>${area}`);
             }
           }).addTo(mapa);
         }
