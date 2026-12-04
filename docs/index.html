@@ -938,6 +938,7 @@
     <div class="subnav" id="calcSubnav" style="padding:0 0 12px">
       <button type="button" data-grupo="agro" class="active">🌱 Agrícola</button>
       <button type="button" data-grupo="pec">🐂 Pecuária</button>
+      <button type="button" data-grupo="conv">🔁 Conversor</button>
     </div>
     <select id="calcSel" style="margin-bottom:14px"></select>
 
@@ -1085,6 +1086,26 @@
       </div>
       <div class="calc-res" id="resSuplemento"></div>
       <div class="gps-dica">UA = 450 kg de peso vivo. Usa as cabeças e o peso informados acima. Referências: sal mineral 60–100 g/cab/dia; proteinado 0,1–0,2% do PV; proteico-energético 0,3–0,5% do PV.</div>
+    </div>
+
+    <!-- Conversor de unidades -->
+    <div class="card calc" data-calc="conversor">
+      <label style="margin-top:0">O que converter</label>
+      <select id="cvCat"></select>
+      <div class="calc-g">
+        <div><label>Valor</label><input id="cvVal" inputmode="decimal" value="1"></div>
+        <div><label>Unidade</label><select id="cvDe"></select></div>
+        <div id="cvBoxCultura" style="display:none"><label>Cultura (peso do bushel)</label><select id="cvCultura">
+          <option value="27.2155422">Soja (60 lb)</option>
+          <option value="25.4011727">Milho (56 lb)</option>
+          <option value="27.2155422">Trigo (60 lb)</option>
+          <option value="25.4011727">Sorgo (56 lb)</option>
+          <option value="14.5149558">Aveia (32 lb)</option>
+        </select></div>
+        <div id="cvBoxCambio" style="display:none"><label>Dólar (R$ por US$)</label><input id="cvCambio" inputmode="decimal" placeholder="Ex: 5,40"></div>
+      </div>
+      <div class="calc-res" id="resConversor"></div>
+      <div class="gps-dica" id="cvDica"></div>
     </div>
 
     <!-- Reprodução -->
@@ -4375,7 +4396,8 @@ $("btnGpsBaixarKml").onclick = () => {
 // ---------- Calculadoras agrícola e pecuária ----------
 const CALCS = {
   agro: [["calda","Calda e pulverizador"],["calagem","Calagem e gessagem"],["semeadura","Semeadura e adubação"],["produtividade","Produtividade e perdas"]],
-  pec:  [["dose","Dose de medicamento por peso"],["arroba","Arroba e rendimento de carcaça"],["lotacao","Lotação e suplemento"],["reproducao","Reprodução: IATF e parto"]]
+  pec:  [["dose","Dose de medicamento por peso"],["arroba","Arroba e rendimento de carcaça"],["lotacao","Lotação e suplemento"],["reproducao","Reprodução: IATF e parto"]],
+  conv: [["conversor","Conversor de unidades"]]
 };
 let calcGrupo = "agro";
 const cNum = id => { const v = String($(id)?.value ?? "").trim().replace(",", "."); return v === "" ? NaN : parseFloat(v); };
@@ -4388,6 +4410,7 @@ const cFmtData = d => d.toLocaleDateString("pt-BR", { weekday: "short", day: "2-
 
 function montarCalcSel(){
   $("calcSel").innerHTML = CALCS[calcGrupo].map(([k, n]) => `<option value="${k}">${n}</option>`).join("");
+  $("calcSel").style.display = CALCS[calcGrupo].length > 1 ? "" : "none";
   mostrarCalc();
 }
 function mostrarCalc(){
@@ -4576,11 +4599,83 @@ function calcReproducao(){
 function calcularTudo(){
   const k = $("calcSel").value;
   ({ calda: calcCalda, calagem: calcCalagem, semeadura: calcSemeadura, produtividade: calcProdutividade,
-     dose: calcDose, arroba: calcArroba, lotacao: calcLotacao, reproducao: calcReproducao })[k]?.();
+     conversor: calcConversor, dose: calcDose, arroba: calcArroba, lotacao: calcLotacao, reproducao: calcReproducao })[k]?.();
 }
-document.querySelectorAll("#screenCalc input, #screenCalc select:not(#calcSel)").forEach(el => { el.addEventListener("input", calcularTudo); el.addEventListener("change", calcularTudo); });
+document.querySelectorAll("#screenCalc input:not([id^=cv]), #screenCalc select:not(#calcSel):not([id^=cv])").forEach(el => { el.addEventListener("input", calcularTudo); el.addEventListener("change", calcularTudo); });
 $("prCultura").addEventListener("change", () => { $("prPms").value = $("prCultura").value === "soja" ? 150 : 350; calcularTudo(); });
 function loadCalc(){ if(!$("calcSel").options.length) montarCalcSel(); else calcularTudo(); }
+
+// ---------- Conversor de unidades ----------
+const HA = 10000, ACRE = 4046.8564224, ALQ_P = 24200, ALQ_M = 48400;
+const CONV = {
+  area: { nome: "Área", dica: "Alqueire paulista = 2,42 ha; mineiro/goiano = 4,84 ha; baiano = 9,68 ha; do norte = 2,72 ha. O tamanho do alqueire e da tarefa muda de região para região: confirme o costume local.", u: [
+    ["ha","Hectare (ha)",HA],["m2","Metro quadrado (m²)",1],["km2","Quilômetro quadrado (km²)",1e6],["ac","Acre",ACRE],
+    ["alqP","Alqueire paulista",ALQ_P],["alqM","Alqueire mineiro/goiano",ALQ_M],["alqB","Alqueire baiano",96800],["alqN","Alqueire do norte",27225],
+    ["tar","Tarefa baiana",4356],["qd","Quadra (132 × 132 m)",17424]]},
+  comp: { nome: "Comprimento / distância", dica: "Braça = 2,2 m; légua = 6,6 km (medidas antigas de escrituras).", u: [
+    ["m","Metro (m)",1],["km","Quilômetro (km)",1000],["cm","Centímetro (cm)",0.01],["mm","Milímetro (mm)",0.001],
+    ["pe","Pé (ft)",0.3048],["pol","Polegada (in)",0.0254],["jd","Jarda (yd)",0.9144],["mi","Milha (mi)",1609.344],
+    ["br","Braça",2.2],["lg","Légua",6600]]},
+  massa: { nome: "Peso / massa", dica: "Arroba = 15 kg (carcaça). Peso vivo em arroba costuma usar 30 kg por @.", u: [
+    ["kg","Quilo (kg)",1],["t","Tonelada (t)",1000],["g","Grama (g)",0.001],["arr","Arroba (15 kg)",15],
+    ["sc60","Saca de 60 kg",60],["sc50","Saco de 50 kg",50],["lb","Libra (lb)",0.45359237],["oz","Onça (oz)",0.028349523125],
+    ["tc","Tonelada curta (EUA)",907.18474]]},
+  graos: { nome: "Grãos: sacas, bushel, toneladas", cultura: true, dica: "O bushel é medida de volume: o peso muda com a cultura (soja e trigo 60 lb = 27,2 kg; milho e sorgo 56 lb = 25,4 kg).", u: [
+    ["sc","Saca de 60 kg",60],["kg","Quilo (kg)",1],["t","Tonelada (t)",1000],["bu","Bushel",c => c]]},
+  prod: { nome: "Produtividade", cultura: true, dica: "bu/ac é a unidade usada nos EUA; o peso do bushel depende da cultura.", u: [
+    ["scha","Sacas por hectare (sc/ha)",60],["kgha","kg/ha",1],["tha","t/ha",1000],["buac","Bushel por acre (bu/ac)",c => c / ACRE * HA],
+    ["scalqP","Sacas por alqueire paulista",60 / ALQ_P * HA],["scalqM","Sacas por alqueire mineiro",60 / ALQ_M * HA]]},
+  dosem: { nome: "Dose sólida por área (adubo, semente, calcário)", dica: "1 g/m² = 10 kg/ha.", u: [
+    ["kgha","kg/ha",1],["tha","t/ha",1000],["gha","g/ha",0.001],["gm2","g/m²",10],["lbac","lb/acre",0.45359237 / ACRE * HA],
+    ["kgalqP","kg/alqueire paulista",HA / ALQ_P],["kgalqM","kg/alqueire mineiro",HA / ALQ_M]]},
+  dosev: { nome: "Dose líquida por área (defensivo, calda)", dica: "Galão americano = 3,785 L.", u: [
+    ["lha","L/ha",1],["mlha","mL/ha",0.001],["galac","Galão/acre",3.785411784 / ACRE * HA],["ozac","Onça fluida/acre",0.0295735295625 / ACRE * HA],
+    ["lalqP","L/alqueire paulista",HA / ALQ_P],["lalqM","L/alqueire mineiro",HA / ALQ_M]]},
+  vol: { nome: "Volume", dica: "", u: [
+    ["l","Litro (L)",1],["ml","Mililitro (mL)",0.001],["m3","Metro cúbico (m³)",1000],["galUS","Galão americano",3.785411784],
+    ["galUK","Galão imperial",4.54609],["ozfl","Onça fluida (fl oz)",0.0295735295625],["bbl","Barril (petróleo, 159 L)",158.987294928]]},
+  preco: { nome: "Preço de grãos (bolsa × saca)", cultura: true, cambio: true, dica: "Converte a cotação da bolsa de Chicago (por bushel) para saca de 60 kg e tonelada, sem prêmio, frete ou impostos.", u: [
+    ["usdbu","US$/bushel",c => 1 / c, true],["centbu","Centavos de US$/bushel",c => 0.01 / c, true],["usdsc","US$/saca",1 / 60, true],["usdt","US$/tonelada",0.001, true],
+    ["rssc","R$/saca",1 / 60],["rst","R$/tonelada",0.001],["rskg","R$/kg",1]]},
+  vel: { nome: "Velocidade", dica: "", u: [["kmh","km/h",1],["ms","m/s",3.6],["mph","Milhas/hora (mph)",1.609344],["no","Nó",1.852]]},
+  pres: { nome: "Pressão (pulverizador, pneu)", dica: "1 bar ≈ 14,5 psi ≈ 1,02 kgf/cm².", u: [
+    ["bar","bar",1],["psi","psi (lb/pol²)",0.0689475729],["kgf","kgf/cm²",0.980665],["kpa","kPa",0.01],["mpa","MPa",10],["atm","atm",1.01325]]},
+  temp: { nome: "Temperatura", dica: "", u: [["c","Celsius (°C)"],["f","Fahrenheit (°F)"],["k","Kelvin (K)"]]}
+};
+$("cvCat").innerHTML = Object.entries(CONV).map(([k, c]) => `<option value="${k}">${c.nome}</option>`).join("");
+function cvMontarUnidades(){
+  const c = CONV[$("cvCat").value];
+  $("cvDe").innerHTML = c.u.map(u => `<option value="${u[0]}">${u[1]}</option>`).join("");
+  $("cvBoxCultura").style.display = c.cultura ? "" : "none";
+  $("cvBoxCambio").style.display = c.cambio ? "" : "none";
+  $("cvDica").textContent = c.dica || "";
+  calcConversor();
+}
+const cvFmt = x => {
+  if(!Number.isFinite(x)) return "—";
+  const a = Math.abs(x), d = a >= 1000 ? 2 : a >= 1 ? 3 : a >= 0.01 ? 5 : 8;
+  return x.toLocaleString("pt-BR", { maximumFractionDigits: d });
+};
+function calcConversor(){
+  const cat = $("cvCat").value, c = CONV[cat], v = cNum("cvVal"), de = $("cvDe").value;
+  if(!Number.isFinite(v)) { $("resConversor").innerHTML = cVazio; return; }
+  let linhas;
+  if(cat === "temp"){
+    const C = de === "c" ? v : de === "f" ? (v - 32) * 5 / 9 : v - 273.15;
+    const val = { c: C, f: C * 9 / 5 + 32, k: C + 273.15 };
+    linhas = c.u.map(u => [u, val[u[0]]]);
+  } else {
+    const cult = Number($("cvCultura").value), cambio = cNum("cvCambio");
+    const fator = u => { let f = typeof u[2] === "function" ? u[2](cult) : u[2]; if(u[3]) f = cOk(cambio) ? f * cambio : NaN; return f; };
+    const base = v * fator(c.u.find(u => u[0] === de));
+    linhas = c.u.map(u => [u, base / fator(u)]);
+  }
+  $("resConversor").innerHTML = linhas.map(([u, x]) => cLin(u[1], cvFmt(x), u[0] === de)).join("")
+    + (c.cambio && !cOk(cNum("cvCambio")) ? "<div class='calc-vazio' style='margin-top:6px'>Informe o dólar para converter entre US$ e R$.</div>" : "");
+}
+$("cvCat").addEventListener("change", cvMontarUnidades);
+["cvVal","cvDe","cvCultura","cvCambio"].forEach(id => { $(id).addEventListener("input", calcConversor); $(id).addEventListener("change", calcConversor); });
+cvMontarUnidades();
 </script>
 </body>
 </html>
