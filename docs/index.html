@@ -129,6 +129,16 @@
   .edit-prod-linha{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;}
   .edit-prod-linha input{padding:8px;font-size:13.5px;}
   .edit-prod small{display:block;font-size:11px;color:var(--text-mute);margin:6px 0 2px;}
+  .rel-item{border-bottom:1px solid var(--border);}
+  .rel-item summary{display:flex;justify-content:space-between;gap:10px;padding:10px 2px;cursor:pointer;list-style:none;font-size:14.5px;}
+  .rel-item summary::-webkit-details-marker{display:none}
+  .rel-sub{display:flex;justify-content:space-between;gap:10px;padding:5px 2px 5px 14px;font-size:13px;color:var(--text-soft);}
+  .clima-legenda{display:flex;gap:14px;margin-top:10px;font-size:12.5px;}
+  .clima-legenda i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;}
+  .clima-hora{display:grid;grid-template-columns:14px 46px 1fr;gap:2px 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13.5px;}
+  .clima-hora:last-child{border-bottom:none}
+  .clima-hora small{grid-column:3;font-size:11.5px;color:var(--text-mute);}
+  .clima-dot{width:12px;height:12px;border-radius:50%;}
   .lista-rec summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 2px;list-style:none;display:flex;align-items:center;gap:8px;}
   .lista-rec summary::-webkit-details-marker{display:none}
   .lista-rec summary::before{content:"▸";font-size:13px;transition:transform .15s;}
@@ -236,6 +246,8 @@
       <div class="module-card" data-open="screenReceituario"><span class="ic">📄</span><b>Receituário</b></div>
       <div class="module-card" data-open="screenAgricultura"><span class="ic">🌱</span><b>Agricultura</b></div>
       <div class="module-card" data-open="screenPecuariaMenu"><span class="ic">🐂</span><b>Pecuária</b></div>
+      <div class="module-card" data-open="screenClima"><span class="ic">🌤️</span><b>Pulverização</b></div>
+      <div class="module-card" data-open="screenRelatorios"><span class="ic">📑</span><b>Relatórios</b></div>
       <div class="module-card" id="homeCardIndicadores"><span class="ic">📊</span><b>Indicadores</b></div>
       <div class="module-card" id="homeCardAdmin" data-open="screenAdmin" style="display:none"><span class="ic">⚙️</span><b>Administração</b></div>
     </div>
@@ -841,6 +853,43 @@
     <button class="btn-primary" id="btnMortExportarCsv" style="margin-top:4px">Exportar CSV</button>
   </div>
 
+  <!-- ---- Relatório de insumos utilizados ---- -->
+  <div class="screen" id="screenRelatorios">
+    <div class="section-label">Insumos utilizados</div>
+    <div class="card">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div><label style="margin-top:0">De</label><input type="date" id="relDe"></div>
+        <div><label style="margin-top:0">Até</label><input type="date" id="relAte"></div>
+      </div>
+      <label>Incluir</label>
+      <label class="edit-check" style="margin-top:6px"><input type="checkbox" id="relFonteAgro" checked> Tratos Culturais (defensivos, fertilizantes)</label>
+      <label class="edit-check" style="margin-top:6px"><input type="checkbox" id="relFonteRef" checked> Reforma de Pasto (semente, calcário)</label>
+      <label class="edit-check" style="margin-top:6px"><input type="checkbox" id="relFonteSup" checked> Suplementação (sal, proteinado, ração)</label>
+      <button class="btn-primary" id="btnRelGerar">Gerar relatório</button>
+    </div>
+    <div class="card" id="cardRelResultado" style="display:none"></div>
+    <div id="relAcoes" style="display:none;gap:8px;flex-wrap:wrap">
+      <button class="btn-primary" id="btnRelPdf" style="flex:1;margin-top:0">PDF</button>
+      <button class="btn-primary" id="btnRelCsvResumo" style="flex:1;margin-top:0;background:#1b5e20">CSV resumo</button>
+      <button class="btn-primary" id="btnRelCsvDetalhe" style="flex:1;margin-top:0;background:#1b5e20">CSV por talhão</button>
+    </div>
+  </div>
+
+  <!-- ---- Clima / janela de pulverização ---- -->
+  <div class="screen" id="screenClima">
+    <div class="section-label">Janela de pulverização</div>
+    <div class="card">
+      <div id="climaLocal" class="gps-dica" style="margin-top:0">Carregando previsão...</div>
+      <button type="button" class="btn-primary" id="btnClimaGps" style="margin-top:8px;background:var(--accent-2)">📍 Usar minha localização</button>
+      <div class="clima-legenda">
+        <span><i style="background:#16a34a"></i>Boa</span><span><i style="background:#f59e0b"></i>Atenção</span><span><i style="background:#dc2626"></i>Evitar</span>
+      </div>
+    </div>
+    <div class="card" id="cardClimaMelhores" style="display:none"></div>
+    <div id="climaDias"></div>
+    <div class="gps-dica">Critérios: vento 3 a 10 km/h, umidade acima de 55%, temperatura abaixo de 30 °C, Delta T entre 2 e 8 e sem chuva prevista na hora. Previsão Open-Meteo — confira sempre as condições no momento da aplicação.</div>
+  </div>
+
   <!-- ---- Dashboard ---- -->
   <div class="screen" id="screenDashboard">
     <div class="section-label">Resumo</div>
@@ -1158,6 +1207,8 @@ async function carregarTela(id){
   else if(id === "screenReformaPasto") await loadReformaPasto(farmAtivo);
   else if(id === "screenSuplementacao") await loadSuplementacao(farmAtivo);
   else if(id === "screenMortalidade") await loadMortalidade(farmAtivo);
+  else if(id === "screenRelatorios") initRelatorios();
+  else if(id === "screenClima") await loadClima(farmAtivo);
   else if(id === "screenAlertas") await loadAlertas(farmAtivo);
   else if(id === "screenMapaTalhoes") window.abrirMapaTalhoes?.(farmAtivo);
   else if(id === "screenGps") await loadGps(farmAtivo);
@@ -3355,6 +3406,207 @@ $("btnMortExportarCsv").onclick = () => {
   a.href = URL.createObjectURL(blob);
   a.download = `mortalidade_${farmAtivo}_${$("mortSelMes").value || "completo"}.csv`;
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
+};
+
+// ---------- Relatório de insumos utilizados (para dar baixa no Datasul) ----------
+let relUltimo = null; // { itens, detalhe, de, ate }
+function initRelatorios(){
+  if(!$("relDe").value){
+    const h = new Date(); const ini = new Date(h.getFullYear(), h.getMonth(), 1);
+    $("relDe").value = ini.toISOString().slice(0,10); $("relAte").value = todayStr();
+  }
+}
+$("btnRelGerar").onclick = async () => {
+  const de = $("relDe").value, ate = $("relAte").value;
+  if(!de || !ate || de > ate){ toast("Confira o período."); return; }
+  const card = $("cardRelResultado");
+  card.style.display = "block"; card.innerHTML = "<div class='empty'>Gerando...</div>";
+  $("relAcoes").style.display = "none";
+  const fid = farmAtivo;
+  const ler = async (col) => {
+    const snap = await getDocs(query(collection(db, "fazendas", fid, col), orderBy("data","desc")));
+    const r = []; snap.forEach(d=>{ const v = d.data(); if(v.data >= de && v.data <= ate) r.push(v); }); return r;
+  };
+  try{
+    const linhas = []; // { produto, unidade, qtd, talhao, data, origem }
+    if($("relFonteAgro").checked) (await ler("aplicacoes")).forEach(r => linhas.push({
+      produto: r.produtoNome, unidade: r.unidade || "", qtd: Number(r.qtdTotal)||0, talhao: r.talhaoNome || "—", data: r.data, origem: "Tratos Culturais" }));
+    if($("relFonteRef").checked) (await ler("reformasPasto")).forEach(r => {
+      if(r.semente) linhas.push({ produto: "Semente: " + r.semente, unidade: "kg", qtd: Number(r.qtdSementeKg)||0, talhao: r.talhaoNome || "—", data: r.data, origem: "Reforma de Pasto" });
+      if(r.qtdCalcario != null) linhas.push({ produto: "Calcário", unidade: "t", qtd: Number(r.qtdCalcario)||0, talhao: r.talhaoNome || "—", data: r.data, origem: "Reforma de Pasto" });
+      if(r.outrosInsumos) linhas.push({ produto: r.outrosInsumos, unidade: "", qtd: 0, talhao: r.talhaoNome || "—", data: r.data, origem: "Reforma de Pasto" });
+    });
+    if($("relFonteSup").checked) (await ler("suplementacoes")).forEach(r => linhas.push({
+      produto: r.tipo, unidade: "kg", qtd: Number(r.quantidadeKg)||0, talhao: r.talhaoNome || "—", data: r.data, origem: "Suplementação" }));
+
+    if(!linhas.length){ card.innerHTML = "<div class='empty'>Nenhum insumo lançado neste período.</div>"; relUltimo = null; return; }
+    const mapa = {};
+    linhas.forEach(l => {
+      const k = (l.produto || "").trim().toUpperCase() + "|" + l.unidade;
+      if(!mapa[k]) mapa[k] = { produto: l.produto, unidade: l.unidade, qtd: 0, n: 0, porTalhao: {} };
+      mapa[k].qtd += l.qtd; mapa[k].n++;
+      mapa[k].porTalhao[l.talhao] = (mapa[k].porTalhao[l.talhao] || 0) + l.qtd;
+    });
+    const itens = Object.values(mapa).sort((a,b)=>a.produto.localeCompare(b.produto));
+    relUltimo = { itens, linhas, de, ate, fid };
+    const fmt = (n) => Number(n).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+    card.innerHTML = `<div class="gps-dica" style="margin:0 0 8px">${FAZENDAS[fid]?.nome || fid} · ${fmtBR(de)} a ${fmtBR(ate)} · ${itens.length} insumos</div>` +
+      itens.map(it => `<details class="rel-item"><summary><span>${escAttr(it.produto)}</span><b>${it.qtd ? fmt(it.qtd)+" "+it.unidade : "—"}</b></summary>` +
+        Object.entries(it.porTalhao).sort((a,b)=>b[1]-a[1]).map(([t,q]) =>
+          `<div class="rel-sub"><span>${escAttr(t)}</span><span>${q ? fmt(q)+" "+it.unidade : "—"}</span></div>`).join("") +
+        `</details>`).join("");
+    $("relAcoes").style.display = "flex";
+  }catch(e){
+    card.innerHTML = "<div class='empty'>Não foi possível gerar (sem conexão?).</div>";
+  }
+};
+function baixarArquivo(conteudo, nome, tipo){
+  const blob = conteudo instanceof Blob ? conteudo : new Blob([conteudo], { type: tipo });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = nome;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+const num2 = (n) => String(Math.round((Number(n)||0)*100)/100).replace(".", ",");
+const celCsv = (v) => String(v ?? "").replace(/;/g, ",").replace(/\r?\n/g, " ");
+$("btnRelCsvResumo").onclick = () => {
+  if(!relUltimo) return;
+  const l = [["Produto","Unidade","Quantidade","Lançamentos"].join(";")];
+  relUltimo.itens.forEach(it => l.push([it.produto, it.unidade, num2(it.qtd), it.n].map(celCsv).join(";")));
+  baixarArquivo("﻿" + l.join("\r\n"), `insumos_${relUltimo.fid}_${relUltimo.de}_${relUltimo.ate}.csv`, "text/csv;charset=utf-8;");
+};
+$("btnRelCsvDetalhe").onclick = () => {
+  if(!relUltimo) return;
+  const l = [["Data","Origem","Talhão","Produto","Unidade","Quantidade"].join(";")];
+  relUltimo.linhas.slice().sort((a,b)=>a.data.localeCompare(b.data)).forEach(r =>
+    l.push([fmtBR(r.data), r.origem, r.talhao, r.produto, r.unidade, num2(r.qtd)].map(celCsv).join(";")));
+  baixarArquivo("﻿" + l.join("\r\n"), `insumos_detalhado_${relUltimo.fid}_${relUltimo.de}_${relUltimo.ate}.csv`, "text/csv;charset=utf-8;");
+};
+$("btnRelPdf").onclick = async () => {
+  if(!relUltimo) return;
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ unit: "mm", format: "a4" });
+  const lay = layoutReceituario(relUltimo.fid);
+  const margem = 15, largura = 180; let y = 15;
+  try{
+    const dataUrl = await imgUrlParaDataUrl(lay.logo);
+    const p = pdf.getImageProperties(dataUrl);
+    const h = Math.min((p.height/p.width)*26, 22);
+    pdf.addImage(dataUrl, p.fileType, margem, y, h*(p.width/p.height), h);
+  }catch(e){}
+  pdf.setTextColor(...lay.titulo); pdf.setFontSize(14); pdf.setFont(undefined, "bold");
+  pdf.text("RELATÓRIO DE INSUMOS UTILIZADOS", margem + 34, y + 6);
+  pdf.setFontSize(10); pdf.setFont(undefined, "normal"); pdf.setTextColor(...lay.texto);
+  pdf.text(FAZENDAS[relUltimo.fid]?.nome || relUltimo.fid, margem + 34, y + 12);
+  pdf.text(`Período: ${fmtBR(relUltimo.de)} a ${fmtBR(relUltimo.ate)}`, margem + 34, y + 17);
+  y += 30; pdf.setDrawColor(lay.linha); pdf.line(margem, y, margem+largura, y); y += 8;
+  const cab = () => {
+    pdf.setFillColor(...lay.faixa); pdf.rect(margem, y-5, largura, 7, "F");
+    pdf.setFont(undefined, "bold"); pdf.setTextColor(...lay.rotulo);
+    pdf.text("Produto", margem+2, y); pdf.text("Talhão", margem+95, y); pdf.text("Quantidade", margem+178, y, { align: "right" });
+    pdf.setFont(undefined, "normal"); pdf.setTextColor(...lay.texto); y += 7;
+  };
+  cab();
+  const fmt = (n) => Number(n).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+  relUltimo.itens.forEach(it => {
+    const talhoes = Object.entries(it.porTalhao);
+    if(y + 6 + talhoes.length*5 > 280){ pdf.addPage(); y = 20; cab(); }
+    pdf.setFont(undefined, "bold");
+    pdf.text(pdf.splitTextToSize(it.produto, 90)[0], margem+2, y);
+    pdf.text("TOTAL", margem+95, y);
+    pdf.text(it.qtd ? `${fmt(it.qtd)} ${it.unidade}` : "—", margem+178, y, { align: "right" });
+    pdf.setFont(undefined, "normal"); y += 5;
+    talhoes.sort((a,b)=>b[1]-a[1]).forEach(([t,q]) => {
+      pdf.text(String(t), margem+95, y); pdf.text(q ? `${fmt(q)} ${it.unidade}` : "—", margem+178, y, { align: "right" }); y += 5;
+    });
+    pdf.setDrawColor(225); pdf.line(margem, y-2, margem+largura, y-2); y += 3;
+  });
+  pdf.setFontSize(8); pdf.setTextColor(140);
+  pdf.text(`Gerado pelo APP-AGRO em ${new Date().toLocaleString("pt-BR")}`, margem, 290);
+  pdf.save(`insumos_${relUltimo.fid}_${relUltimo.de}_${relUltimo.ate}.pdf`);
+};
+
+// ---------- Clima: janela de pulverização (Open-Meteo, grátis e sem chave) ----------
+const COORD_PADRAO = {
+  fsd: [-21.13, -56.52], fcr: [-22.55, -50.05], ffi: [-19.01, -57.65], fcl: [-20.44, -54.86]
+};
+let climaCoordManual = null;
+async function coordFazenda(fid){
+  if(climaCoordManual) return { ...climaCoordManual, origem: "sua localização" };
+  try{
+    const snap = await getDocs(collection(db, "fazendas", fid, "pluviometros"));
+    const pts = []; snap.forEach(d => { const v = d.data(); if(v.lat != null && v.lng != null && v.ativo !== false) pts.push([v.lat, v.lng]); });
+    if(pts.length) return { lat: pts.reduce((a,p)=>a+p[0],0)/pts.length, lng: pts.reduce((a,p)=>a+p[1],0)/pts.length, origem: "pluviômetros da fazenda" };
+  }catch(e){}
+  const c = COORD_PADRAO[fid] || [-20.47, -54.62];
+  return { lat: c[0], lng: c[1], origem: COORD_PADRAO[fid] ? "centro da fazenda" : "Campo Grande (aproximado)" };
+}
+// Delta T = temperatura do ar - temperatura de bulbo úmido (fórmula de Stull, 2011)
+function deltaT(t, ur){
+  const tw = t*Math.atan(0.151977*Math.sqrt(ur+8.313659)) + Math.atan(t+ur) - Math.atan(ur-1.676331)
+    + 0.00391838*Math.pow(ur,1.5)*Math.atan(0.023101*ur) - 4.686035;
+  return t - tw;
+}
+function avaliarHora(h){
+  const motivos = []; let nivel = 0; // 0 boa, 1 atenção, 2 evitar
+  const pior = (n, m) => { nivel = Math.max(nivel, n); motivos.push(m); };
+  if(h.vento > 15) pior(2, "vento forte"); else if(h.vento > 10) pior(1, "vento alto");
+  else if(h.vento < 3) pior(1, "vento fraco (risco de inversão)");
+  if(h.rajada > 25) pior(1, "rajadas");
+  if(h.ur < 50) pior(2, "umidade baixa"); else if(h.ur < 55) pior(1, "umidade no limite");
+  if(h.temp > 32) pior(2, "temperatura alta"); else if(h.temp >= 30) pior(1, "temperatura no limite");
+  if(h.dt > 10) pior(2, "Delta T alto"); else if(h.dt > 8) pior(1, "Delta T no limite"); else if(h.dt < 2) pior(1, "Delta T baixo");
+  if(h.chuva >= 0.5) pior(2, "chuva"); else if(h.probChuva >= 50) pior(1, "chance de chuva");
+  return { nivel, motivos };
+}
+async function loadClima(fid){
+  const local = await coordFazenda(fid);
+  $("climaLocal").textContent = `${FAZENDAS[fid]?.nome || fid} · previsão para ${local.origem} (${local.lat.toFixed(3)}, ${local.lng.toFixed(3)})`;
+  $("climaDias").innerHTML = "<div class='card'><div class='empty'>Carregando previsão...</div></div>";
+  try{
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${local.lat}&longitude=${local.lng}` +
+      `&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation,precipitation_probability` +
+      `&wind_speed_unit=kmh&timezone=America%2FCampo_Grande&forecast_days=3`;
+    const r = await fetch(url);
+    if(!r.ok) throw new Error();
+    const j = await r.json(), H = j.hourly;
+    const agora = new Date(); agora.setMinutes(0,0,0);
+    const horas = H.time.map((t,i) => ({
+      t, temp: H.temperature_2m[i], ur: H.relative_humidity_2m[i], vento: H.wind_speed_10m[i], rajada: H.wind_gusts_10m[i],
+      dir: H.wind_direction_10m[i], chuva: H.precipitation[i], probChuva: H.precipitation_probability[i] ?? 0
+    })).filter(h => new Date(h.t) >= agora && +h.t.slice(11,13) >= 5 && +h.t.slice(11,13) <= 20);
+    horas.forEach(h => { h.dt = deltaT(h.temp, h.ur); Object.assign(h, avaliarHora(h)); });
+    const cores = ["#16a34a", "#f59e0b", "#dc2626"];
+    const dirTxt = (g) => ["N","NE","L","SE","S","SO","O","NO"][Math.round(g/45) % 8];
+    // melhores janelas: sequências de 2h ou mais com nível "boa"
+    const janelas = []; let atual = null;
+    horas.forEach(h => {
+      if(h.nivel === 0){ if(atual && atual.fimIdx === horas.indexOf(h)-1 && atual.dia === h.t.slice(0,10)){ atual.fim = h.t; atual.fimIdx++; } else { atual = { dia: h.t.slice(0,10), ini: h.t, fim: h.t, fimIdx: horas.indexOf(h) }; janelas.push(atual); } }
+      else atual = null;
+    });
+    const boas = janelas.filter(w => w.ini !== w.fim);
+    const diaNome = (d) => { const dt = new Date(d+"T12:00"); const hoje = todayStr(); return d === hoje ? "Hoje" : dt.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" }); };
+    $("cardClimaMelhores").style.display = "block";
+    $("cardClimaMelhores").innerHTML = `<b>Melhores janelas</b>` + (boas.length
+      ? boas.slice(0,6).map(w => `<div class="rel-sub"><span>${diaNome(w.dia)}</span><span><b>${w.ini.slice(11,16)} às ${String(+w.fim.slice(11,13)+1).padStart(2,"0")}:00</b></span></div>`).join("")
+      : `<div class="gps-dica">Nenhuma janela boa de 2 horas seguidas nos próximos dias.</div>`);
+    const dias = [...new Set(horas.map(h=>h.t.slice(0,10)))];
+    $("climaDias").innerHTML = dias.map(d => `<div class="section-label">${diaNome(d)}</div><div class="card" style="padding:6px 10px">` +
+      horas.filter(h=>h.t.startsWith(d)).map(h => `
+        <div class="clima-hora">
+          <span class="clima-dot" style="background:${cores[h.nivel]}"></span>
+          <b>${h.t.slice(11,16)}</b>
+          <span>${Math.round(h.temp)}°C · ${Math.round(h.ur)}% · ${Math.round(h.vento)} km/h ${dirTxt(h.dir)} · ΔT ${h.dt.toFixed(1)}${h.probChuva ? ` · 🌧 ${h.probChuva}%` : ""}</span>
+          ${h.motivos.length ? `<small>${h.motivos.join(", ")}</small>` : ""}
+        </div>`).join("") + `</div>`).join("");
+  }catch(e){
+    $("climaDias").innerHTML = "<div class='card'><div class='empty'>Não foi possível carregar a previsão (sem internet?).</div></div>";
+  }
+}
+$("btnClimaGps").onclick = () => {
+  navigator.geolocation?.getCurrentPosition(p => {
+    climaCoordManual = { lat: p.coords.latitude, lng: p.coords.longitude };
+    loadClima(farmAtivo);
+  }, () => toast("Não foi possível pegar sua localização."), { enableHighAccuracy: false, timeout: 15000 });
 };
 </script>
 </body>
