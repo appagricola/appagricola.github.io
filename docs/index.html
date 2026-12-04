@@ -248,6 +248,7 @@
       <div class="module-card" data-open="screenAgricultura"><span class="ic">🌱</span><b>Agricultura</b></div>
       <div class="module-card" data-open="screenPecuariaMenu"><span class="ic">🐂</span><b>Pecuária</b></div>
       <div class="module-card" data-open="screenClima"><span class="ic">🌤️</span><b>Pulverização</b></div>
+      <div class="module-card" data-open="screenCalc"><span class="ic">🧮</span><b>Calculadoras</b></div>
       <div class="module-card" data-open="screenRelatorios"><span class="ic">📑</span><b>Relatórios</b></div>
       <div class="module-card" id="homeCardIndicadores"><span class="ic">📊</span><b>Indicadores</b></div>
       <div class="module-card" id="homeCardAdmin" data-open="screenAdmin" style="display:none"><span class="ic">⚙️</span><b>Administração</b></div>
@@ -395,6 +396,24 @@
     .gps-medida div { background:var(--surface-2); border-radius:10px; padding:8px; text-align:center; }
     .gps-medida small { display:block; font-size:11px; color:var(--text-mute); text-transform:uppercase; }
     .gps-medida b { font-size:17px; }
+  .calc-g{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+  .calc-g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 8px}
+  .calc-sub{font-weight:600;font-size:14px;margin:18px 0 2px;color:var(--text)}
+  .calc-prod{display:grid;grid-template-columns:1fr 92px 70px;gap:6px;margin-bottom:6px}
+  .calc-prod input,.calc-prod select{padding:9px;font-size:13.5px}
+  .calc-res{background:var(--surface-2);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:13.5px}
+  .calc-res .lin{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--border)}
+  .calc-res .lin:last-child{border-bottom:none}
+  .calc-res .lin span{color:var(--text-soft)}
+  .calc-res .lin b{text-align:right}
+  .calc-res .lin.dest b{color:var(--accent-2);font-size:15.5px}
+  .calc-vazio{color:var(--text-mute);font-size:12.5px}
+  .calc-aviso{margin-top:8px;padding:8px 10px;border-radius:8px;font-size:12.5px}
+  .calc-aviso.bom{background:rgba(22,163,74,.12);color:var(--accent-2)}
+  .calc-aviso.ruim{background:rgba(220,38,38,.12);color:var(--danger)}
+  .calc-tab{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px}
+  .calc-tab th{text-align:left;color:var(--text-mute);font-weight:500;padding:4px 4px 4px 0}
+  .calc-tab td{padding:4px 4px 4px 0;border-top:1px solid var(--border)}
     .gps-dica { font-size:12px; color:var(--text-mute); margin-top:10px; line-height:1.4; }
   </style>
 
@@ -914,6 +933,181 @@
     </div>
   </div>
 
+  <!-- ---- Calculadoras (agrícola e pecuária) ---- -->
+  <div class="screen" id="screenCalc">
+    <div class="subnav" id="calcSubnav" style="padding:0 0 12px">
+      <button type="button" data-grupo="agro" class="active">🌱 Agrícola</button>
+      <button type="button" data-grupo="pec">🐂 Pecuária</button>
+    </div>
+    <select id="calcSel" style="margin-bottom:14px"></select>
+
+    <!-- Calda e pulverizador -->
+    <div class="card calc" data-calc="calda">
+      <div class="calc-g">
+        <div><label>Área (ha)</label><input id="cdArea" inputmode="decimal"></div>
+        <div><label>Taxa de aplicação (L/ha)</label><input id="cdTaxa" inputmode="decimal"></div>
+        <div><label>Tanque (L)</label><input id="cdTanque" inputmode="decimal"></div>
+      </div>
+      <label>Produtos e dose por hectare</label>
+      <div id="cdProdutos"></div>
+      <div class="calc-res" id="resCalda"></div>
+      <div class="calc-sub">Regulagem do pulverizador</div>
+      <div class="calc-g">
+        <div><label>Velocidade (km/h)</label><input id="cdVel" inputmode="decimal"></div>
+        <div><label>Espaçamento entre bicos (cm)</label><input id="cdEsp" inputmode="decimal" value="50"></div>
+        <div><label>Vazão medida por bico (L/min)</label><input id="cdVazao" inputmode="decimal" placeholder="Opcional"></div>
+      </div>
+      <div class="calc-res" id="resRegulagem"></div>
+    </div>
+
+    <!-- Calagem e gessagem -->
+    <div class="card calc" data-calc="calagem">
+      <div class="calc-sub" style="margin-top:0">Calagem — saturação por bases</div>
+      <div class="calc-g">
+        <div><label>CTC a pH 7 (T, cmolc/dm³)</label><input id="clT" inputmode="decimal"></div>
+        <div><label>V% atual (V1)</label><input id="clV1" inputmode="decimal"></div>
+        <div><label>V% desejado (V2)</label><input id="clV2" inputmode="decimal" value="60"></div>
+        <div><label>PRNT do calcário (%)</label><input id="clPrnt" inputmode="decimal" value="80"></div>
+        <div><label>Profundidade (cm)</label><input id="clProf" inputmode="decimal" value="20"></div>
+        <div><label>Área (ha)</label><input id="clArea" inputmode="decimal"></div>
+      </div>
+      <div class="calc-res" id="resCalagem"></div>
+      <div class="calc-sub">Gessagem</div>
+      <div class="calc-g">
+        <div><label>Argila (%)</label><input id="gsArgila" inputmode="decimal"></div>
+        <div><label>Cultura</label><select id="gsCultura"><option value="50">Anual (grãos, pastagem)</option><option value="75">Perene</option></select></div>
+        <div><label>Área (ha)</label><input id="gsArea" inputmode="decimal"></div>
+      </div>
+      <div class="calc-res" id="resGesso"></div>
+      <div class="gps-dica">Calagem: NC (t/ha) = T × (V2 − V1) ÷ PRNT, ajustada pela profundidade. Gesso (Embrapa Cerrados): 50 × argila% (anuais) ou 75 × argila% (perenes), em kg/ha. O gesso é indicado quando, na camada de 20–40 cm, o Ca está abaixo de 0,5 cmolc/dm³ ou a saturação por alumínio passa de 20%.</div>
+    </div>
+
+    <!-- Semeadura e adubação -->
+    <div class="card calc" data-calc="semeadura">
+      <div class="calc-sub" style="margin-top:0">Semeadura</div>
+      <div class="calc-g">
+        <div><label>População desejada (plantas/ha)</label><input id="smPop" inputmode="decimal"></div>
+        <div><label>Espaçamento entre linhas (cm)</label><input id="smEsp" inputmode="decimal" value="50"></div>
+        <div><label>Germinação (%)</label><input id="smGerm" inputmode="decimal" value="85"></div>
+        <div><label>Sobrevivência no campo (%)</label><input id="smCampo" inputmode="decimal" value="90"></div>
+        <div><label>Peso de mil sementes (g)</label><input id="smPms" inputmode="decimal"></div>
+        <div><label>Área (ha)</label><input id="smArea" inputmode="decimal"></div>
+      </div>
+      <div class="calc-res" id="resSemeadura"></div>
+      <div class="calc-sub">Adubação com formulado</div>
+      <div class="calc-g3">
+        <div><label>N (kg/ha)</label><input id="adN" inputmode="decimal" placeholder="Recomendado"></div>
+        <div><label>P₂O₅ (kg/ha)</label><input id="adP" inputmode="decimal" placeholder="Recomendado"></div>
+        <div><label>K₂O (kg/ha)</label><input id="adK" inputmode="decimal" placeholder="Recomendado"></div>
+        <div><label>Formulado N</label><input id="adFN" inputmode="decimal" placeholder="Ex: 4"></div>
+        <div><label>Formulado P</label><input id="adFP" inputmode="decimal" placeholder="Ex: 30"></div>
+        <div><label>Formulado K</label><input id="adFK" inputmode="decimal" placeholder="Ex: 10"></div>
+      </div>
+      <div class="calc-g">
+        <div><label>Calcular a dose para atender</label><select id="adBase"><option value="P">P₂O₅</option><option value="K">K₂O</option><option value="N">N</option></select></div>
+        <div><label>Ou informe a dose (kg/ha)</label><input id="adDose" inputmode="decimal" placeholder="Opcional"></div>
+        <div><label>Espaçamento entre linhas (cm)</label><input id="adEsp" inputmode="decimal" value="50"></div>
+        <div><label>Área (ha)</label><input id="adArea" inputmode="decimal"></div>
+      </div>
+      <div class="calc-res" id="resAdubacao"></div>
+    </div>
+
+    <!-- Produtividade e perdas -->
+    <div class="card calc" data-calc="produtividade">
+      <div class="calc-sub" style="margin-top:0">Estimativa de produtividade</div>
+      <div class="calc-g">
+        <div><label>Cultura</label><select id="prCultura"><option value="soja">Soja</option><option value="milho">Milho</option></select></div>
+        <div><label>Espaçamento entre linhas (cm)</label><input id="prEsp" inputmode="decimal" value="50"></div>
+        <div><label id="prLblA">Plantas por metro</label><input id="prA" inputmode="decimal"></div>
+        <div><label id="prLblB">Vagens por planta</label><input id="prB" inputmode="decimal"></div>
+        <div><label id="prLblC">Grãos por vagem</label><input id="prC" inputmode="decimal"></div>
+        <div><label>Peso de mil grãos (g)</label><input id="prPms" inputmode="decimal" value="150"></div>
+      </div>
+      <div class="calc-res" id="resProdutividade"></div>
+      <div class="calc-sub">Perdas na colheita</div>
+      <div class="calc-g">
+        <div><label>Área da armação (m²)</label><input id="pdArea" inputmode="decimal" value="2"></div>
+        <div><label>Medida</label><select id="pdModo"><option value="graos">Grãos contados</option><option value="g">Gramas pesadas</option></select></div>
+        <div><label id="pdLblQtd">Grãos contados</label><input id="pdQtd" inputmode="decimal"></div>
+        <div><label>Peso de mil grãos (g)</label><input id="pdPms" inputmode="decimal" value="150"></div>
+        <div><label>Preço da saca (R$)</label><input id="pdPreco" inputmode="decimal" placeholder="Opcional"></div>
+      </div>
+      <div class="calc-res" id="resPerdas"></div>
+      <div class="gps-dica">A estimativa costuma sair acima do colhido: conte várias amostras pelo talhão e use a média. Nas perdas, junte os grãos e vagens caídos dentro da armação, atrás da colhedora; 1 saca/ha equivale a 6 g/m².</div>
+    </div>
+
+    <!-- Dose por peso -->
+    <div class="card calc" data-calc="dose">
+      <div class="calc-g">
+        <div><label>Como a bula informa a dose</label><select id="dsModo"><option value="bula">1 mL para cada X kg</option><option value="mgkg">mg/kg e concentração</option></select></div>
+        <div><label>Peso médio do lote (kg)</label><input id="dsPeso" inputmode="decimal"></div>
+        <div class="ds-bula"><label>mL</label><input id="dsMl" inputmode="decimal" value="1"></div>
+        <div class="ds-bula"><label>para cada (kg)</label><input id="dsKg" inputmode="decimal" value="50"></div>
+        <div class="ds-mg" style="display:none"><label>Dose (mg/kg)</label><input id="dsMgKg" inputmode="decimal"></div>
+        <div class="ds-mg" style="display:none"><label>Concentração (mg/mL)</label><input id="dsConc" inputmode="decimal"></div>
+        <div><label>Peso do animal mais pesado (kg)</label><input id="dsPesoMax" inputmode="decimal" placeholder="Opcional"></div>
+        <div><label>Cabeças</label><input id="dsCab" inputmode="numeric"></div>
+        <div><label>Margem de perda (%)</label><input id="dsMargem" inputmode="decimal" value="10"></div>
+        <div><label>Volume do frasco (mL)</label><input id="dsFrasco" inputmode="decimal" placeholder="Opcional"></div>
+        <div><label>Carência para abate (dias)</label><input id="dsCarencia" inputmode="numeric" placeholder="Opcional"></div>
+      </div>
+      <div class="calc-res" id="resDose"></div>
+      <div class="gps-dica">Confira sempre a bula e a orientação do veterinário. Dosar pelo animal mais pesado do lote evita subdose, que favorece resistência a vermífugos e carrapaticidas.</div>
+    </div>
+
+    <!-- Arroba e rendimento -->
+    <div class="card calc" data-calc="arroba">
+      <div class="calc-g">
+        <div><label>Peso vivo médio (kg)</label><input id="arPeso" inputmode="decimal"></div>
+        <div><label>Rendimento de carcaça (%)</label><input id="arRend" inputmode="decimal" value="52"></div>
+        <div><label>Cabeças</label><input id="arCab" inputmode="numeric" value="1"></div>
+        <div><label>Preço da arroba (R$)</label><input id="arPreco" inputmode="decimal" placeholder="Opcional"></div>
+      </div>
+      <div class="calc-res" id="resArroba"></div>
+      <div class="gps-dica">Referências de rendimento: boi gordo 52–55%, vaca 48–50%, novilha 50–52%. Arroba de carcaça = 15 kg.</div>
+    </div>
+
+    <!-- Lotação e suplemento -->
+    <div class="card calc" data-calc="lotacao">
+      <div class="calc-sub" style="margin-top:0">Lotação</div>
+      <div class="calc-g">
+        <div><label>Área do pasto (ha)</label><input id="ltArea" inputmode="decimal"></div>
+        <div><label>Cabeças</label><input id="ltCab" inputmode="numeric"></div>
+        <div><label>Peso médio (kg)</label><input id="ltPeso" inputmode="decimal"></div>
+      </div>
+      <div class="calc-res" id="resLotacao"></div>
+      <div class="calc-sub">Consumo de suplemento</div>
+      <div class="calc-g">
+        <div><label>Consumo informado em</label><select id="spModo"><option value="g">g por cabeça/dia</option><option value="pv">% do peso vivo</option></select></div>
+        <div><label id="spLblVal">g por cabeça/dia</label><input id="spVal" inputmode="decimal"></div>
+        <div><label>Peso do saco (kg)</label><input id="spSaco" inputmode="decimal" value="30"></div>
+        <div><label>Sacos em estoque</label><input id="spEstoque" inputmode="decimal" placeholder="Opcional"></div>
+      </div>
+      <div class="calc-res" id="resSuplemento"></div>
+      <div class="gps-dica">UA = 450 kg de peso vivo. Usa as cabeças e o peso informados acima. Referências: sal mineral 60–100 g/cab/dia; proteinado 0,1–0,2% do PV; proteico-energético 0,3–0,5% do PV.</div>
+    </div>
+
+    <!-- Reprodução -->
+    <div class="card calc" data-calc="reproducao">
+      <div class="calc-g">
+        <div><label>Manejo</label><select id="rpTipo">
+          <option value="ia">Cobertura / IA (data da inseminação)</option>
+          <option value="8-10">IATF D0 – D8 – D10</option>
+          <option value="9-11">IATF D0 – D9 – D11</option>
+          <option value="7-9">IATF D0 – D7 – D9</option>
+        </select></div>
+        <div><label id="rpLblData">Data da cobertura / IA</label><input type="date" id="rpData"></div>
+        <div><label>Gestação</label><select id="rpGest">
+          <option value="292">Zebuíno – Nelore (292 dias)</option>
+          <option value="287">Cruzado (287 dias)</option>
+          <option value="283">Taurino (283 dias)</option>
+        </select></div>
+      </div>
+      <div class="calc-res" id="resReproducao"></div>
+      <div class="gps-dica">Os hormônios e as doses de cada dia seguem o protocolo do veterinário. A duração da gestação varia alguns dias conforme a raça e o sexo do bezerro.</div>
+    </div>
+  </div>
+
   <!-- ---- Clima / janela de pulverização ---- -->
   <div class="screen" id="screenClima">
     <div class="section-label">Janela de pulverização</div>
@@ -1342,6 +1536,7 @@ async function carregarTela(id){
   else if(id === "screenPesagem") await loadPesagem(farmAtivo);
   else if(id === "screenSanitario") await loadSanitario(farmAtivo);
   else if(id === "screenClima") await loadClima(farmAtivo);
+  else if(id === "screenCalc") loadCalc();
   else if(id === "screenAlertas") await loadAlertas(farmAtivo);
   else if(id === "screenMapaTalhoes") window.abrirMapaTalhoes?.(farmAtivo);
   else if(id === "screenGps") await loadGps(farmAtivo);
@@ -4176,6 +4371,216 @@ $("btnGpsBaixarKml").onclick = () => {
   const pm = [`<Placemark><name>Medição ${todayStr()}</name><description>${escXml(desc)}</description><styleUrl>#a</styleUrl>${geom}</Placemark>`];
   baixarArquivo(kmlDoc(`Medição ${FAZENDAS[farmAtivo]?.nome || farmAtivo}`, pm), `medicao_${farmAtivo}_${todayStr()}.kml`, "application/vnd.google-earth.kml+xml");
 };
+
+// ---------- Calculadoras agrícola e pecuária ----------
+const CALCS = {
+  agro: [["calda","Calda e pulverizador"],["calagem","Calagem e gessagem"],["semeadura","Semeadura e adubação"],["produtividade","Produtividade e perdas"]],
+  pec:  [["dose","Dose de medicamento por peso"],["arroba","Arroba e rendimento de carcaça"],["lotacao","Lotação e suplemento"],["reproducao","Reprodução: IATF e parto"]]
+};
+let calcGrupo = "agro";
+const cNum = id => { const v = String($(id)?.value ?? "").trim().replace(",", "."); return v === "" ? NaN : parseFloat(v); };
+const cF = (x, d = 2) => Number.isFinite(x) ? x.toLocaleString("pt-BR", { maximumFractionDigits: d }) : "—";
+const cOk = (...xs) => xs.every(x => Number.isFinite(x) && x > 0);
+const cLin = (rot, val, destaque) => `<div class="lin${destaque ? " dest" : ""}"><span>${rot}</span><b>${val}</b></div>`;
+const cVazio = "<div class='calc-vazio'>Preencha os campos acima.</div>";
+const cData = (iso, dias) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + dias); return d; };
+const cFmtData = d => d.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
+
+function montarCalcSel(){
+  $("calcSel").innerHTML = CALCS[calcGrupo].map(([k, n]) => `<option value="${k}">${n}</option>`).join("");
+  mostrarCalc();
+}
+function mostrarCalc(){
+  const k = $("calcSel").value;
+  document.querySelectorAll("#screenCalc .calc").forEach(c => c.style.display = c.dataset.calc === k ? "block" : "none");
+  calcularTudo();
+}
+document.querySelectorAll("#calcSubnav button").forEach(b => b.onclick = () => {
+  calcGrupo = b.dataset.grupo;
+  document.querySelectorAll("#calcSubnav button").forEach(x => x.classList.toggle("active", x === b));
+  montarCalcSel();
+});
+$("calcSel").onchange = mostrarCalc;
+
+// produtos da calda
+$("cdProdutos").innerHTML = [1,2,3,4].map(i => `
+  <div class="calc-prod">
+    <input id="cdNome${i}" placeholder="Produto ${i}">
+    <input id="cdDose${i}" inputmode="decimal" placeholder="Dose/ha">
+    <select id="cdUn${i}"><option>L</option><option>kg</option><option value="mL">mL</option><option value="g">g</option></select>
+  </div>`).join("");
+
+function calcCalda(){
+  const A = cNum("cdArea"), T = cNum("cdTaxa"), K = cNum("cdTanque");
+  if(!cOk(A, T, K)) { $("resCalda").innerHTML = cVazio; }
+  else {
+    const vol = A * T, haTq = K / T, nTq = vol / K, cheios = Math.floor(nTq + 1e-9), resto = vol - cheios * K;
+    let h = cLin("Volume total de calda", cF(vol, 0) + " L") + cLin("Hectares por tanque", cF(haTq) + " ha")
+          + cLin("Tanques", cheios + (resto > 0.5 ? ` cheios + 1 de ${cF(resto, 0)} L` : " cheios"), true);
+    const prods = [1,2,3,4].map(i => ({ nome: $("cdNome"+i).value.trim() || "Produto " + i, dose: cNum("cdDose"+i), un: $("cdUn"+i).value })).filter(p => cOk(p.dose));
+    if(prods.length){
+      h += `<table class="calc-tab"><tr><th>Produto</th><th>Tanque cheio</th>${resto > 0.5 ? "<th>Último</th>" : ""}<th>Total</th></tr>` +
+        prods.map(p => `<tr><td>${escAttr(p.nome)}</td><td>${cF(p.dose * haTq)} ${p.un}</td>${resto > 0.5 ? `<td>${cF(p.dose * resto / T)} ${p.un}</td>` : ""}<td>${cF(p.dose * A)} ${p.un}</td></tr>`).join("") + "</table>";
+    }
+    $("resCalda").innerHTML = h;
+  }
+  const V = cNum("cdVel"), E = cNum("cdEsp"), Q = cNum("cdVazao");
+  if(!cOk(T, V, E)) { $("resRegulagem").innerHTML = "<div class='calc-vazio'>Informe taxa de aplicação, velocidade e espaçamento.</div>"; return; }
+  const q = T * V * (E / 100) / 600;
+  let h = cLin("Vazão necessária por bico", cF(q, 3) + " L/min", true) + cLin("Em 30 segundos (copo)", cF(q * 500, 0) + " mL");
+  if(cOk(Q)){
+    const real = 600 * Q / (V * E / 100), dif = Math.round((real / T - 1) * 1000) / 10;
+    h += cLin("Taxa real com a vazão medida", cF(real, 1) + " L/ha") +
+         `<div class="calc-aviso ${Math.abs(dif) <= 5 ? "bom" : "ruim"}">${Math.abs(dif) <= 5 ? "Dentro da tolerância (±5%)." : `Diferença de ${cF(dif, 1)}%: ajuste a pressão, a velocidade ou troque os bicos.`}</div>`;
+  }
+  $("resRegulagem").innerHTML = h;
+}
+
+function calcCalagem(){
+  const T = cNum("clT"), V1 = cNum("clV1"), V2 = cNum("clV2"), P = cNum("clPrnt"), prof = cNum("clProf"), A = cNum("clArea");
+  if(!cOk(T, V2, P, prof) || !Number.isFinite(V1)) $("resCalagem").innerHTML = cVazio;
+  else if(V1 >= V2) $("resCalagem").innerHTML = `<div class="calc-aviso bom">V% atual já está no nível desejado: não precisa de calcário.</div>`;
+  else {
+    const nc = T * (V2 - V1) / P * (prof / 20);
+    $("resCalagem").innerHTML = cLin("Necessidade de calcário", cF(nc) + " t/ha", true) + (cOk(A) ? cLin("Total para a área", cF(nc * A, 1) + " t") : "");
+  }
+  const arg = cNum("gsArgila"), fator = Number($("gsCultura").value), Ag = cNum("gsArea");
+  if(!cOk(arg)) { $("resGesso").innerHTML = cVazio; return; }
+  const ng = fator * arg;
+  $("resGesso").innerHTML = cLin("Gesso agrícola", cF(ng, 0) + " kg/ha (" + cF(ng / 1000) + " t/ha)", true) + (cOk(Ag) ? cLin("Total para a área", cF(ng * Ag / 1000, 1) + " t") : "");
+}
+
+function calcSemeadura(){
+  const pop = cNum("smPop"), esp = cNum("smEsp"), g = cNum("smGerm"), c = cNum("smCampo"), pms = cNum("smPms"), A = cNum("smArea");
+  if(!cOk(pop, esp, g, c)) $("resSemeadura").innerHTML = cVazio;
+  else {
+    const semHa = pop / (g / 100) / (c / 100), porM = semHa * (esp / 100) / 10000;
+    let h = cLin("Plantas por metro (final)", cF(pop * (esp / 100) / 10000, 1)) + cLin("Sementes por metro", cF(porM, 1), true) + cLin("Sementes por hectare", cF(semHa, 0));
+    if(cOk(pms)){
+      const kgHa = semHa * pms / 1e6;
+      h += cLin("Semente", cF(kgHa, 1) + " kg/ha") + (cOk(A) ? cLin("Total para a área", cF(kgHa * A, 0) + " kg") : "");
+    }
+    $("resSemeadura").innerHTML = h;
+  }
+  const need = { N: cNum("adN"), P: cNum("adP"), K: cNum("adK") }, form = { N: cNum("adFN") || 0, P: cNum("adFP") || 0, K: cNum("adFK") || 0 };
+  const base = $("adBase").value, esp2 = cNum("adEsp"), A2 = cNum("adArea");
+  let dose = cNum("adDose");
+  if(!cOk(dose)) dose = cOk(need[base], form[base]) ? need[base] / (form[base] / 100) : NaN;
+  if(!cOk(dose)) { $("resAdubacao").innerHTML = "<div class='calc-vazio'>Informe a fórmula e a recomendação do nutriente escolhido (ou a dose).</div>"; return; }
+  const nomes = { N: "N", P: "P₂O₅", K: "K₂O" };
+  let h = cLin(`Dose do formulado ${cF(form.N,0).padStart(2,"0")}-${cF(form.P,0).padStart(2,"0")}-${cF(form.K,0).padStart(2,"0")}`, cF(dose, 0) + " kg/ha", true);
+  ["N","P","K"].forEach(n => {
+    const forn = dose * form[n] / 100;
+    if(!form[n] && !cOk(need[n])) return;
+    let txt = cF(forn, 0) + " kg/ha";
+    if(cOk(need[n])){ const d = forn - need[n]; txt += Math.abs(d) < 1 ? " ✓" : d < 0 ? ` (faltam ${cF(-d, 0)})` : ` (sobram ${cF(d, 0)})`; }
+    h += cLin(nomes[n] + " fornecido", txt);
+  });
+  if(cOk(esp2)) h += cLin("Regulagem da adubadora", cF(dose * 0.1 * esp2 / 100, 1) + " g por metro de linha");
+  if(cOk(A2)) h += cLin("Total para a área", cF(dose * A2 / 1000, 2) + " t (" + cF(Math.ceil(dose * A2 / 50), 0) + " sacos de 50 kg)");
+  $("resAdubacao").innerHTML = h;
+}
+
+function calcProdutividade(){
+  const soja = $("prCultura").value === "soja";
+  $("prLblA").textContent = soja ? "Plantas por metro" : "Espigas por metro";
+  $("prLblB").textContent = soja ? "Vagens por planta" : "Fileiras por espiga";
+  $("prLblC").textContent = soja ? "Grãos por vagem" : "Grãos por fileira";
+  const a = cNum("prA"), b = cNum("prB"), c = cNum("prC"), pms = cNum("prPms"), esp = cNum("prEsp");
+  if(!cOk(a, b, c, pms, esp)) $("resProdutividade").innerHTML = cVazio;
+  else {
+    const graosM2 = a / (esp / 100) * b * c, kgHa = graosM2 * pms / 1000 * 10;
+    $("resProdutividade").innerHTML = cLin("Grãos por m²", cF(graosM2, 0)) + cLin("Produtividade estimada", cF(kgHa / 60, 1) + " sc/ha", true) + cLin("Em kg/ha", cF(kgHa, 0));
+  }
+  const modoG = $("pdModo").value === "g";
+  $("pdLblQtd").textContent = modoG ? "Gramas pesadas" : "Grãos contados";
+  const ar = cNum("pdArea"), q = cNum("pdQtd"), pms2 = cNum("pdPms"), preco = cNum("pdPreco");
+  if(!cOk(ar) || !Number.isFinite(q) || (!modoG && !cOk(pms2))) { $("resPerdas").innerHTML = cVazio; return; }
+  const gM2 = (modoG ? q : q * pms2 / 1000) / ar, sc = gM2 * 10 / 60;
+  let h = cLin("Perda", cF(sc, 2) + " sc/ha", true) + cLin("Em kg/ha", cF(gM2 * 10, 1));
+  if(cOk(preco)) h += cLin("Prejuízo", "R$ " + cF(sc * preco, 2) + " por ha");
+  if(soja) h += `<div class="calc-aviso ${sc <= 1 ? "bom" : "ruim"}">${sc <= 1 ? "Dentro do aceitável (até 1 sc/ha)." : "Acima de 1 sc/ha: revise velocidade, molinete, plataforma e trilha."}</div>`;
+  $("resPerdas").innerHTML = h;
+}
+
+function calcDose(){
+  const bula = $("dsModo").value === "bula";
+  document.querySelectorAll("#screenCalc .ds-bula").forEach(e => e.style.display = bula ? "" : "none");
+  document.querySelectorAll("#screenCalc .ds-mg").forEach(e => e.style.display = bula ? "none" : "");
+  const peso = cNum("dsPeso"), pmax = cNum("dsPesoMax"), cab = cNum("dsCab"), marg = cNum("dsMargem") || 0, fr = cNum("dsFrasco"), car = cNum("dsCarencia");
+  const mlPorKg = bula ? (cOk(cNum("dsMl"), cNum("dsKg")) ? cNum("dsMl") / cNum("dsKg") : NaN) : (cOk(cNum("dsMgKg"), cNum("dsConc")) ? cNum("dsMgKg") / cNum("dsConc") : NaN);
+  if(!cOk(peso, mlPorKg)) { $("resDose").innerHTML = cVazio; return; }
+  const mlAnimal = cOk(pmax) ? pmax * mlPorKg : peso * mlPorKg;
+  let h = cLin("Dose pelo peso médio", cF(peso * mlPorKg, 1) + " mL");
+  if(cOk(pmax)) h += cLin("Dose pelo mais pesado (usar esta)", cF(mlAnimal, 1) + " mL", true);
+  else h = cLin("Dose por animal", cF(mlAnimal, 1) + " mL", true);
+  if(cOk(cab)){
+    const total = mlAnimal * cab * (1 + marg / 100);
+    h += cLin("Total para o lote" + (marg ? ` (+${cF(marg,0)}%)` : ""), total >= 1000 ? cF(total / 1000, 2) + " L" : cF(total, 0) + " mL");
+    if(cOk(fr)) h += cLin("Frascos de " + cF(fr, 0) + " mL", Math.ceil(total / fr));
+  }
+  if(cOk(car)) h += cLin("Liberado para abate a partir de", cFmtData(cData(new Date().toISOString().slice(0,10), car)));
+  $("resDose").innerHTML = h;
+}
+
+function calcArroba(){
+  const pv = cNum("arPeso"), r = cNum("arRend"), cab = cNum("arCab") || 1, preco = cNum("arPreco");
+  if(!cOk(pv, r)) { $("resArroba").innerHTML = cVazio; return; }
+  const carc = pv * r / 100, arr = carc / 15;
+  let h = cLin("Peso de carcaça", cF(carc, 1) + " kg") + cLin("Arrobas por cabeça", cF(arr, 2) + " @", true);
+  if(cab > 1) h += cLin("Arrobas do lote", cF(arr * cab, 1) + " @");
+  if(cOk(preco)){
+    h += cLin("Valor por cabeça", "R$ " + cF(arr * preco, 2)) + cLin("Valor por kg vivo", "R$ " + cF(arr * preco / pv, 2));
+    if(cab > 1) h += cLin("Valor do lote", "R$ " + cF(arr * preco * cab, 2), true);
+  }
+  $("resArroba").innerHTML = h;
+}
+
+function calcLotacao(){
+  const A = cNum("ltArea"), cab = cNum("ltCab"), peso = cNum("ltPeso");
+  if(!cOk(cab, peso)) $("resLotacao").innerHTML = cVazio;
+  else {
+    const ua = cab * peso / 450;
+    $("resLotacao").innerHTML = cLin("Unidades animais", cF(ua, 1) + " UA") + (cOk(A) ? cLin("Lotação", cF(ua / A, 2) + " UA/ha", true) + cLin("Cabeças por hectare", cF(cab / A, 2)) : "");
+  }
+  const pv = $("spModo").value === "pv";
+  $("spLblVal").textContent = pv ? "% do peso vivo" : "g por cabeça/dia";
+  const v = cNum("spVal"), saco = cNum("spSaco"), est = cNum("spEstoque");
+  if(!cOk(cab, v) || (pv && !cOk(peso))) { $("resSuplemento").innerHTML = "<div class='calc-vazio'>Informe cabeças (e peso) acima e o consumo.</div>"; return; }
+  const kgDia = pv ? cab * peso * v / 100 : cab * v / 1000;
+  let h = cLin("Por cabeça", cF(kgDia / cab * 1000, 0) + " g/dia") + cLin("Lote por dia", cF(kgDia, 1) + " kg", true) + cLin("Lote por mês (30 dias)", cF(kgDia * 30, 0) + " kg");
+  if(cOk(saco)) h += cLin("Sacos por mês", cF(kgDia * 30 / saco, 1));
+  if(cOk(saco, est)) h += cLin("Estoque dura", cF(est * saco / kgDia, 0) + " dias");
+  $("resSuplemento").innerHTML = h;
+}
+
+function calcReproducao(){
+  const tipo = $("rpTipo").value, iso = $("rpData").value, gest = Number($("rpGest").value);
+  $("rpLblData").textContent = tipo === "ia" ? "Data da cobertura / IA" : "Data do D0 (início do protocolo)";
+  if(!iso) { $("resReproducao").innerHTML = "<div class='calc-vazio'>Escolha a data.</div>"; return; }
+  let h = "", diaIa = 0;
+  if(tipo !== "ia"){
+    const [ret, ia] = tipo.split("-").map(Number);
+    diaIa = ia;
+    h += cLin("D0 – implante de progesterona", cFmtData(cData(iso, 0)))
+       + cLin(`D${ret} – retirada do implante`, cFmtData(cData(iso, ret)))
+       + cLin(`D${ia} – IATF`, cFmtData(cData(iso, ia)), true);
+  }
+  h += cLin("Diagnóstico de gestação (30 dias)", cFmtData(cData(iso, diaIa + 30)))
+     + cLin("Observar retorno ao cio", cFmtData(cData(iso, diaIa + 18)) + " a " + cData(iso, diaIa + 24).toLocaleDateString("pt-BR"))
+     + cLin("Parto previsto", cFmtData(cData(iso, diaIa + gest)), true)
+     + cLin("Desmama prevista (7 meses)", cFmtData(cData(iso, diaIa + gest + 210)));
+  $("resReproducao").innerHTML = h;
+}
+
+function calcularTudo(){
+  const k = $("calcSel").value;
+  ({ calda: calcCalda, calagem: calcCalagem, semeadura: calcSemeadura, produtividade: calcProdutividade,
+     dose: calcDose, arroba: calcArroba, lotacao: calcLotacao, reproducao: calcReproducao })[k]?.();
+}
+document.querySelectorAll("#screenCalc input, #screenCalc select:not(#calcSel)").forEach(el => { el.addEventListener("input", calcularTudo); el.addEventListener("change", calcularTudo); });
+$("prCultura").addEventListener("change", () => { $("prPms").value = $("prCultura").value === "soja" ? 150 : 350; calcularTudo(); });
+function loadCalc(){ if(!$("calcSel").options.length) montarCalcSel(); else calcularTudo(); }
 </script>
 </body>
 </html>
