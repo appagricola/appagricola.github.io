@@ -353,6 +353,11 @@
       <button class="btn-primary" id="btnGpsMarcar" style="margin-top:12px">Marcar ponto onde estou</button>
       <div class="section-label" style="margin-top:18px">Pontos marcados</div>
       <div id="gpsListaPontos"><div class="empty">Nenhum ponto marcado.</div></div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn-primary" id="btnPontosKml" style="flex:1;margin-top:0;background:#1b5e20">Exportar KML</button>
+        <button class="btn-primary" id="btnPontosGeojson" style="flex:1;margin-top:0;background:#1b5e20">GeoJSON</button>
+        <button class="btn-primary" id="btnPontosCsv" style="flex:1;margin-top:0;background:#1b5e20">CSV</button>
+      </div>
     </div>
 
     <div class="card" id="gpsPainelMedir" style="display:none">
@@ -371,7 +376,10 @@
         <button class="btn-primary" id="btnGpsDesfazer" style="background:var(--accent-2)">Desfazer</button>
         <button class="btn-primary" id="btnGpsLimpar" style="background:#64748b">Limpar</button>
       </div>
-      <button class="btn-primary" id="btnGpsBaixar" style="margin-top:8px; background:#1b5e20">Baixar medição (GeoJSON p/ QGIS)</button>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-primary" id="btnGpsBaixarKml" style="flex:1;margin-top:0;background:#1b5e20">Baixar KML</button>
+        <button class="btn-primary" id="btnGpsBaixar" style="flex:1;margin-top:0;background:#1b5e20">Baixar GeoJSON</button>
+      </div>
       <div class="gps-dica" id="gpsDica"></div>
     </div>
   </div>
@@ -4113,6 +4121,53 @@ async function atualizarAvisoSanitario(fid){
     b.textContent = `${n} manejo${n>1?"s":""} sanitário${n>1?"s":""} vencendo`;
   });
 }
+
+
+// ---------- Exportar pontos do GPS e medição em KML / GeoJSON / CSV ----------
+const escXml = (t) => String(t ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function kmlDoc(nome, placemarks){
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${escXml(nome)}</name>` +
+    `<Style id="p"><IconStyle><color>ff0000ff</color><scale>1.1</scale></IconStyle></Style>` +
+    `<Style id="a"><LineStyle><color>ff00a5ff</color><width>3</width></LineStyle><PolyStyle><color>4000a5ff</color></PolyStyle></Style>` +
+    placemarks.join("") + `</Document></kml>`;
+}
+const dataPonto = (p) => p.data?.toDate ? p.data.toDate().toLocaleString("pt-BR") : "";
+function pontosParaExportar(){
+  const pts = gpsPontosCache.filter(p => p.lat != null && p.lng != null);
+  if(!pts.length){ toast("Nenhum ponto marcado para exportar."); return null; }
+  return pts;
+}
+$("btnPontosKml").onclick = () => {
+  const pts = pontosParaExportar(); if(!pts) return;
+  const pm = pts.map(p => `<Placemark><name>${escXml(p.obs || "Ponto")}</name><styleUrl>#p</styleUrl>` +
+    `<description>${escXml([p.talhao ? "Talhão " + p.talhao : "", dataPonto(p), p.precisao ? "Precisão ±" + Math.round(p.precisao) + " m" : ""].filter(Boolean).join(" · "))}</description>` +
+    `<Point><coordinates>${p.lng},${p.lat},0</coordinates></Point></Placemark>`);
+  baixarArquivo(kmlDoc(`Pontos ${FAZENDAS[farmAtivo]?.nome || farmAtivo}`, pm), `pontos_${farmAtivo}_${todayStr()}.kml`, "application/vnd.google-earth.kml+xml");
+};
+$("btnPontosGeojson").onclick = () => {
+  const pts = pontosParaExportar(); if(!pts) return;
+  const geo = { type: "FeatureCollection", features: pts.map(p => ({ type: "Feature",
+    properties: { observacao: p.obs || "", talhao: p.talhao || "", data: dataPonto(p), precisao_m: p.precisao ? Math.round(p.precisao) : null },
+    geometry: { type: "Point", coordinates: [p.lng, p.lat] } })) };
+  baixarArquivo(JSON.stringify(geo), `pontos_${farmAtivo}_${todayStr()}.geojson`, "application/geo+json");
+};
+$("btnPontosCsv").onclick = () => {
+  const pts = pontosParaExportar(); if(!pts) return;
+  const l = [["Observação","Talhão","Data","Latitude","Longitude","Precisão (m)"].join(";")];
+  pts.forEach(p => l.push([p.obs, p.talhao, dataPonto(p), String(p.lat).replace(".",","), String(p.lng).replace(".",","), p.precisao ? Math.round(p.precisao) : ""].map(celCsv).join(";")));
+  baixarArquivo("﻿" + l.join("\r\n"), `pontos_${farmAtivo}_${todayStr()}.csv`, "text/csv;charset=utf-8;");
+};
+$("btnGpsBaixarKml").onclick = () => {
+  if(medPts.length < 2){ toast("Faça uma medição primeiro."); return; }
+  const coords = medPts.map(p => `${p.lng},${p.lat},0`);
+  const fechado = medPts.length >= 3;
+  const desc = fechado ? `Área ${(areaGeodesica(medPts)/10000).toLocaleString("pt-BR",{maximumFractionDigits:2})} ha` : `Distância ${$("gpsDist").textContent}`;
+  const geom = fechado
+    ? `<Polygon><outerBoundaryIs><LinearRing><coordinates>${[...coords, coords[0]].join(" ")}</coordinates></LinearRing></outerBoundaryIs></Polygon>`
+    : `<LineString><coordinates>${coords.join(" ")}</coordinates></LineString>`;
+  const pm = [`<Placemark><name>Medição ${todayStr()}</name><description>${escXml(desc)}</description><styleUrl>#a</styleUrl>${geom}</Placemark>`];
+  baixarArquivo(kmlDoc(`Medição ${FAZENDAS[farmAtivo]?.nome || farmAtivo}`, pm), `medicao_${farmAtivo}_${todayStr()}.kml`, "application/vnd.google-earth.kml+xml");
+};
 </script>
 </body>
 </html>
