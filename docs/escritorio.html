@@ -47,8 +47,6 @@
   aside button{white-space:nowrap;background:none;border:none;color:inherit;text-align:left;padding:8px 10px;border-radius:8px;font-size:13.5px;display:flex;gap:8px;align-items:center}
   aside button:hover{background:rgba(255,255,255,.06)}
   aside button.ativo{background:rgba(56,189,248,.16);color:#fff;font-weight:600}
-  aside button.breve{opacity:.45;cursor:default}
-  aside button.breve::after{content:"em breve";font-size:9.5px;margin-left:auto;border:1px solid #6F88A6;border-radius:99px;padding:1px 6px}
   aside .rodape{margin-top:auto;font-size:12px;color:#8FA6C1;padding:8px}
   aside .rodape a{color:#8FA6C1}
   main{padding:22px 28px 40px;min-width:0}
@@ -83,6 +81,34 @@
   .tag{display:inline-block;border-radius:99px;padding:1px 8px;font-size:11.5px;font-weight:600}
   .tag.ok{background:#DCFCE7;color:#166534}.tag.pend{background:#FEF3C7;color:#92400E}.tag.atr{background:#FEE2E2;color:#991B1B}
   .aviso{background:#EFF6FF;border:1px solid #BFDBFE;color:#1E3A8A;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:16px}
+  .mudo{color:var(--text-mute);font-size:12.5px}
+  .mapa-grid{display:grid;grid-template-columns:1fr 320px;gap:16px}
+  #mapa{height:calc(100vh - 220px);min-height:480px}
+  .mapa-lado{max-height:calc(100vh - 220px);min-height:480px;overflow:auto}
+  .mapa-lado h3{font-size:13.5px;margin-bottom:6px}
+  .chk{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--text);margin:0;padding:4px 0;cursor:pointer}
+  .chk input{width:auto;margin:0}
+  .legenda{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:12px;color:var(--text-soft)}
+  .legenda i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px;border:1px solid rgba(0,0,0,.15)}
+  .mapa-info{font-size:13px}
+  .info-tit{font-family:var(--font-display);font-weight:600;font-size:16px}
+  .info-b{margin-top:10px;border-top:1px solid var(--border);padding-top:8px}
+  .info-b div{padding:2px 0;color:var(--text-soft)}
+  .rotulo-talhao{background:transparent;border:none;box-shadow:none;color:#fff;font-weight:600;font-size:11px;text-shadow:0 0 3px #000,0 0 2px #000}
+  .rotulo-talhao::before{display:none}
+  .sem-rotulos .rotulo-talhao{display:none}
+  .dois{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .form-g{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+  .form-g input,.form-g select{width:100%}
+  .form-g .larga{grid-column:1 / -1}
+  .plan-form{display:grid;grid-template-columns:340px 1fr;gap:20px}
+  .lista-chk{border:1px solid var(--border-strong);border-radius:8px;padding:6px 10px;max-height:260px;overflow:auto}
+  .mini{font-size:11.5px;color:var(--rain)}
+  .lix{background:none;border:none;font-size:14px;opacity:.6}.lix:hover{opacity:1}
+  .in-min{width:80px;text-align:right;padding:4px 6px}
+  .barra{width:90px;height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin-top:5px}
+  .barra i{display:block;height:100%;background:var(--accent-2)}
+  @media (max-width:1100px){ .mapa-grid,.dois,.plan-form{grid-template-columns:1fr} }
   #carregando{position:fixed;top:14px;right:18px;background:var(--text);color:#fff;border-radius:99px;padding:6px 14px;font-size:12.5px;display:none}
   @media (max-width:900px){ #shell.on{grid-template-columns:1fr} aside{position:static;height:auto} }
 </style>
@@ -118,10 +144,12 @@
     <div class="sub" id="quemEntrou">Escritório</div>
     <div class="grupo">Relatórios</div>
     <div id="menuRel"></div>
-    <div class="grupo">Próximas etapas</div>
-    <button class="breve">🗺️ Mapas</button>
-    <button class="breve">📦 Estoque auxiliar</button>
-    <button class="breve">📅 Planejamento</button>
+    <div class="grupo">Gestão</div>
+    <div id="menuMod">
+      <button data-view="mapa">🗺️ Mapas</button>
+      <button data-view="estoque">📦 Estoque auxiliar</button>
+      <button data-view="plan">📅 Planejamento</button>
+    </div>
     <div class="rodape">
       <a href="index.html">Abrir o app de campo</a><br><br>
       <a href="#" id="btnSair">Sair</a>
@@ -135,6 +163,8 @@
 
     <div class="filtros">
       <div class="campo"><label>Fazenda</label><select id="fFazenda"></select></div>
+      <div class="campo" id="boxSafra" style="display:none"><label>Safra</label><select id="fSafra"></select></div>
+      <div id="boxPeriodo" style="display:contents">
       <div class="campo"><label>De</label><input type="date" id="fDe"></div>
       <div class="campo"><label>Até</label><input type="date" id="fAte"></div>
       <div class="campo"><label>&nbsp;</label>
@@ -143,11 +173,13 @@
           <button data-p="30">30 dias</button><button data-p="ano">Este ano</button><button data-p="12m">12 meses</button>
         </div>
       </div>
+      </div>
       <div class="campo" id="boxLocal"><label id="lblLocal">Talhão</label><select id="fLocal"><option value="">Todos</option></select></div>
       <div class="campo" style="margin-left:auto"><label>&nbsp;</label><button class="btn sec" id="btnAtualizar" title="Buscar de novo no banco">↻</button></div>
     </div>
 
     <div id="avisoRel"></div>
+    <div id="view-rel">
     <div class="kpis" id="kpis"></div>
     <div class="painel" id="painelGrafico"><h3 id="grafTitulo"></h3><div class="grafico"><canvas id="grafico"></canvas></div></div>
     <div class="painel">
@@ -161,10 +193,133 @@
       </div>
       <div class="tab-wrap" id="tabela"></div>
     </div>
+    </div>
+    <!-- ===== Mapas ===== -->
+    <div id="view-mapa" style="display:none">
+      <div class="mapa-grid">
+        <div class="painel" style="padding:0;overflow:hidden;margin:0"><div id="mapa"></div></div>
+        <div class="painel mapa-lado" style="margin:0">
+          <h3>Colorir talhões por</h3>
+          <label class="chk"><input type="radio" name="modoMapa" value="atividade" checked> Atividade</label>
+          <label class="chk"><input type="radio" name="modoMapa" value="aplicacoes"> Aplicações no período</label>
+          <label class="chk"><input type="radio" name="modoMapa" value="monitoramento"> Monitoramento no período</label>
+          <label class="chk"><input type="radio" name="modoMapa" value="pastos"> Ocupação dos pastos (hoje)</label>
+          <div id="mapaLegenda" class="legenda"></div>
+          <h3 style="margin-top:14px">Mostrar também</h3>
+          <label class="chk"><input type="checkbox" data-pontos="pluv" checked> Pluviômetros</label>
+          <label class="chk"><input type="checkbox" data-pontos="mon"> Pontos de monitoramento</label>
+          <label class="chk"><input type="checkbox" data-pontos="gps"> Pontos marcados no GPS</label>
+          <label class="chk"><input type="checkbox" data-pontos="mortes"> Mortes de animais</label>
+          <label class="chk"><input type="checkbox" id="mapaRotulos" checked> Nome dos talhões</label>
+          <h3 style="margin-top:14px">Talhão</h3>
+          <div id="mapaInfo" class="mapa-info"><span class="mudo">Clique num talhão para ver o histórico no período.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Estoque auxiliar ===== -->
+    <div id="view-estoque" style="display:none">
+      <div class="aviso">O estoque oficial continua no <b>Datasul</b>. Aqui é um apoio: as saídas entram sozinhas a partir do que o campo lança no app (aplicações, reforma de pasto e suplementação). Use o relatório de uso do período para dar a baixa no Datasul.</div>
+      <div class="kpis" id="estKpis"></div>
+      <div class="painel">
+        <div class="tab-topo">
+          <h3 style="margin:0">Saldo por produto</h3>
+          <div class="acoes">
+            <input id="estBusca" placeholder="Buscar produto..." style="width:200px">
+            <button class="btn sec" id="btnEstUso">Relatório de uso para baixa</button>
+            <button class="btn verde" id="btnEstExcel">Excel</button>
+          </div>
+        </div>
+        <div class="tab-wrap" id="estSaldo"></div>
+        <div class="mudo" id="estSemEntrada" style="margin-top:8px"></div>
+      </div>
+      <div class="dois">
+        <div class="painel">
+          <h3>Registrar entrada</h3>
+          <div class="form-g">
+            <div class="larga"><label>Produto</label><input id="enProduto" list="listaProdutos" autocomplete="off"></div>
+            <div><label>Quantidade</label><input id="enQtd" inputmode="decimal"></div>
+            <div><label>Unidade</label><select id="enUnidade"><option>L</option><option>kg</option><option>t</option><option>mL</option><option>g</option><option>sc</option><option>un</option></select></div>
+            <div><label>Data</label><input type="date" id="enData"></div>
+            <div><label>Nota fiscal</label><input id="enNota"></div>
+            <div><label>Lote do produto</label><input id="enLote"></div>
+            <div><label>Validade</label><input type="date" id="enValidade"></div>
+            <div class="larga"><label>Observação</label><input id="enObs"></div>
+          </div>
+          <button class="btn" id="btnEnSalvar" style="margin-top:12px">Salvar entrada</button> <span class="err" id="enErr"></span>
+        </div>
+        <div class="painel">
+          <h3>Ajuste por contagem (inventário)</h3>
+          <div class="form-g">
+            <div class="larga"><label>Produto</label><select id="ajProduto"></select></div>
+            <div><label>Saldo no sistema</label><input id="ajSaldo" disabled></div>
+            <div><label>Contagem física</label><input id="ajContagem" inputmode="decimal"></div>
+            <div><label>Data</label><input type="date" id="ajData"></div>
+            <div class="larga"><label>Observação</label><input id="ajObs" placeholder="Ex: inventário de fim de mês"></div>
+          </div>
+          <button class="btn" id="btnAjSalvar" style="margin-top:12px">Salvar ajuste</button> <span class="err" id="ajErr"></span>
+          <div class="mudo" style="margin-top:10px">Para começar um produto que já tem saldo na fazenda, lance a contagem atual como entrada (ou faça a contagem aqui). O uso do app só é descontado a partir da primeira entrada ou contagem de cada produto.</div>
+        </div>
+      </div>
+      <div class="painel">
+        <h3>Entradas e ajustes</h3>
+        <div class="tab-wrap" id="estMovs" style="max-height:40vh"></div>
+      </div>
+    </div>
+
+    <!-- ===== Planejamento ===== -->
+    <div id="view-plan" style="display:none">
+      <div class="kpis" id="plKpis"></div>
+      <div class="painel">
+        <h3>Planejar operação</h3>
+        <div class="plan-form">
+          <div>
+            <label>Talhões / invernadas <a href="#" id="plTodos" class="mini">marcar todos</a> · <a href="#" id="plNenhum" class="mini">limpar</a></label>
+            <input id="plTalBusca" placeholder="Filtrar talhões..." style="width:100%;margin-bottom:6px">
+            <div id="plTalhoes" class="lista-chk"></div>
+            <div class="mudo" id="plTalResumo"></div>
+          </div>
+          <div class="form-g">
+            <div><label>Cultura / atividade</label><input id="plCultura" list="listaCulturas" autocomplete="off"></div>
+            <div><label>Operação</label><select id="plOperacao">
+              <option>Dessecação</option><option>Plantio</option><option>Adubação de base</option><option>Adubação de cobertura</option>
+              <option>Herbicida</option><option>Fungicida</option><option>Inseticida</option><option>Correção de solo</option>
+              <option>Reforma de pasto</option><option>Suplementação</option><option>Outra</option></select></div>
+            <div class="larga"><label>Produto</label><input id="plProduto" list="listaProdutos" autocomplete="off"></div>
+            <div><label>Dose por ha</label><input id="plDose" inputmode="decimal"></div>
+            <div><label>Unidade</label><select id="plUnidade"><option>L</option><option>kg</option><option>t</option><option>mL</option><option>g</option><option>sc</option></select></div>
+            <div><label>Data prevista</label><input type="date" id="plData"></div>
+            <div><label>Observação</label><input id="plObs"></div>
+          </div>
+        </div>
+        <button class="btn" id="btnPlSalvar" style="margin-top:12px">Adicionar ao planejamento</button> <span class="err" id="plErr"></span>
+      </div>
+      <div class="painel">
+        <div class="tab-topo">
+          <h3 style="margin:0">Planejado × realizado</h3>
+          <div class="acoes">
+            <select id="plFiltroSit"><option value="">Todas as situações</option><option>Pendente</option><option>Atrasado</option><option>Parcial</option><option>Feito</option></select>
+            <input id="plBusca" placeholder="Buscar..." style="width:180px">
+            <button class="btn verde" id="btnPlExcel">Excel</button>
+          </div>
+        </div>
+        <div class="tab-wrap" id="plTabela"></div>
+        <div class="mudo" style="margin-top:8px">Realizado = soma do que o campo lançou no app para o mesmo talhão e produto, dentro da safra. Feito: 95% ou mais do previsto.</div>
+      </div>
+      <div class="painel">
+        <h3>Necessidade de compra</h3>
+        <div class="tab-wrap" id="plCompra" style="max-height:40vh"></div>
+        <div class="mudo" style="margin-top:8px">O que falta aplicar no planejamento, menos o saldo do estoque auxiliar.</div>
+      </div>
+    </div>
+    <datalist id="listaProdutos"></datalist>
+    <datalist id="listaCulturas"><option>Soja</option><option>Milho</option><option>Milho safrinha</option><option>Sorgo</option><option>Milheto</option><option>Trigo</option><option>Feijão</option><option>Algodão</option><option>Pastagem</option><option>Integração lavoura-pecuária</option><option>Eucalipto</option></datalist>
   </main>
 </div>
 <div id="carregando">Carregando...</div>
 
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -173,7 +328,8 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, getDocs, query, where }
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, getDocs, query, where,
+  addDoc, deleteDoc, doc, setDoc, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -391,7 +547,7 @@ let usuario = null, isAdmin = false, relAtual = RELS[0], linhasAtuais = [], cols
 
 function montarMenu(){
   $("menuRel").innerHTML = RELS.map(r => `<button data-rel="${r.id}">${r.icone} ${r.nome}</button>`).join("");
-  $("menuRel").querySelectorAll("button").forEach(b => b.onclick = () => { relAtual = RELS.find(r => r.id === b.dataset.rel); ordem = null; $("fLocal").value = ""; atualizar(); });
+  $("menuRel").querySelectorAll("button").forEach(b => b.onclick = () => { relAtual = RELS.find(r => r.id === b.dataset.rel); ordem = null; $("fLocal").value = ""; irVisao("rel"); });
 }
 function fidsSelecionados(){ const v = $("fFazenda").value; return v === "todas" ? Object.keys(FAZENDAS) : [v]; }
 function preset(p){
@@ -407,10 +563,16 @@ document.querySelectorAll(".presets button").forEach(b => b.onclick = () => { pr
 ["fFazenda", "fDe", "fAte"].forEach(id => $(id).onchange = () => { $("fLocal").value = ""; ordem = null; atualizar(); });
 $("fLocal").onchange = () => desenhar();
 $("fBusca").oninput = () => desenharTabela();
-$("btnAtualizar").onclick = () => { Object.keys(cacheDados).forEach(k => delete cacheDados[k]); atualizar(); };
+$("btnAtualizar").onclick = () => { Object.keys(cacheDados).forEach(k => delete cacheDados[k]); Object.keys(cacheGeo).forEach(k => delete cacheGeo[k]); catalogo = null; atualizar(); };
 
 let todasLinhas = [];
 async function atualizar(){
+  if(visao === "mapa") return carregarMapa();
+  if(visao === "estoque") return carregarEstoque();
+  if(visao === "plan") return carregarPlan();
+  return atualizarRel();
+}
+async function atualizarRel(){
   const de = $("fDe").value, ate = $("fAte").value;
   document.querySelectorAll("#menuRel button").forEach(b => b.classList.toggle("ativo", b.dataset.rel === relAtual.id));
   $("relTitulo").textContent = relAtual.nome; $("relDesc").textContent = relAtual.desc;
@@ -604,6 +766,397 @@ onAuthStateChanged(auth, user => {
   if(!$("fDe").value) preset("mes");
   montarMenu(); atualizar();
 });
+
+// =====================================================================
+// Visões: Relatórios / Mapas / Estoque auxiliar / Planejamento
+// =====================================================================
+const VISOES = {
+  mapa:    { titulo: "Mapas", desc: "Talhões da fazenda com o que aconteceu no período. Clique num talhão para ver o histórico." },
+  estoque: { titulo: "Estoque auxiliar", desc: "Saldo de apoio por fazenda: entradas lançadas aqui, saídas vindas do app de campo." },
+  plan:    { titulo: "Planejamento", desc: "Operações previstas por talhão na safra, comparadas com o que o campo lançou." }
+};
+let visao = "rel";
+const normNome = t => String(t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, "").toUpperCase();
+const normProd = t => normNome(String(t ?? "").replace(/^semente:\s*/i, ""));
+const normUn = u => String(u || "").trim().toLowerCase();
+const fidAtual = () => $("fFazenda").value === "todas" ? null : $("fFazenda").value;
+const avisoTodas = el => { $(el).innerHTML = "<div class='vazio'>Escolha uma fazenda no filtro acima.</div>"; };
+
+$("menuMod").querySelectorAll("button").forEach(b => b.onclick = () => irVisao(b.dataset.view));
+function irVisao(v){
+  visao = v;
+  ["rel", "mapa", "estoque", "plan"].forEach(k => $("view-" + k).style.display = k === v ? "" : "none");
+  document.querySelectorAll("#menuRel button").forEach(b => b.classList.toggle("ativo", v === "rel" && b.dataset.rel === relAtual.id));
+  document.querySelectorAll("#menuMod button").forEach(b => b.classList.toggle("ativo", b.dataset.view === v));
+  $("boxPeriodo").style.display = (v === "rel" || v === "mapa") ? "contents" : "none";
+  $("boxSafra").style.display = v === "plan" ? "" : "none";
+  if(v !== "rel"){
+    $("boxLocal").style.display = "none";
+    $("relTitulo").textContent = VISOES[v].titulo; $("relDesc").textContent = VISOES[v].desc;
+    const opTodas = $("fFazenda").querySelector("option[value=todas]");
+    if(opTodas){ opTodas.disabled = true; if($("fFazenda").value === "todas") $("fFazenda").value = "fso"; }
+  } else {
+    const opTodas = $("fFazenda").querySelector("option[value=todas]"); if(opTodas) opTodas.disabled = false;
+  }
+  atualizar();
+}
+
+// catálogo de produtos (para os campos de produto)
+let catalogo = null;
+async function carregarCatalogo(){
+  if(catalogo) return catalogo;
+  try{ const s = await getDocs(collection(db, "produtos")); catalogo = []; s.forEach(d => { const v = d.data(); if(v.ativo !== false && v.nome) catalogo.push(v); }); }
+  catch(e){ catalogo = []; }
+  catalogo.sort((a, b) => a.nome.localeCompare(b.nome));
+  $("listaProdutos").innerHTML = catalogo.map(p => `<option value="${esc(p.nome)}">`).join("");
+  return catalogo;
+}
+const unidadeCatalogo = nome => { const p = (catalogo || []).find(x => normProd(x.nome) === normProd(nome)); return p?.unidade || ""; };
+$("enProduto").addEventListener("change", () => { const u = unidadeCatalogo($("enProduto").value); if(u && [...$("enUnidade").options].some(o => o.value === u)) $("enUnidade").value = u; });
+$("plProduto").addEventListener("change", () => { const u = unidadeCatalogo($("plProduto").value); if(u && [...$("plUnidade").options].some(o => o.value === u)) $("plUnidade").value = u; });
+
+// talhões da fazenda: cadastro do Firestore + desenho (GeoJSON)
+const cacheGeo = {};
+async function geoFazenda(fid){
+  if(cacheGeo[fid]) return cacheGeo[fid];
+  const cod = fid.toUpperCase(), pega = async f => { try{ const r = await fetch(`Dados/${cod}_${f}.geojson`); return r.ok ? await r.json() : null; }catch(e){ return null; } };
+  const [talhoes, perimetro] = await Promise.all([pega("Talhoes_Aplicativo"), pega("Perimetro")]);
+  return cacheGeo[fid] = { talhoes, perimetro };
+}
+const nomeGeo = p => p.Talhao ?? p["Talhão"] ?? "";
+async function listaTalhoes(fid){
+  const [cad, geo] = await Promise.all([ler(fid, "talhoes").catch(() => []), geoFazenda(fid)]);
+  const m = {};
+  (geo.talhoes?.features || []).forEach(f => { const n = nomeGeo(f.properties); if(n) m[normNome(n)] = { nome: n, areaHa: Number(f.properties.Area) || null, atividade: f.properties.Atividade, retiro: f.properties.Retiro }; });
+  cad.filter(t => t.ativo !== false && t.nome).forEach(t => { const k = normNome(t.nome); m[k] = { ...(m[k] || {}), nome: t.nome, areaHa: Number(t.areaHa) || m[k]?.areaHa || null, cultura: t.culturaAtual }; });
+  return Object.values(m).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { numeric: true }));
+}
+
+// ---------------------------------------------------------------- MAPAS
+const ESRI_KEY = "AAPTafNZBIiMb_j6u6MuokACJ_g..LEm94cJsm02MmB9skwm9UT7kAlKtuDbAzDElhVdenyfZZ3aj0cm5tsv2o1Iol1OmnYv-XRW-MpuXa6GhioNhyLHG1oaIl_aKvnsbl7pGG-wKgvuB0fpNXp52QNsA50StIrKGlyYJH8rW_LM_F69DRuxDNMdbTcietyjgI58lK-coL5xPYESFc4A6LWKhF0g_YVH_eiWrP8Hu3PZZNJB5gq1ExffDfNoo52UNIGpu95-ASzCmtXxtIM1bdm8s7i8.AT1_WKtCDZoB";
+let mapa = null, camTalhoes = null, camPerimetro = null, camPontos = {}, dadosMapa = null, fidMapa = null;
+const corAtividade = a => {
+  const t = String(a || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  if(t.includes("nativ")) return "#a3e635";
+  if(t.startsWith("p") && t.includes("stag")) return "#3ddc84";
+  if(t.includes("reserv") || t.includes("app") || t.includes("mata")) return "#15803d";
+  if(t.includes("agric") || t.includes("lavoura")) return "#f2c200";
+  return "#ffffff";
+};
+const escala = (v, max, cores) => { if(!v) return null; const i = Math.min(cores.length - 1, Math.floor(v / (max || 1) * (cores.length - 0.001))); return cores[i]; };
+const AZUIS = ["#bfdbfe", "#60a5fa", "#2563eb", "#1e3a8a"], LARANJAS = ["#fed7aa", "#fb923c", "#ea580c", "#7c2d12"];
+
+async function carregarMapa(){
+  const fid = fidAtual(); if(!fid) return;
+  if(!window.L){ $("mapaInfo").innerHTML = "<span class='mudo'>Não foi possível carregar o mapa (sem conexão?).</span>"; return; }
+  if(!mapa){
+    mapa = L.map("mapa", { zoomControl: true });
+    L.tileLayer("https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=" + ESRI_KEY, { maxZoom: 19, attribution: "Esri" }).addTo(mapa);
+    mapa.setView([-20.5, -54.6], 7);
+    mapa.on("zoomend", () => $("mapa").classList.toggle("sem-rotulos", mapa.getZoom() < 13 || !$("mapaRotulos").checked));
+  }
+  setTimeout(() => mapa.invalidateSize(), 50);
+  const de = $("fDe").value, ate = $("fAte").value;
+  $("carregando").style.display = "block";
+  try{
+    const [geo, pluv, apl, mon, lotes, pontos, mortes, rec, prep, ref, sup] = await Promise.all([
+      geoFazenda(fid), ler(fid, "pluviometros").catch(() => []), ler(fid, "aplicacoes", de, ate).catch(() => []), ler(fid, "monitoramentos", de, ate).catch(() => []),
+      ler(fid, "lotes").catch(() => []), ler(fid, "pontos").catch(() => []), ler(fid, "mortes", de, ate).catch(() => []),
+      ler(fid, "receituarios", de, ate, "dataEmissao").catch(() => []), ler(fid, "preparosSolo", de, ate).catch(() => []),
+      ler(fid, "reformasPasto", de, ate).catch(() => []), ler(fid, "suplementacoes", de, ate).catch(() => [])]);
+    dadosMapa = { geo, pluv, apl, mon, lotes: lotes.filter(l => l.ativo !== false && (l.quantidade ?? 1) > 0), pontos, mortes, rec, prep, ref, sup };
+  }finally{ $("carregando").style.display = "none"; }
+  const trocouFazenda = fidMapa !== fid; fidMapa = fid;
+  desenharMapa(trocouFazenda);
+}
+function contarPorTalhao(rows, campo = "talhaoNome"){ const m = {}; rows.forEach(r => String(r[campo] || "").split(",").forEach(n => { const k = normNome(n); if(k) m[k] = (m[k] || 0) + 1; })); return m; }
+function desenharMapa(enquadrar){
+  const d = dadosMapa; if(!d) return;
+  [camTalhoes, camPerimetro, ...Object.values(camPontos)].forEach(c => c && mapa.removeLayer(c));
+  camPontos = {};
+  const modo = document.querySelector("input[name=modoMapa]:checked").value;
+  const nApl = contarPorTalhao(d.apl), nMon = contarPorTalhao(d.mon), maxA = Math.max(0, ...Object.values(nApl)), maxM = Math.max(0, ...Object.values(nMon));
+  const ocup = {}; d.lotes.forEach(l => { const k = normNome(l.talhaoNome); if(k) (ocup[k] ||= []).push(l); });
+  if(d.geo.perimetro) camPerimetro = L.geoJSON(d.geo.perimetro, { style: { color: "#ffffff", weight: 2.5, fill: false, dashArray: "6 4" }, interactive: false }).addTo(mapa);
+  if(d.geo.talhoes){
+    camTalhoes = L.geoJSON(d.geo.talhoes, {
+      style: f => {
+        const k = normNome(nomeGeo(f.properties));
+        if(modo === "atividade") return { color: corAtividade(f.properties.Atividade), weight: 2, fillOpacity: .18 };
+        const cor = modo === "aplicacoes" ? escala(nApl[k], maxA, AZUIS) : modo === "monitoramento" ? escala(nMon[k], maxM, LARANJAS) : (ocup[k] ? "#2563eb" : null);
+        return cor ? { color: "#fff", weight: 1.5, fillColor: cor, fillOpacity: .65 } : { color: "#e2e8f0", weight: 1, fillOpacity: .05 };
+      },
+      onEachFeature: (f, layer) => {
+        const n = nomeGeo(f.properties);
+        if(n) layer.bindTooltip(String(n), { permanent: true, direction: "center", className: "rotulo-talhao" });
+        layer.on("click", () => infoTalhao(f.properties));
+      }
+    }).addTo(mapa);
+  }
+  // pontos
+  const circ = (lat, lng, cor, txt) => L.circleMarker([lat, lng], { radius: 6, color: "#fff", weight: 1.5, fillColor: cor, fillOpacity: 1 }).bindPopup(txt);
+  const grupos = {
+    pluv: d.pluv.filter(p => p.lat != null && p.lng != null).map(p => circ(p.lat, p.lng, "#0ea5e9", `<b>Pluviômetro ${esc(p.nome)}</b>`)),
+    mon: d.mon.filter(p => p.lat != null).map(p => circ(p.lat, p.lng, "#f97316", `<b>${esc(p.alvoNome || "")}</b><br>${esc(p.talhaoNome || "")} · ${fmtData(p.data)}<br>Quantidade: ${fmtN(p.quantidade)}${p.fotoUrl ? `<br><a href="${esc(p.fotoUrl)}" target="_blank">ver foto</a>` : ""}`)),
+    gps: d.pontos.filter(p => p.lat != null).map(p => circ(p.lat, p.lng, "#a855f7", `<b>Ponto GPS</b><br>${esc(p.obs || "")}${p.talhao ? "<br>Talhão " + esc(p.talhao) : ""}`)),
+    mortes: d.mortes.filter(p => p.lat != null).map(p => circ(p.lat, p.lng, "#dc2626", `<b>${fmtN(p.quantidade, 0)} cab. · ${esc(p.causa || "")}</b><br>${fmtData(p.data)} · ${esc(p.loteNome || "")}`))
+  };
+  document.querySelectorAll("[data-pontos]").forEach(cb => { const g = cb.dataset.pontos; camPontos[g] = L.layerGroup(grupos[g]); if(cb.checked) camPontos[g].addTo(mapa); });
+  // legenda
+  const it = (cor, t) => `<span><i style="background:${cor}"></i>${t}</span>`;
+  $("mapaLegenda").innerHTML = modo === "atividade" ? it("#f2c200", "Agricultura") + it("#3ddc84", "Pastagem") + it("#a3e635", "Pastagem nativa") + it("#15803d", "Reserva")
+    : modo === "aplicacoes" ? (maxA ? AZUIS.map((c, i) => it(c, i === 0 ? "poucas" : i === 3 ? `até ${maxA}` : "")).join("") : "<span class='mudo'>Nenhuma aplicação no período.</span>")
+    : modo === "monitoramento" ? (maxM ? LARANJAS.map((c, i) => it(c, i === 0 ? "poucos" : i === 3 ? `até ${maxM} registros` : "")).join("") : "<span class='mudo'>Nenhum monitoramento no período.</span>")
+    : it("#2563eb", "Com lote agora") + it("#e2e8f0", "Livre");
+  $("mapa").classList.toggle("sem-rotulos", mapa.getZoom() < 13 || !$("mapaRotulos").checked);
+  if(!d.geo.talhoes && !d.geo.perimetro) $("mapaInfo").innerHTML = "<span class='mudo'>Esta fazenda ainda não tem o desenho dos talhões na pasta Dados.</span>";
+  else if(enquadrar){ const ref = camTalhoes || camPerimetro; mapa.fitBounds(ref.getBounds(), { padding: [12, 12] }); $("mapaInfo").innerHTML = "<span class='mudo'>Clique num talhão para ver o histórico no período.</span>"; }
+}
+function infoTalhao(p){
+  const d = dadosMapa, n = nomeGeo(p), k = normNome(n);
+  const doT = rows => rows.filter(r => String(r.talhaoNome || "").split(",").some(x => normNome(x) === k)).sort((a, b) => String(b.data || b.dataEmissao).localeCompare(String(a.data || a.dataEmissao)));
+  const bloco = (titulo, rows, linha) => rows.length ? `<div class="info-b"><b>${titulo} (${rows.length})</b>${rows.slice(0, 12).map(r => `<div>${linha(r)}</div>`).join("")}${rows.length > 12 ? `<div class="mudo">e mais ${rows.length - 12}...</div>` : ""}</div>` : "";
+  const lotes = d.lotes.filter(l => normNome(l.talhaoNome) === k);
+  const html = `<div class="info-tit">${esc(n || "Área sem nome")}</div>
+    <div class="mudo">${[p.Retiro && "Retiro " + esc(p.Retiro), esc(p.Atividade || ""), p.Area != null && fmtN(p.Area, 2) + " ha"].filter(Boolean).join(" · ")}</div>
+    ${lotes.length ? `<div class="info-b"><b>Lotes agora</b>${lotes.map(l => `<div>${esc(l.nome)} · ${fmtN(l.quantidade, 0)} cab.${l.talhaoDesde ? " desde " + fmtData(l.talhaoDesde) : ""}</div>`).join("")}</div>` : ""}
+    ${bloco("Aplicações", doT(d.apl), r => `${fmtData(r.data)} · ${esc(r.produtoNome)} · ${fmtN(r.qtdTotal)} ${esc(r.unidade || "")}`)}
+    ${bloco("Receituários", doT(d.rec), r => `${fmtData(r.dataEmissao)} · nº ${esc(r.numero ?? "")} · ${esc((r.produtos || []).map(x => x.produtoNome).join(", "))}`)}
+    ${bloco("Monitoramento", doT(d.mon), r => `${fmtData(r.data)} · ${esc(r.alvoNome)} · ${fmtN(r.quantidade)}`)}
+    ${bloco("Preparo de solo", doT(d.prep), r => `${fmtData(r.data)} · ${esc(r.tipoServico)}`)}
+    ${bloco("Reforma de pasto", doT(d.ref), r => `${fmtData(r.data)} · ${esc(r.tipoServico)}${r.semente ? " · " + esc(r.semente) : ""}`)}
+    ${bloco("Suplementação", doT(d.sup), r => `${fmtData(r.data)} · ${esc(r.tipo)} · ${fmtN(r.quantidadeKg, 0)} kg`)}`;
+  $("mapaInfo").innerHTML = html.includes("info-b") ? html : html + "<div class='mudo' style='margin-top:8px'>Nada lançado neste talhão no período.</div>";
+}
+document.querySelectorAll("input[name=modoMapa]").forEach(r => r.onchange = () => desenharMapa(false));
+document.querySelectorAll("[data-pontos]").forEach(cb => cb.onchange = () => { const c = camPontos[cb.dataset.pontos]; if(c) cb.checked ? c.addTo(mapa) : mapa.removeLayer(c); });
+$("mapaRotulos").onchange = () => $("mapa").classList.toggle("sem-rotulos", !$("mapaRotulos").checked || mapa.getZoom() < 13);
+
+// ---------------------------------------------------------------- ESTOQUE AUXILIAR
+let estoqueAtual = null; // { itens, movs, semEntrada }
+const chaveProd = (p, u) => normProd(p) + "|" + normUn(u);
+const idDoc = k => k.replace(/[^A-Za-z0-9|]/g, "_").replace(/\|/g, "__").slice(0, 140) || "x";
+async function calcularEstoque(fid){
+  const insumos = RELS.find(r => r.id === "insumos");
+  const [movs, minimos, usos] = await Promise.all([ler(fid, "estoque"), ler(fid, "estoqueMinimos").catch(() => []), insumos.carregar(fid, "2000-01-01", "2999-12-31")]);
+  const m = {};
+  movs.forEach(r => {
+    const k = chaveProd(r.produto, r.unidade);
+    const it = (m[k] ||= { chave: k, produto: r.produto, unidade: r.unidade, entradas: 0, ajustes: 0, usado: 0, inicio: r.data, validades: [] });
+    if(r.tipo === "ajuste") it.ajustes += Number(r.quantidade) || 0; else it.entradas += Number(r.quantidade) || 0;
+    if(r.data < it.inicio) it.inicio = r.data;
+    if(r.tipo !== "ajuste" && r.validade) it.validades.push(r.validade);
+  });
+  const semEntrada = new Set();
+  usos.forEach(u => { if(!u.qtd) return; const it = m[chaveProd(u.produto, u.unidade)]; if(it){ if(u.data >= it.inicio) it.usado += u.qtd; } else semEntrada.add(u.produto); });
+  const mins = {}; minimos.forEach(x => mins[x.chave] = x.minimo);
+  const lim = iso(new Date(Date.now() + 60 * 86400000)), h = hoje();
+  const itens = Object.values(m).map(it => {
+    const saldo = it.entradas + it.ajustes - it.usado, minimo = mins[it.chave] ?? null;
+    const futuras = it.validades.filter(v => v >= h).sort(), vencidas = it.validades.filter(v => v < h);
+    const proxVal = futuras[0] || null;
+    const sit = saldo <= 0 ? "Zerado" : (minimo != null && saldo < minimo) ? "Abaixo do mínimo" : "OK";
+    return { ...it, saldo, minimo, proxVal, vencendo: proxVal && proxVal <= lim, vencidas: vencidas.length, sit };
+  }).sort((a, b) => a.produto.localeCompare(b.produto));
+  return { itens, movs: movs.sort((a, b) => b.data.localeCompare(a.data)), semEntrada: [...semEntrada].sort() };
+}
+async function carregarEstoque(){
+  const fid = fidAtual(); if(!fid) return;
+  carregarCatalogo();
+  if(!$("enData").value) $("enData").value = hoje();
+  if(!$("ajData").value) $("ajData").value = hoje();
+  $("carregando").style.display = "block";
+  try{ estoqueAtual = await calcularEstoque(fid); }
+  catch(e){ estoqueAtual = null; $("estSaldo").innerHTML = `<div class='vazio'>Não foi possível ler o estoque (${esc(e.code || e.message)}). Confira se as regras novas do Firestore foram publicadas.</div>`; return; }
+  finally{ $("carregando").style.display = "none"; }
+  desenharEstoque();
+}
+function desenharEstoque(){
+  const e = estoqueAtual; if(!e) return;
+  $("estKpis").innerHTML = [["Produtos acompanhados", e.itens.length, ""], ["Abaixo do mínimo ou zerados", e.itens.filter(i => i.sit !== "OK").length, ""],
+    ["Vencendo em 60 dias", e.itens.filter(i => i.vencendo).length, ""], ["Lotes vencidos", e.itens.reduce((s, i) => s + i.vencidas, 0), "entradas com validade passada"]]
+    .map(([l, v, s]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`).join("");
+  const b = $("estBusca").value.trim().toLowerCase();
+  const itens = e.itens.filter(i => !b || i.produto.toLowerCase().includes(b));
+  $("estSaldo").innerHTML = !itens.length ? "<div class='vazio'>Nenhum produto no estoque auxiliar ainda. Registre a primeira entrada abaixo.</div>" :
+    `<table><thead><tr><th>Produto</th><th>Unidade</th><th class="num">Entradas</th><th class="num">Usado no campo</th><th class="num">Ajustes</th><th class="num">Saldo</th><th class="num">Mínimo</th><th>Situação</th><th>Próxima validade</th></tr></thead><tbody>` +
+    itens.map(i => `<tr><td>${esc(i.produto)}</td><td>${esc(i.unidade)}</td><td class="num">${fmtN(i.entradas)}</td><td class="num">${fmtN(i.usado)}</td><td class="num">${i.ajustes ? fmtN(i.ajustes) : ""}</td>
+      <td class="num"><b>${fmtN(i.saldo)}</b></td><td class="num"><input class="in-min" data-k="${esc(i.chave)}" data-p="${esc(i.produto)}" data-u="${esc(i.unidade)}" value="${i.minimo ?? ""}" inputmode="decimal" placeholder="—"></td>
+      <td><span class="tag ${i.sit === "OK" ? "ok" : i.sit === "Zerado" ? "atr" : "pend"}">${i.sit}</span></td>
+      <td>${i.proxVal ? `<span class="${i.vencendo ? "tag pend" : ""}">${fmtData(i.proxVal)}</span>` : ""}${i.vencidas ? ` <span class="tag atr">${i.vencidas} vencido(s)</span>` : ""}</td></tr>`).join("") + "</tbody></table>";
+  $("estSaldo").querySelectorAll(".in-min").forEach(inp => inp.onchange = async () => {
+    const v = parseFloat(inp.value.replace(",", ".")), fid = fidAtual();
+    try{ await setDoc(doc(db, "fazendas", fid, "estoqueMinimos", idDoc(inp.dataset.k)), { chave: inp.dataset.k, produto: inp.dataset.p, unidade: inp.dataset.u, minimo: Number.isFinite(v) ? v : null }); }
+    catch(err){ alertaErro(err); return; }
+    const it = e.itens.find(x => x.chave === inp.dataset.k); it.minimo = Number.isFinite(v) ? v : null;
+    it.sit = it.saldo <= 0 ? "Zerado" : (it.minimo != null && it.saldo < it.minimo) ? "Abaixo do mínimo" : "OK"; desenharEstoque();
+  });
+  $("estSemEntrada").textContent = e.semEntrada.length ? `Usados no app e ainda sem entrada aqui: ${e.semEntrada.slice(0, 15).join(", ")}${e.semEntrada.length > 15 ? ` e mais ${e.semEntrada.length - 15}` : ""}.` : "";
+  $("ajProduto").innerHTML = `<option value="">Escolha...</option>` + e.itens.map(i => `<option value="${esc(i.chave)}">${esc(i.produto)} (${esc(i.unidade)})</option>`).join("");
+  $("ajSaldo").value = "";
+  $("estMovs").innerHTML = !e.movs.length ? "<div class='vazio'>Nenhuma entrada ainda.</div>" :
+    `<table><thead><tr><th>Data</th><th>Tipo</th><th>Produto</th><th class="num">Quantidade</th><th>Unidade</th><th>Nota fiscal</th><th>Lote</th><th>Validade</th><th>Observação</th>${isAdmin ? "<th></th>" : ""}</tr></thead><tbody>` +
+    e.movs.map(m => `<tr><td>${fmtData(m.data)}</td><td>${m.tipo === "ajuste" ? "Ajuste" : "Entrada"}</td><td>${esc(m.produto)}</td><td class="num">${fmtN(m.quantidade)}</td><td>${esc(m.unidade)}</td>
+      <td>${esc(m.nota || "")}</td><td>${esc(m.lote || "")}</td><td>${fmtData(m.validade || "")}</td><td>${esc(m.obs || "")}</td>${isAdmin ? `<td><button class="lix" data-id="${m.id}" title="Excluir">🗑️</button></td>` : ""}</tr>`).join("") + "</tbody></table>";
+  $("estMovs").querySelectorAll(".lix").forEach(bt => bt.onclick = async () => {
+    if(!confirm("Excluir este lançamento do estoque?")) return;
+    try{ await deleteDoc(doc(db, "fazendas", fidAtual(), "estoque", bt.dataset.id)); carregarEstoque(); } catch(err){ alertaErro(err); }
+  });
+}
+function alertaErro(e){ alert("Não foi possível salvar: " + (e.code === "permission-denied" ? "sem permissão. As regras novas do Firestore precisam ser publicadas." : (e.message || e))); }
+$("estBusca").oninput = desenharEstoque;
+$("ajProduto").onchange = () => { const it = estoqueAtual?.itens.find(i => i.chave === $("ajProduto").value); $("ajSaldo").value = it ? fmtN(it.saldo) + " " + it.unidade : ""; };
+$("btnEnSalvar").onclick = async () => {
+  const produto = $("enProduto").value.trim(), qtd = parseFloat($("enQtd").value.replace(",", "."));
+  $("enErr").textContent = "";
+  if(!produto || !(qtd > 0) || !$("enData").value){ $("enErr").textContent = "Informe produto, quantidade e data."; return; }
+  $("btnEnSalvar").disabled = true;
+  try{
+    await addDoc(collection(db, "fazendas", fidAtual(), "estoque"), { tipo: "entrada", produto, unidade: $("enUnidade").value, quantidade: qtd, data: $("enData").value,
+      nota: $("enNota").value.trim() || null, lote: $("enLote").value.trim() || null, validade: $("enValidade").value || null, obs: $("enObs").value.trim() || null,
+      usuario: auth.currentUser.email, criadoEm: serverTimestamp() });
+    ["enProduto", "enQtd", "enNota", "enLote", "enValidade", "enObs"].forEach(id => $(id).value = "");
+    await carregarEstoque();
+  }catch(e){ alertaErro(e); } finally{ $("btnEnSalvar").disabled = false; }
+};
+$("btnAjSalvar").onclick = async () => {
+  const it = estoqueAtual?.itens.find(i => i.chave === $("ajProduto").value), cont = parseFloat($("ajContagem").value.replace(",", "."));
+  $("ajErr").textContent = "";
+  if(!it || !Number.isFinite(cont) || cont < 0){ $("ajErr").textContent = "Escolha o produto e informe a contagem."; return; }
+  const dif = Math.round((cont - it.saldo) * 1000) / 1000;
+  if(dif === 0){ $("ajErr").textContent = "A contagem bate com o saldo, nada a ajustar."; return; }
+  $("btnAjSalvar").disabled = true;
+  try{
+    await addDoc(collection(db, "fazendas", fidAtual(), "estoque"), { tipo: "ajuste", produto: it.produto, unidade: it.unidade, quantidade: dif, contagem: cont, data: $("ajData").value || hoje(),
+      obs: $("ajObs").value.trim() || null, usuario: auth.currentUser.email, criadoEm: serverTimestamp() });
+    $("ajContagem").value = ""; $("ajObs").value = "";
+    await carregarEstoque();
+  }catch(e){ alertaErro(e); } finally{ $("btnAjSalvar").disabled = false; }
+};
+$("btnEstUso").onclick = () => { relAtual = RELS.find(r => r.id === "insumos"); ordem = null; preset("mes"); irVisao("rel"); };
+$("btnEstExcel").onclick = () => {
+  if(!estoqueAtual) return;
+  const wb = XLSX.utils.book_new();
+  const ws1 = XLSX.utils.aoa_to_sheet([["Produto", "Unidade", "Entradas", "Usado no campo", "Ajustes", "Saldo", "Mínimo", "Situação", "Próxima validade"],
+    ...estoqueAtual.itens.map(i => [i.produto, i.unidade, i.entradas, i.usado, i.ajustes, Math.round(i.saldo * 1000) / 1000, i.minimo ?? "", i.sit, fmtData(i.proxVal || "")])]);
+  const ws2 = XLSX.utils.aoa_to_sheet([["Data", "Tipo", "Produto", "Quantidade", "Unidade", "Nota fiscal", "Lote", "Validade", "Observação"],
+    ...estoqueAtual.movs.map(m => [fmtData(m.data), m.tipo === "ajuste" ? "Ajuste" : "Entrada", m.produto, m.quantidade, m.unidade, m.nota || "", m.lote || "", fmtData(m.validade || ""), m.obs || ""])]);
+  [ws1, ws2].forEach(ws => ws["!cols"] = Array(9).fill({ wch: 16 }));
+  XLSX.utils.book_append_sheet(wb, ws1, "Saldo"); XLSX.utils.book_append_sheet(wb, ws2, "Entradas e ajustes");
+  XLSX.writeFile(wb, `Estoque auxiliar ${fidAtual().toUpperCase()} ${hoje()}.xlsx`);
+};
+
+// ---------------------------------------------------------------- PLANEJAMENTO
+let planAtual = null, talhoesPlan = [];
+function opcoesSafra(){
+  const h = new Date(), a = h.getMonth() >= 6 ? h.getFullYear() : h.getFullYear() - 1;
+  $("fSafra").innerHTML = [a - 1, a, a + 1].map(y => `<option value="${y}">Safra ${y}/${String(y + 1).slice(2)}</option>`).join("");
+  $("fSafra").value = a;
+}
+const safraRange = () => { const y = +$("fSafra").value; return [`${y}-07-01`, `${y + 1}-06-30`]; };
+$("fSafra").onchange = () => carregarPlan();
+async function carregarPlan(){
+  const fid = fidAtual(); if(!fid) return;
+  carregarCatalogo();
+  const [de, ate] = safraRange();
+  if(!$("plData").value) $("plData").value = hoje();
+  $("carregando").style.display = "block";
+  try{
+    const insumos = RELS.find(r => r.id === "insumos");
+    const [itens, usos, tal, est] = await Promise.all([ler(fid, "planejamentos"), insumos.carregar(fid, de, ate), listaTalhoes(fid), calcularEstoque(fid).catch(() => null)]);
+    talhoesPlan = tal;
+    planAtual = { itens: itens.filter(i => i.safra === $("fSafra").value), usos, estoque: est };
+  }catch(e){
+    planAtual = null; $("plTabela").innerHTML = `<div class='vazio'>Não foi possível ler o planejamento (${esc(e.code || e.message)}). Confira se as regras novas do Firestore foram publicadas.</div>`; return;
+  }finally{ $("carregando").style.display = "none"; }
+  montarTalhoesPlan(); desenharPlan();
+}
+function montarTalhoesPlan(){
+  const b = normNome($("plTalBusca").value);
+  const marcados = new Set([...document.querySelectorAll("#plTalhoes input:checked")].map(i => i.value));
+  $("plTalhoes").innerHTML = talhoesPlan.length ? talhoesPlan.map((t, i) => `<label class="chk" style="${b && !normNome(t.nome + (t.retiro || "")).includes(b) ? "display:none" : ""}"><input type="checkbox" value="${i}" ${marcados.has(String(i)) ? "checked" : ""}>
+      ${esc(t.nome)}${t.retiro ? ` <span class="mudo">· ${esc(t.retiro)}</span>` : ""}<span class="mudo" style="margin-left:auto">${t.areaHa ? fmtN(t.areaHa, 1) + " ha" : ""}</span></label>`).join("")
+    : "<div class='mudo'>Nenhum talhão cadastrado nesta fazenda.</div>";
+  $("plTalhoes").querySelectorAll("input").forEach(i => i.onchange = resumoTalPlan); resumoTalPlan();
+}
+function talSel(){ return [...document.querySelectorAll("#plTalhoes input:checked")].map(i => talhoesPlan[+i.value]); }
+function resumoTalPlan(){ const s = talSel(); $("plTalResumo").textContent = s.length ? `${s.length} selecionado(s) · ${fmtN(somar(s, t => t.areaHa), 1)} ha` : ""; }
+$("plTalBusca").oninput = montarTalhoesPlan;
+$("plTodos").onclick = e => { e.preventDefault(); document.querySelectorAll("#plTalhoes label").forEach(l => { if(l.style.display !== "none") l.querySelector("input").checked = true; }); resumoTalPlan(); };
+$("plNenhum").onclick = e => { e.preventDefault(); document.querySelectorAll("#plTalhoes input").forEach(i => i.checked = false); resumoTalPlan(); };
+$("btnPlSalvar").onclick = async () => {
+  const sel = talSel(), produto = $("plProduto").value.trim(), dose = parseFloat($("plDose").value.replace(",", "."));
+  $("plErr").textContent = "";
+  if(!sel.length){ $("plErr").textContent = "Marque ao menos um talhão."; return; }
+  if(!produto || !(dose > 0)){ $("plErr").textContent = "Informe produto e dose por ha."; return; }
+  const semArea = sel.filter(t => !t.areaHa);
+  if(semArea.length && !confirm(`${semArea.length} talhão(ões) sem área cadastrada: o previsto deles fica sem quantidade. Continuar?`)) return;
+  $("btnPlSalvar").disabled = true;
+  try{
+    const fid = fidAtual();
+    await Promise.all(sel.map(t => addDoc(collection(db, "fazendas", fid, "planejamentos"), {
+      safra: $("fSafra").value, talhaoNome: t.nome, areaHa: t.areaHa || null, cultura: $("plCultura").value.trim() || null, operacao: $("plOperacao").value,
+      produto, doseHa: dose, unidade: $("plUnidade").value, dataPrevista: $("plData").value || null, obs: $("plObs").value.trim() || null,
+      usuario: auth.currentUser.email, criadoEm: serverTimestamp() })));
+    $("plProduto").value = ""; $("plDose").value = ""; $("plObs").value = "";
+    await carregarPlan();
+  }catch(e){ alertaErro(e); } finally{ $("btnPlSalvar").disabled = false; }
+};
+function linhasPlan(){
+  const p = planAtual; if(!p) return [];
+  const real = {};
+  p.usos.forEach(u => { const k = normNome(u.talhaoNome) + "|" + normProd(u.produto); real[k] = (real[k] || 0) + (Number(u.qtd) || 0); });
+  const h = hoje();
+  return p.itens.map(i => {
+    const prev = i.areaHa ? i.doseHa * i.areaHa : null, feito = real[normNome(i.talhaoNome) + "|" + normProd(i.produto)] || 0;
+    const pct = prev ? feito / prev : null;
+    const sit = pct != null && pct >= 0.95 ? "Feito" : feito > 0 ? "Parcial" : (i.dataPrevista && i.dataPrevista < h ? "Atrasado" : "Pendente");
+    return { ...i, prev, feito, pct, sit };
+  }).sort((a, b) => String(a.dataPrevista || "9").localeCompare(String(b.dataPrevista || "9")) || a.talhaoNome.localeCompare(b.talhaoNome, "pt-BR", { numeric: true }));
+}
+function desenharPlan(){
+  const todas = linhasPlan();
+  const area = {}; todas.forEach(l => area[normNome(l.talhaoNome)] = l.areaHa || 0);
+  $("plKpis").innerHTML = [["Operações planejadas", todas.length, ""], ["Concluídas", todas.filter(l => l.sit === "Feito").length, todas.length ? fmtN(todas.filter(l => l.sit === "Feito").length / todas.length * 100, 0) + "% do total" : ""],
+    ["Atrasadas", todas.filter(l => l.sit === "Atrasado").length, "data prevista já passou"], ["Área planejada", fmtN(Object.values(area).reduce((a, b) => a + b, 0), 1) + " ha", Object.keys(area).length + " talhão(ões)"]]
+    .map(([l, v, s]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`).join("");
+  const fs = $("plFiltroSit").value, b = $("plBusca").value.trim().toLowerCase();
+  const rows = todas.filter(l => (!fs || l.sit === fs) && (!b || [l.talhaoNome, l.produto, l.operacao, l.cultura].join(" ").toLowerCase().includes(b)));
+  const cls = s => s === "Feito" ? "ok" : s === "Atrasado" ? "atr" : "pend";
+  $("plTabela").innerHTML = !rows.length ? `<div class='vazio'>${todas.length ? "Nada com esse filtro." : "Nada planejado nesta safra ainda. Use o formulário acima."}</div>` :
+    `<table><thead><tr><th>Data prevista</th><th>Talhão</th><th>Cultura</th><th>Operação</th><th>Produto</th><th class="num">Dose/ha</th><th class="num">Área (ha)</th><th class="num">Previsto</th><th class="num">Realizado</th><th>Andamento</th><th>Situação</th><th></th></tr></thead><tbody>` +
+    rows.map(l => `<tr><td>${fmtData(l.dataPrevista || "")}</td><td>${esc(l.talhaoNome)}</td><td>${esc(l.cultura || "")}</td><td>${esc(l.operacao || "")}</td><td>${esc(l.produto)}</td>
+      <td class="num">${fmtN(l.doseHa, 3)} ${esc(l.unidade)}</td><td class="num">${fmtN(l.areaHa, 2)}</td><td class="num">${l.prev != null ? fmtN(l.prev) + " " + esc(l.unidade) : "—"}</td>
+      <td class="num">${l.feito ? fmtN(l.feito) + " " + esc(l.unidade) : ""}</td>
+      <td><div class="barra"><i style="width:${Math.min(100, (l.pct || 0) * 100)}%"></i></div></td><td><span class="tag ${cls(l.sit)}">${l.sit}</span></td>
+      <td><button class="lix" data-id="${l.id}" title="Excluir do planejamento">🗑️</button></td></tr>`).join("") + "</tbody></table>";
+  $("plTabela").querySelectorAll(".lix").forEach(bt => bt.onclick = async () => {
+    if(!confirm("Excluir esta operação do planejamento?")) return;
+    try{ await deleteDoc(doc(db, "fazendas", fidAtual(), "planejamentos", bt.dataset.id)); carregarPlan(); } catch(err){ alertaErro(err); }
+  });
+  // necessidade de compra
+  const falta = {};
+  todas.forEach(l => { if(l.prev == null) return; const r = l.prev - l.feito; if(r <= 0) return; const k = chaveProd(l.produto, l.unidade); (falta[k] ||= { produto: l.produto, unidade: l.unidade, falta: 0 }).falta += r; });
+  const est = {}; (planAtual?.estoque?.itens || []).forEach(i => est[i.chave] = i.saldo);
+  const compra = Object.entries(falta).map(([k, f]) => ({ ...f, saldo: est[k] ?? null, comprar: Math.max(0, f.falta - Math.max(0, est[k] ?? 0)) })).sort((a, b) => a.produto.localeCompare(b.produto));
+  $("plCompra").innerHTML = !compra.length ? "<div class='vazio'>Nada pendente para comprar.</div>" :
+    `<table><thead><tr><th>Produto</th><th>Unidade</th><th class="num">Falta aplicar</th><th class="num">Saldo auxiliar</th><th class="num">Comprar</th></tr></thead><tbody>` +
+    compra.map(c => `<tr><td>${esc(c.produto)}</td><td>${esc(c.unidade)}</td><td class="num">${fmtN(c.falta)}</td><td class="num">${c.saldo != null ? fmtN(c.saldo) : "<span class='mudo'>sem estoque</span>"}</td><td class="num"><b>${c.comprar ? fmtN(c.comprar) : "—"}</b></td></tr>`).join("") + "</tbody></table>";
+  planAtual.compra = compra; planAtual.linhas = todas;
+}
+$("plFiltroSit").onchange = desenharPlan; $("plBusca").oninput = desenharPlan;
+$("btnPlExcel").onclick = () => {
+  if(!planAtual?.linhas) return;
+  const wb = XLSX.utils.book_new();
+  const ws1 = XLSX.utils.aoa_to_sheet([["Data prevista", "Talhão", "Cultura", "Operação", "Produto", "Dose/ha", "Unidade", "Área (ha)", "Previsto", "Realizado", "Andamento (%)", "Situação", "Observação"],
+    ...planAtual.linhas.map(l => [fmtData(l.dataPrevista || ""), l.talhaoNome, l.cultura || "", l.operacao || "", l.produto, l.doseHa, l.unidade, l.areaHa ?? "", l.prev != null ? Math.round(l.prev * 100) / 100 : "",
+      Math.round(l.feito * 100) / 100, l.pct != null ? Math.round(l.pct * 100) : "", l.sit, l.obs || ""])]);
+  const ws2 = XLSX.utils.aoa_to_sheet([["Produto", "Unidade", "Falta aplicar", "Saldo auxiliar", "Comprar"], ...planAtual.compra.map(c => [c.produto, c.unidade, Math.round(c.falta * 100) / 100, c.saldo ?? "", Math.round(c.comprar * 100) / 100])]);
+  ws1["!cols"] = Array(13).fill({ wch: 15 }); ws2["!cols"] = Array(5).fill({ wch: 18 });
+  XLSX.utils.book_append_sheet(wb, ws1, "Planejado x realizado"); XLSX.utils.book_append_sheet(wb, ws2, "Necessidade de compra");
+  XLSX.writeFile(wb, `Planejamento ${fidAtual().toUpperCase()} safra ${$("fSafra").value}.xlsx`);
+};
+opcoesSafra();
 </script>
 </body>
 </html>

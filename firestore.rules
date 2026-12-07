@@ -139,6 +139,21 @@ service cloud.firestore {
         allow update, delete: if isAdmin();
       }
 
+      // Versão escritório — estoque auxiliar (apoio à baixa no Datasul) e planejamento de safra.
+      // Entradas/ajustes: a fazenda lança e corrige, excluir só o admin.
+      match /estoque/{id} {
+        allow read: if isFarmUser(fazendaId) || isAdmin();
+        allow create, update: if isFarmUser(fazendaId) || isAdmin();
+        allow delete: if isAdmin();
+      }
+      match /estoqueMinimos/{id} {
+        allow read, write: if isFarmUser(fazendaId) || isAdmin();
+      }
+      // Planejamento é previsão, não registro: a fazenda pode criar, corrigir e excluir.
+      match /planejamentos/{id} {
+        allow read, write: if isFarmUser(fazendaId) || isAdmin();
+      }
+
       // Alertas de desmatamento (DETER) e queimadas (BDQueimadas), gravados pelo robô
       // do GitHub Actions via conta de serviço (Admin SDK — ignora estas regras na gravação).
       // A fazenda só pode marcar como lido (update); quem cria/apaga é o admin/robô.
