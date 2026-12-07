@@ -496,7 +496,7 @@
     <!-- ===== Indicadores (painel do Google Apps Script) ===== -->
     <div id="view-indic" style="display:none">
       <div class="painel" style="padding:0;overflow:hidden">
-        <iframe id="indicFrame" title="Indicadores" style="width:100%;height:calc(100vh - 170px);min-height:560px;border:0;display:block"></iframe>
+        <iframe id="indicFrame" title="Mercado" style="width:100%;height:calc(100vh - 170px);min-height:560px;border:0;display:block"></iframe>
       </div>
       <div class="mudo">Se o painel não aparecer acima, <a href="https://script.google.com/macros/s/AKfycbzmjHNIw00FP27Cucf3YIdITlWgnv-Tsxz8_x-nprUVW9Zc2MOXuRPj6RMzHC1mwDifog/exec" target="_blank" rel="noopener">abra os indicadores em outra aba</a>.</div>
     </div>
@@ -819,7 +819,7 @@ let usuario = null, isAdmin = false, relAtual = RELS[0], linhasAtuais = [], cols
 
 // menu lateral em grupos, como no app de campo (Agricultura, Pecuária...)
 const MENU = [
-  { item: ["view", "indic", "📊 Indicadores"] },
+  { item: ["view", "indic", "📈 Mercado"] },
   { item: ["rel", "chuva", "🌧️ Chuva"] },
   { grupo: "🌱 Agricultura", itens: [["view", "safra", "Safras"], ["view", "plan", "Planejamento"], ["rel", "aplicacoes", "Aplicações"], ["rel", "receituarios", "Receituários"], ["rel", "monitoramento", "Monitoramento"], ["rel", "preparo", "Preparo de solo"]] },
   { grupo: "🐂 Pecuária", itens: [["view", "repro", "Reprodução (IATF)"], ["rel", "movimentacoes", "Movimentações"], ["rel", "pesagens", "Pesagens e GMD"], ["rel", "sanitario", "Sanitário"], ["rel", "mortalidade", "Mortalidade"], ["rel", "suplementacao", "Suplementação"], ["rel", "reforma", "Reforma de pasto"]] },
@@ -1107,7 +1107,7 @@ onAuthStateChanged(auth, async user => {
 // =====================================================================
 const VISOES = {
   adm:     { titulo: "Administração", desc: "Usuários, agrônomos e veterinários, pluviômetros e talhões." },
-  indic:   { titulo: "Indicadores", desc: "Painel de indicadores (Google), o mesmo do app de campo." },
+  indic:   { titulo: "Mercado", desc: "" },
   repro:   { titulo: "Reprodução", desc: "Estação de monta: IATF, repasse com touro, diagnóstico de gestação e nascimentos previstos." },
   safra:   { titulo: "Safras", desc: "Acompanhamento de cada talhão na safra: plantio, chuva, monitoramento, aplicações, NDVI e colheita." },
   mapa:    { titulo: "Mapas", desc: "Talhões da fazenda com o que aconteceu no período. Clique num talhão para ver o histórico." },
