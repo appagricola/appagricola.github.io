@@ -49,6 +49,14 @@
   aside button{white-space:nowrap;background:none;border:none;color:inherit;text-align:left;padding:8px 10px;border-radius:8px;font-size:13.5px;display:flex;gap:8px;align-items:center}
   aside button:hover{background:rgba(255,255,255,.06)}
   aside button.ativo{background:rgba(56,189,248,.16);color:#fff;font-weight:600}
+  #menu .grupo-menu{margin:2px 0}
+  #menu .grupo-bt{width:100%;font-weight:600;color:#fff}
+  #menu .seta-g{margin-left:auto;transition:transform .15s;font-size:16px;opacity:.7}
+  #menu .grupo-menu.aberto .seta-g{transform:rotate(90deg)}
+  #menu .grupo-itens{display:none;padding:2px 0 6px 14px;border-left:1px solid rgba(255,255,255,.12);margin-left:16px}
+  #menu .grupo-menu.aberto .grupo-itens{display:block}
+  #menu .sub-item{width:100%;font-size:13px;padding:6px 10px}
+  #menu > button{width:100%;font-weight:600;color:#fff}
   aside .rodape{margin-top:auto;font-size:12px;color:#8FA6C1;padding:8px}
   aside .rodape a{color:#8FA6C1}
   main{padding:22px 28px 40px;min-width:0}
@@ -96,8 +104,9 @@
   .info-tit{font-family:var(--font-display);font-weight:600;font-size:16px}
   .info-b{margin-top:10px;border-top:1px solid var(--border);padding-top:8px}
   .info-b div{padding:2px 0;color:var(--text-soft)}
-  .leaflet-tooltip.rotulo-talhao{background:transparent;border:none;box-shadow:none;padding:0;color:#fff;font-weight:700;font-size:12px;font-family:var(--font-body);
-    text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 4px rgba(0,0,0,.8)}
+  .leaflet-tooltip.rotulo-talhao{background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important;color:#000;font:700 12px/1 Arial,Helvetica,sans-serif;
+    white-space:nowrap;-webkit-font-smoothing:auto;
+    text-shadow:1.5px 0 0 #fff,-1.5px 0 0 #fff,0 1.5px 0 #fff,0 -1.5px 0 #fff,1px 1px 0 #fff,-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff}
   .leaflet-tooltip.rotulo-talhao::before{display:none}
   .sem-rotulos .rotulo-talhao{display:none}
   .dois{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -166,15 +175,7 @@
   <aside>
     <div class="marca">APP-AGRO</div>
     <div class="sub" id="quemEntrou">Escritório</div>
-    <div class="grupo">Relatórios</div>
-    <div id="menuRel"></div>
-    <div class="grupo">Gestão</div>
-    <div id="menuMod">
-      <button data-view="safra">🌾 Safras</button>
-      <button data-view="mapa">🗺️ Mapas</button>
-      <button data-view="estoque">📦 Estoque auxiliar</button>
-      <button data-view="plan">📅 Planejamento</button>
-    </div>
+    <nav id="menu"></nav>
     <div class="rodape">
       <a href="index.html">Abrir o app de campo</a><br><br>
       <a href="#" id="btnSair">Sair</a>
@@ -673,9 +674,26 @@ async function carregarDados(rel, fids, de, ate){
 // ---------- estado da tela ----------
 let usuario = null, isAdmin = false, relAtual = RELS[0], linhasAtuais = [], colsAtuais = [], ordem = null, grafico = null;
 
+// menu lateral em grupos, como no app de campo (Agricultura, Pecuária...)
+const MENU = [
+  { item: ["rel", "chuva", "🌧️ Chuva"] },
+  { grupo: "🌱 Agricultura", itens: [["view", "safra", "Safras"], ["view", "plan", "Planejamento"], ["rel", "aplicacoes", "Aplicações"], ["rel", "receituarios", "Receituários"], ["rel", "monitoramento", "Monitoramento"], ["rel", "preparo", "Preparo de solo"]] },
+  { grupo: "🐂 Pecuária", itens: [["rel", "movimentacoes", "Movimentações"], ["rel", "pesagens", "Pesagens e GMD"], ["rel", "sanitario", "Sanitário"], ["rel", "mortalidade", "Mortalidade"], ["rel", "suplementacao", "Suplementação"], ["rel", "reforma", "Reforma de pasto"]] },
+  { grupo: "📦 Insumos", itens: [["rel", "insumos", "Insumos utilizados"], ["view", "estoque", "Estoque auxiliar"]] },
+  { item: ["view", "mapa", "🗺️ Mapas"] }
+];
+const botaoMenu = ([t, id, nome], sub) => `<button class="${sub ? "sub-item" : ""}" ${t === "rel" ? `data-rel="${id}"` : `data-view="${id}"`}>${nome}</button>`;
 function montarMenu(){
-  $("menuRel").innerHTML = RELS.map(r => `<button data-rel="${r.id}">${r.icone} ${r.nome}</button>`).join("");
-  $("menuRel").querySelectorAll("button").forEach(b => b.onclick = () => { relAtual = RELS.find(r => r.id === b.dataset.rel); ordem = null; $("fLocal").value = ""; irVisao("rel"); });
+  $("menu").innerHTML = MENU.map(m => m.item ? botaoMenu(m.item) :
+    `<div class="grupo-menu"><button class="grupo-bt">${m.grupo}<span class="seta-g">›</span></button><div class="grupo-itens">${m.itens.map(i => botaoMenu(i, true)).join("")}</div></div>`).join("");
+  $("menu").querySelectorAll(".grupo-bt").forEach(b => b.onclick = () => b.parentElement.classList.toggle("aberto"));
+  $("menu").querySelectorAll("button[data-rel]").forEach(b => b.onclick = () => { relAtual = RELS.find(r => r.id === b.dataset.rel); ordem = null; $("fLocal").value = ""; irVisao("rel"); });
+  $("menu").querySelectorAll("button[data-view]").forEach(b => b.onclick = () => irVisao(b.dataset.view));
+}
+function marcarMenu(){
+  $("menu").querySelectorAll("button[data-rel], button[data-view]").forEach(b => b.classList.toggle("ativo", visao === "rel" ? b.dataset.rel === relAtual.id : b.dataset.view === visao));
+  const ativo = $("menu").querySelector("button.ativo");
+  if(ativo) ativo.closest(".grupo-menu")?.classList.add("aberto");
 }
 function fidsSelecionados(){ const v = $("fFazenda").value; return v === "todas" ? Object.keys(FAZENDAS) : [v]; }
 function preset(p){
@@ -703,7 +721,7 @@ async function atualizar(){
 }
 async function atualizarRel(){
   const de = $("fDe").value, ate = $("fAte").value;
-  document.querySelectorAll("#menuRel button").forEach(b => b.classList.toggle("ativo", b.dataset.rel === relAtual.id));
+  marcarMenu();
   $("relTitulo").textContent = relAtual.nome; $("relDesc").textContent = relAtual.desc;
   $("lblLocal").textContent = relAtual.local?.rot || "Talhão";
   if(!de || !ate || de > ate){ $("avisoRel").innerHTML = "<div class='aviso'>Confira o período.</div>"; return; }
@@ -912,13 +930,11 @@ const normUn = u => String(u || "").trim().toLowerCase();
 const fidAtual = () => $("fFazenda").value === "todas" ? null : $("fFazenda").value;
 const avisoTodas = el => { $(el).innerHTML = "<div class='vazio'>Escolha uma fazenda no filtro acima.</div>"; };
 
-$("menuMod").querySelectorAll("button").forEach(b => b.onclick = () => irVisao(b.dataset.view));
 function irVisao(v){
   visao = v;
   if(v !== "safra") fecharFicha?.();
   ["rel", "mapa", "estoque", "plan", "safra"].forEach(k => $("view-" + k).style.display = k === v ? "" : "none");
-  document.querySelectorAll("#menuRel button").forEach(b => b.classList.toggle("ativo", v === "rel" && b.dataset.rel === relAtual.id));
-  document.querySelectorAll("#menuMod button").forEach(b => b.classList.toggle("ativo", b.dataset.view === v));
+  marcarMenu();
   $("boxPeriodo").style.display = (v === "rel" || v === "mapa") ? "contents" : "none";
   $("boxSafra").style.display = (v === "plan" || v === "safra") ? "" : "none";
   if(v !== "rel"){
