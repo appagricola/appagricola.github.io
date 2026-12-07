@@ -375,6 +375,8 @@
     </div>
     <div class="section-label">Colheita da safra</div>
     <div class="card" id="cardColLista"><div class="empty">Carregando...</div></div>
+    <div class="section-label">Romaneios lançados</div>
+    <div class="card" id="cardColRomaneios"><div class="empty">Carregando...</div></div>
   </div>
 
   <!-- ---- Reprodução: estação de monta, IATF, repasse e diagnóstico ---- -->
@@ -382,7 +384,7 @@
     <div class="section-label">Estação de monta</div>
     <div class="card">
       <select id="rpEstacao"><option value="">Carregando...</option></select>
-      <a href="#" id="rpEstExcluir" style="display:none;font-size:13px;color:#b91c1c;margin-top:10px">🗑️ Excluir esta estação</a>
+      <div id="rpEstAcoes" style="display:none;margin-top:10px;font-size:13px"><a href="#" id="rpEstEditar">✏️ Editar estação</a> &nbsp;·&nbsp; <a href="#" id="rpEstExcluir" style="color:#b91c1c">🗑️ Excluir estação</a></div>
       <div id="rpNovaBox" style="display:none">
         <label>Nome</label><input id="rpEstNome" placeholder="Ex: Estação 2026/27">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -3759,6 +3761,64 @@ const EDICAO = {
     { k:"areaHa", label:"Área (ha)", tipo:"number" },
     { k:"culturaAtual", label:"Cultura atual", tipo:"text" },
     { k:"ativo", label:"Talhão ativo (desmarque para tirar das listas)", tipo:"check" } ]},
+  cardPlaLista: { col:"ciclos", titulo:"plantio (ciclo do talhão)", excluir:true, recarregar:true,
+    avisoExcluir:"Os romaneios desse talhão continuam salvos, mas ficam sem ciclo.", campos:[
+    { k:"cultura", label:"Cultura", tipo:"text" },
+    { k:"cultivar", label:"Cultivar", tipo:"text" },
+    { k:"areaHa", label:"Área (ha)", tipo:"number" },
+    { k:"dataPlantio", label:"Data do plantio", tipo:"date" },
+    { k:"dataEmergencia", label:"Data da emergência", tipo:"date" },
+    { k:"populacao", label:"População (plantas/ha)", tipo:"number" },
+    { k:"espacamentoCm", label:"Espaçamento (cm)", tipo:"number" },
+    { k:"dataColheita", label:"Fim da colheita (vazio = ainda não colhido)", tipo:"date" },
+    { k:"obs", label:"Observação", tipo:"textarea" } ],
+    depois: (u, d) => {
+      if(!u.cultura) return "Informe a cultura.";
+      if(u.dataPlantio !== (d.dataPlantio || null)){ u.ndviSat = []; u.ndviSatVerificadoAte = null; } // o robô refaz o NDVI a partir da nova data
+    } },
+  cardColRomaneios: { col:"romaneios", titulo:"romaneio", excluir:true, recarregar:true, campos:[
+    { k:"data", label:"Data", tipo:"date" },
+    { k:"numero", label:"Nº do romaneio", tipo:"text" },
+    { k:"placa", label:"Placa", tipo:"text" },
+    { k:"destino", label:"Destino", tipo:"text" },
+    { k:"pesoLiquidoKg", label:"Peso líquido (kg)", tipo:"number" },
+    { k:"umidade", label:"Umidade (%)", tipo:"number" },
+    { k:"impureza", label:"Impureza (%)", tipo:"number" },
+    { k:"pesoArmazemKg", label:"Peso final do armazém (kg) · vazio = calcula pela umidade e impureza", tipo:"number", valor: d => d.pesoFinalInformado ? d.pesoFinalKg : null } ],
+    depois: (u) => {
+      const a = u.pesoArmazemKg; delete u.pesoArmazemKg;
+      u.pesoFinalKg = pesoFinalRomaneio(u.pesoLiquidoKg, u.umidade, u.impureza, a); u.pesoFinalInformado = a > 0;
+      if(u.placa) u.placa = u.placa.toUpperCase();
+    } },
+  rpLista: { col:"iatf", titulo:"lançamento", excluir:true, campos:[], por:{
+    iatf: { titulo:"lançamento de IATF", campos:[
+      { k:"rodada", label:"Rodada", tipo:"select", opcoes: opcoesDoSelect("rpRodada") },
+      { k:"loteId", label:"Lote", tipo:"select", opcoes: () => lotesCache.map(l=>[l.id, l.nome]), vazio:"Sem lote" },
+      { k:"categoria", label:"Categoria das fêmeas", tipo:"select", opcoes: opcoesDoSelect("rpCategoria") },
+      { k:"dataD0", label:"Data do D0", tipo:"date" },
+      { k:"dataIA", label:"Data da inseminação", tipo:"date" },
+      { k:"quantidade", label:"Quantidade inseminada", tipo:"number" },
+      { k:"touro", label:"Touro / sêmen", tipo:"text" },
+      { k:"partida", label:"Partida do sêmen", tipo:"text" },
+      { k:"inseminador", label:"Inseminador", tipo:"text" },
+      { k:"dgData", label:"Data do diagnóstico", tipo:"date" },
+      { k:"prenhes", label:"Prenhes", tipo:"number" },
+      { k:"vazias", label:"Vazias", tipo:"number" },
+      { k:"obs", label:"Observação", tipo:"textarea" } ],
+      depois: u => { if(!(u.quantidade > 0) || !u.dataIA) return "Informe a quantidade e a data da inseminação."; } },
+    repasses: { titulo:"repasse com touro", campos:[
+      { k:"origem", label:"Vacas do repasse", tipo:"select", opcoes: opcoesDoSelect("rpRepOrigem") },
+      { k:"loteId", label:"Lote", tipo:"select", opcoes: () => lotesCache.map(l=>[l.id, l.nome]), vazio:"Sem lote" },
+      { k:"categoria", label:"Categoria das fêmeas", tipo:"select", opcoes: opcoesDoSelect("rpCategoria") },
+      { k:"quantidade", label:"Vacas expostas", tipo:"number" },
+      { k:"entrada", label:"Entrada dos touros", tipo:"date" },
+      { k:"saida", label:"Saída dos touros", tipo:"date" },
+      { k:"touros", label:"Touros", tipo:"text" },
+      { k:"dgData", label:"Data do diagnóstico", tipo:"date" },
+      { k:"prenhes", label:"Prenhes", tipo:"number" },
+      { k:"vazias", label:"Vazias", tipo:"number" },
+      { k:"obs", label:"Observação", tipo:"textarea" } ],
+      depois: u => { if(!(u.quantidade > 0) || !u.entrada) return "Informe as vacas expostas e a entrada dos touros."; } } } },
   cardAdminProfissionais: { col:"profissionais", raiz:true, titulo:"profissional", excluir:true, campos:[
     { k:"nome", label:"Nome completo", tipo:"text" },
     { k:"tipo", label:"Tipo", tipo:"select", opcoes: opcoesDoSelect("adminProfTipo") },
@@ -3767,6 +3827,8 @@ const EDICAO = {
     { k:"fazendas", label:"Aparece como responsável nas fazendas (nenhuma = todas)", tipo:"fazendas" } ]}
 };
 const refRegistro = (cfg, id) => cfg.raiz ? doc(db, cfg.col, id) : doc(db, "fazendas", farmAtivo, cfg.col, id);
+// lista com registros de mais de uma coleção (ex.: IATF e repasse): o item diz a coleção em data-col
+const cfgItem = (cfg, li) => li.dataset.col && cfg.por?.[li.dataset.col] ? { ...cfg, ...cfg.por[li.dataset.col], col: li.dataset.col } : cfg;
 
 function addBotoesRegistro(card){
   const cfg = EDICAO[card.id];
@@ -3775,18 +3837,20 @@ function addBotoesRegistro(card){
     if(li.querySelector(".btn-editar") || !li.dataset.rid || li.dataset.rid === "undefined") return;
     const ed = document.createElement("button");
     ed.type = "button"; ed.className = "iconbtn btn-editar"; ed.title = "Editar"; ed.textContent = "✏️";
-    ed.onclick = (ev) => { ev.stopPropagation(); ev.preventDefault(); abrirEdicao(cfg, li.dataset.rid); };
+    ed.onclick = (ev) => { ev.stopPropagation(); ev.preventDefault(); abrirEdicao(cfgItem(cfg, li), li.dataset.rid); };
     li.appendChild(ed);
     if(!cfg.excluir || !isAdminUser) return; // excluir é sempre só da Administração
     const ex = document.createElement("button");
     ex.type = "button"; ex.className = "iconbtn btn-excluir"; ex.title = "Excluir"; ex.textContent = "🗑️";
     ex.onclick = async (ev) => {
       ev.stopPropagation(); ev.preventDefault();
-      if(!confirm(`Excluir este ${cfg.titulo}? Essa ação não pode ser desfeita.`)) return;
+      const ci = cfgItem(cfg, li);
+      if(!confirm(`Excluir este ${ci.titulo}?${ci.avisoExcluir ? " " + ci.avisoExcluir : ""} Essa ação não pode ser desfeita.`)) return;
       try{
-        await deleteDoc(refRegistro(cfg, li.dataset.rid));
+        await deleteDoc(refRegistro(ci, li.dataset.rid));
         li.remove();
         toast("Excluído.");
+        if(ci.recarregar) carregarTela(screenStack[screenStack.length-1]);
       }catch(e){
         toast(e?.code === "permission-denied" ? "Sem permissão para excluir." : "Erro ao excluir.");
       }
@@ -3817,7 +3881,7 @@ async function abrirEdicao(cfg, id){
     edicaoAtual = { cfg, id, dados };
     $("editTitulo").textContent = "Editar " + cfg.titulo;
     $("editErr").textContent = "";
-    $("editCampos").innerHTML = cfg.campos.map(c => campoEdicaoHtml(c, dados[c.k])).join("");
+    $("editCampos").innerHTML = cfg.campos.map(c => campoEdicaoHtml(c, c.valor ? c.valor(dados) : dados[c.k])).join("");
     $("editCampos").querySelectorAll("[data-prod-del]").forEach(b => b.onclick = () => b.closest(".edit-prod").remove());
     $("editModal").classList.add("aberto");
     history.pushState({ modal: true }, "");
@@ -3898,6 +3962,7 @@ $("btnEditSalvar").onclick = async () => {
     upd.horasTrabalhadas = (ini != null && fim != null && fim >= ini) ? Number((fim-ini).toFixed(2)) : null;
   }
   if(cfg.col === "receituarios" && upd.alvo !== undefined) upd.alvos = upd.alvo ? upd.alvo.split(",").map(t=>t.trim()).filter(Boolean) : [];
+  if(cfg.depois){ const erro = cfg.depois(upd, dados); if(erro){ $("editErr").textContent = erro; return; } }
   upd.editadoEm = serverTimestamp();
   upd.editadoPor = currentFid;
 
@@ -5006,8 +5071,8 @@ async function loadPlantio(fid){
   try{
     const cs = (await lerCiclos(fid, safra)).filter(c => c.dataPlantio).sort((a, b) => b.dataPlantio.localeCompare(a.dataPlantio));
     card.innerHTML = cs.length ? `<div class="gps-dica" style="margin:0 0 6px">Safra ${nomeSafra(safra)} · ${cs.length} talhão(ões) plantado(s)</div>` + cs.map(c =>
-      `<div class="hist-item" style="padding:8px 0;border-bottom:1px solid var(--border)"><b>${escAttr(c.talhaoNome)}</b> · ${escAttr(c.cultura || "")}${c.cultivar ? " · " + escAttr(c.cultivar) : ""}<br>
-       <span class="gps-dica" style="margin:0">Plantio ${fmtBR(c.dataPlantio)} · ${diasEntre(c.dataPlantio, todayStr())} dias${c.dataEmergencia ? " · emergência " + fmtBR(c.dataEmergencia) : ""}</span></div>`).join("")
+      `<div class="list-item" data-rid="${c.id}"><div class="li-main" style="flex:1"><b>${escAttr(c.talhaoNome)} · ${escAttr(c.cultura || "")}${c.cultivar ? " · " + escAttr(c.cultivar) : ""}</b>
+       <small>Plantio ${fmtBR(c.dataPlantio)} · ${diasEntre(c.dataPlantio, c.dataColheita || todayStr())} dias${c.dataEmergencia ? " · emergência " + fmtBR(c.dataEmergencia) : ""}${c.areaHa ? " · " + Number(c.areaHa).toLocaleString("pt-BR") + " ha" : ""}${c.dataColheita ? " · colhido " + fmtBR(c.dataColheita) : ""}</small></div></div>`).join("")
       : "<div class='empty'>Nenhum plantio lançado nesta safra.</div>";
   }catch(e){ card.innerHTML = "<div class='empty'>Não foi possível carregar (sem conexão ou regras não publicadas).</div>"; }
 }
@@ -5063,13 +5128,18 @@ async function loadColheita(fid){
   try{
     colCiclos = await lerCiclos(fid, safra);
     const snap = await getDocs(query(collection(db, "fazendas", fid, "romaneios"), where("safra", "==", safra)));
-    const rs = []; snap.forEach(d => rs.push(d.data()));
+    const rs = []; snap.forEach(d => rs.push({ id: d.id, ...d.data() }));
+    const fmtKg = n => n != null ? Number(n).toLocaleString("pt-BR", { maximumFractionDigits: 0 }) : "—";
+    $("cardColRomaneios").innerHTML = rs.length ? rs.slice().sort((a, b) => String(b.data).localeCompare(String(a.data))).slice(0, 60).map(r =>
+      `<div class="list-item" data-rid="${r.id}"><div class="li-main" style="flex:1"><b>${escAttr(r.talhaoNome)} · ${fmtBR(r.data)}${r.numero ? " · nº " + escAttr(r.numero) : ""}</b>
+       <small>${fmtKg(r.pesoLiquidoKg)} kg líquido${r.umidade != null ? " · " + r.umidade + "% umid." : ""}${r.impureza != null ? " · " + r.impureza + "% imp." : ""} → ${fmtKg(r.pesoFinalKg)} kg (${r.pesoFinalKg ? (r.pesoFinalKg / 60).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : "—"} sc)${r.placa ? " · " + escAttr(r.placa) : ""}</small></div></div>`).join("")
+      : "<div class='empty'>Nenhum romaneio nesta safra.</div>";
     const por = {}; rs.forEach(r => { const k = r.talhaoNome + " · " + (r.cultura || ""); (por[k] ||= { kg: 0, n: 0, area: null, ciclo: colCiclos.find(c => c.id === r.cicloId) }); por[k].kg += Number(r.pesoFinalKg) || 0; por[k].n++; });
     const fmt = (n, d = 1) => Number(n).toLocaleString("pt-BR", { maximumFractionDigits: d });
     card.innerHTML = rs.length ? Object.entries(por).sort().map(([k, v]) => { const a = v.ciclo?.areaHa; return `<div style="padding:8px 0;border-bottom:1px solid var(--border)"><b>${escAttr(k)}</b><br>
       <span class="gps-dica" style="margin:0">${v.n} romaneio(s) · ${fmt(v.kg / 60)} sc${a ? " · " + fmt(v.kg / 60 / a) + " sc/ha" : ""}${v.ciclo?.dataColheita ? " · colheita encerrada" : ""}</span></div>`; }).join("")
       : `<div class='empty'>Nenhum romaneio na safra ${nomeSafra(safra)}.</div>`;
-  }catch(e){ card.innerHTML = "<div class='empty'>Não foi possível carregar (sem conexão ou regras não publicadas).</div>"; }
+  }catch(e){ card.innerHTML = "<div class='empty'>Não foi possível carregar (sem conexão ou regras não publicadas).</div>"; $("cardColRomaneios").innerHTML = ""; }
 }
 function cicloDoTalhaoColheita(){
   const t = talhoesCache.find(x => x.id === $("colTalhao").value); if(!t) return null;
@@ -5127,6 +5197,11 @@ async function loadReproducao(fid){
   rpAtualizarDataIA();
   await rpTrocarEstacao();
 }
+$("rpEstEditar").onclick = e => {
+  e.preventDefault();
+  abrirEdicao({ col: "estacoesMonta", titulo: "estação de monta", campos: [
+    { k: "nome", label: "Nome", tipo: "text" }, { k: "inicio", label: "Início", tipo: "date" }, { k: "fim", label: "Fim", tipo: "date" }] }, $("rpEstacao").value);
+};
 $("rpEstExcluir").onclick = async e => {
   e.preventDefault();
   const id = $("rpEstacao").value, est = rpEstacoes.find(x => x.id === id); if(!est) return;
@@ -5142,7 +5217,7 @@ async function rpTrocarEstacao(){
   const v = $("rpEstacao").value;
   $("rpNovaBox").style.display = v === "_nova" ? "" : "none";
   $("rpConteudo").style.display = v && v !== "_nova" ? "" : "none";
-  $("rpEstExcluir").style.display = isAdminUser && v && v !== "_nova" ? "inline-block" : "none";
+  $("rpEstAcoes").style.display = isAdminUser && v && v !== "_nova" ? "" : "none";
   if(v === "_nova"){
     const y = new Date().getMonth() >= 6 ? new Date().getFullYear() : new Date().getFullYear() - 1;
     if(!$("rpEstNome").value) $("rpEstNome").value = `Estação ${y}/${String(y + 1).slice(2)}`;
@@ -5233,11 +5308,10 @@ function rpRenderResumo(){
 function rpRenderLista(){
   const rs = rpRegs.slice().sort((a, b) => String(b.dataIA || b.entrada).localeCompare(String(a.dataIA || a.entrada)));
   if(!rs.length){ $("rpLista").innerHTML = "<div class='empty'>Nada lançado.</div>"; return; }
-  $("rpLista").innerHTML = rs.map(r => `<div class="rp-item" style="padding:10px 0;border-bottom:1px solid var(--border)">
+  $("rpLista").innerHTML = rs.map(r => `<div class="list-item rp-item" data-rid="${r.id}" data-col="${r.tipo === "iatf" ? "iatf" : "repasses"}" style="align-items:flex-start"><div style="flex:1;min-width:0">
     <b>${r.tipo === "iatf" ? r.rodada : "Repasse" + (r.origem === "direto" ? " (só touro)" : "")}</b> · ${escAttr(r.loteNome || "sem lote")} · ${escAttr(r.categoria || "")}<br>
     <span class="gps-dica" style="margin:0">${r.tipo === "iatf" ? `IA ${fmtBR(r.dataIA)} · ${r.quantidade} inseminadas${r.touro ? " · " + escAttr(r.touro) : ""}${r.partida ? " (partida " + escAttr(r.partida) + ")" : ""}${r.inseminador ? " · " + escAttr(r.inseminador) : ""}`
       : `${r.quantidade} vacas · ${fmtBR(r.entrada)}${r.saida ? " a " + fmtBR(r.saida) : ""}${r.touros ? " · " + escAttr(r.touros) : ""}`}</span><br>
-    ${isAdminUser ? `<a href="#" data-rpdel="${r.tipo}|${r.id}" style="font-size:12px;color:#b91c1c;float:right">excluir</a>` : ""}
     ${r.prenhes != null ? `<span class="gps-dica" style="margin:0;color:var(--accent-2)">DG ${fmtBR(r.dgData)}: ${r.prenhes} prenhes, ${r.vazias ?? "?"} vazias (${pct(r.prenhes, r.quantidade)})</span> <a href="#" data-dg="${r.tipo}|${r.id}" style="font-size:12px">corrigir</a>`
       : `<a href="#" data-dg="${r.tipo}|${r.id}" style="font-size:13px;font-weight:600">+ Lançar diagnóstico</a>`}
     <div class="dg-box" id="dg_${r.id}" style="display:none;margin-top:8px">
@@ -5247,14 +5321,8 @@ function rpRenderLista(){
         <div><label>Vazias</label><input type="number" min="0" class="dg-v" value="${r.vazias ?? ""}"></div>
       </div>
       <button class="btn-primary dg-salvar" style="margin-top:8px">Salvar diagnóstico</button>
-    </div></div>`).join("");
+    </div></div></div>`).join("");
   $("rpLista").querySelectorAll("[data-dg]").forEach(a => a.onclick = e => { e.preventDefault(); const id = a.dataset.dg.split("|")[1], box = $("dg_" + id); box.style.display = box.style.display === "none" ? "" : "none"; });
-  $("rpLista").querySelectorAll("[data-rpdel]").forEach(a => a.onclick = async e => {
-    e.preventDefault(); const [tipo, id] = a.dataset.rpdel.split("|"), r = rpRegs.find(x => x.id === id);
-    if(!confirm(`Excluir este lançamento (${tipo === "iatf" ? r.rodada : "repasse"} · ${r.loteNome || "sem lote"} · ${r.quantidade} cab.)? Não dá para desfazer.`)) return;
-    try{ await deleteDoc(doc(db, "fazendas", farmAtivo, tipo === "iatf" ? "iatf" : "repasses", id)); toast("Lançamento excluído."); rpTrocarEstacao(); }
-    catch(err){ toast(err.code === "permission-denied" ? "Sem permissão: só gestores e Administração excluem." : "Erro ao excluir."); }
-  });
   $("rpLista").querySelectorAll(".dg-box").forEach(box => {
     const id = box.id.slice(3), r = rpRegs.find(x => x.id === id);
     box.querySelector(".dg-p").oninput = () => { const p = parseInt(box.querySelector(".dg-p").value, 10); if(Number.isFinite(p) && r.quantidade >= p) box.querySelector(".dg-v").value = r.quantidade - p; };

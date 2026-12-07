@@ -434,7 +434,7 @@
           <div><label>Área (ha)</label><input id="fcArea" inputmode="decimal"></div>
           <div class="larga"><label>Observação</label><input id="fcObs"></div>
         </div>
-        <button class="btn" id="btnFcSalvar" style="margin-top:10px">Salvar dados</button> <span class="err" id="fcErr"></span>
+        <button class="btn" id="btnFcSalvar" style="margin-top:10px">Salvar dados</button> <button class="btn sec" id="btnFcExcluir" style="margin-top:10px;color:#b91c1c">🗑️ Excluir ciclo</button> <span class="err" id="fcErr"></span>
       </div>
       <div class="painel">
         <div class="tab-topo"><h3 style="margin:0">Chuva desde o plantio</h3>
@@ -1663,6 +1663,7 @@ function abrirFicha(id, soAtualizar){
     ["Último estádio observado", estObs ? estObs.estadio : "—", estObs ? fmtData(estObs.data) : "lançado no monitoramento"],
     ["Aplicações", ev.apl.length, `${ev.rec.length} receituário(s)`], ["Produtividade", l.scHa ? fmtN(l.scHa, 1) + " sc/ha" : "—", l.sc ? fmtN(l.sc, 0) + " sc em " + ev.rom.length + " romaneio(s)" : "sem romaneio"]]
     .map(([a, v, s]) => `<div class="kpi"><div class="l">${a}</div><div class="v">${esc(v)}</div>${s ? `<div class="s">${esc(s)}</div>` : ""}</div>`).join("");
+  $("btnFcExcluir").style.display = podeExcluir ? "" : "none";
   desenharChuvaCiclo(c); desenharMonCiclo(ev); desenharNdvi(c); desenharRomaneios(ev); desenharTimeline(c, ev);
 }
 function fecharFicha(){ $("ficha").classList.remove("on"); cicloAberto = null; }
@@ -1754,10 +1755,14 @@ $("btnNdEnviar").onclick = async () => {
 function desenharRomaneios(ev){
   const rs = ev.rom.slice().sort((a, b) => a.data.localeCompare(b.data));
   $("fcRomaneios").innerHTML = !rs.length ? "<div class='vazio' style='padding:14px'>Nenhum romaneio deste ciclo.</div>" :
-    `<table><thead><tr><th>Data</th><th>Nº</th><th>Placa</th><th>Destino</th><th class="num">Peso líquido (kg)</th><th class="num">Umidade</th><th class="num">Impureza</th><th class="num">Peso final (kg)</th><th class="num">Sacas</th></tr></thead><tbody>` +
+    `<table><thead><tr><th>Data</th><th>Nº</th><th>Placa</th><th>Destino</th><th class="num">Peso líquido (kg)</th><th class="num">Umidade</th><th class="num">Impureza</th><th class="num">Peso final (kg)</th><th class="num">Sacas</th>${podeExcluir ? "<th></th>" : ""}</tr></thead><tbody>` +
     rs.map(r => { const fin = r.pesoFinalKg ?? calcRomaneio(r.pesoLiquidoKg, r.umidade, r.impureza); return `<tr><td>${fmtData(r.data)}</td><td>${esc(r.numero || "")}</td><td>${esc(r.placa || "")}</td><td>${esc(r.destino || "")}</td>
-      <td class="num">${fmtN(r.pesoLiquidoKg, 0)}</td><td class="num">${r.umidade != null ? fmtN(r.umidade, 1) + "%" : ""}</td><td class="num">${r.impureza != null ? fmtN(r.impureza, 1) + "%" : ""}</td><td class="num">${fmtN(fin, 0)}</td><td class="num"><b>${fmtN(fin / 60, 1)}</b></td></tr>`; }).join("") +
-    `</tbody><tfoot><tr><td colspan="4">Total</td><td class="num">${fmtN(somar(rs, r => r.pesoLiquidoKg), 0)}</td><td></td><td></td><td class="num">${fmtN(producao(rs).kg, 0)}</td><td class="num">${fmtN(producao(rs).sc, 1)}</td></tr></tfoot></table>`;
+      <td class="num">${fmtN(r.pesoLiquidoKg, 0)}</td><td class="num">${r.umidade != null ? fmtN(r.umidade, 1) + "%" : ""}</td><td class="num">${r.impureza != null ? fmtN(r.impureza, 1) + "%" : ""}</td><td class="num">${fmtN(fin, 0)}</td><td class="num"><b>${fmtN(fin / 60, 1)}</b></td>${podeExcluir ? `<td><button class="lix" data-rom="${r.id}" title="Excluir romaneio">🗑️</button></td>` : ""}</tr>`; }).join("") +
+    `</tbody><tfoot><tr><td colspan="4">Total</td><td class="num">${fmtN(somar(rs, r => r.pesoLiquidoKg), 0)}</td><td></td><td></td><td class="num">${fmtN(producao(rs).kg, 0)}</td><td class="num">${fmtN(producao(rs).sc, 1)}</td>${podeExcluir ? "<td></td>" : ""}</tr></tfoot></table>`;
+  $("fcRomaneios").querySelectorAll("[data-rom]").forEach(bt => bt.onclick = async () => {
+    if(!confirm("Excluir este romaneio? Não dá para desfazer.")) return;
+    try{ await deleteDoc(doc(db, "fazendas", safraDados.fid, "romaneios", bt.dataset.rom)); await carregarSafra(); } catch(err){ alertaErro(err); }
+  });
 }
 ["rmLiq", "rmUmid", "rmImp", "rmFinal"].forEach(id => $(id).oninput = () => {
   const fin = calcRomaneio(pf("rmLiq"), pfDec("rmUmid"), pfDec("rmImp"), pf("rmFinal"));
@@ -1786,8 +1791,15 @@ $("btnFcSalvar").onclick = async () => {
     populacao: Number.isFinite(pop) ? pop : null, espacamentoCm: Number.isFinite(esp) ? esp : null, areaHa: Number.isFinite(area) ? area : null, obs: $("fcObs").value.trim() || null,
     editadoPor: auth.currentUser.email, editadoEm: serverTimestamp() };
   $("btnFcSalvar").disabled = true;
+  if(dados.dataPlantio !== (c.dataPlantio || null)){ dados.ndviSat = []; dados.ndviSatVerificadoAte = null; } // o robô refaz o NDVI pela nova data
   try{ await updateDoc(doc(db, "fazendas", safraDados.fid, "ciclos", c.id), dados); Object.assign(c, dados); desenharSafra(); $("fcErr").innerHTML = "<span style='color:var(--accent-2)'>Salvo.</span>"; }
   catch(e){ alertaErro(e); } finally{ $("btnFcSalvar").disabled = false; }
+};
+$("btnFcExcluir").onclick = async () => {
+  const c = cicloAtual(); if(!c) return;
+  if(!confirm(`Excluir o ciclo ${c.talhaoNome} · ${c.cultura || ""}? O NDVI e as imagens anexadas dele somem; aplicações, monitoramentos e romaneios continuam salvos. Não dá para desfazer.`)) return;
+  try{ await deleteDoc(doc(db, "fazendas", safraDados.fid, "ciclos", c.id)); fecharFicha(); await carregarSafra(); }
+  catch(e){ alertaErro(e); }
 };
 function desenharTimeline(c, ev){
   const it = [];
