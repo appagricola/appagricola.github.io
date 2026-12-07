@@ -163,6 +163,8 @@
   .kpi-card .kpi-value{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--rain);line-height:1.1;}
   .kpi-card.kpi-acc .kpi-value{color:var(--accent-2);}
   .kpi-card .kpi-sub{font-size:10.5px;color:var(--text-mute);margin-top:2px;overflow-wrap:break-word;}
+  .chk-fazendas{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;margin:4px 0}
+  .chk-fazendas .edit-check{margin:4px 0;font-size:13.5px}
   .comp-anos{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
   .chip-ano{border:1px solid var(--border-strong);background:var(--surface);color:var(--text-soft);border-radius:99px;padding:5px 12px;font-size:12.5px;font-weight:600}
   .chip-ano.on{background:var(--rain);border-color:var(--rain);color:#fff}
@@ -649,7 +651,7 @@
   <div class="screen" id="screenReceituario">
     <div class="section-label">Novo receituário</div>
     <div class="card">
-      <label>Agrônomo responsável</label>
+      <label>Responsável</label>
       <select id="recSelAgronomo"><option value="">Carregando...</option></select>
       <label>Talhão</label>
       <details class="multi-tal" id="recTalhoesBox">
@@ -1440,6 +1442,9 @@
       <input id="adminProfRegistro" placeholder="Ex: CREA-MS 123456">
       <label>Telefone — opcional</label>
       <input id="adminProfTelefone" placeholder="Ex: (67) 99999-9999">
+      <label>Aparece como responsável nas fazendas</label>
+      <div id="adminProfFazendas" class="chk-fazendas"></div>
+      <div class="gps-dica">Nenhuma marcada = aparece em todas.</div>
       <button class="btn-primary" id="btnAdminProfAdd">Adicionar profissional</button>
     </div>
     <div class="card" id="cardAdminProfissionais"><div class="empty">Carregando...</div></div>
@@ -1997,7 +2002,14 @@ $("btnAdminTalhaoAdd").onclick = () => salvarCadastro("btnAdminTalhaoAdd", async
 });
 
 // ---------- profissionais (agrônomos/veterinários — compartilhado, só admin cadastra) ----------
+// fazendas: lista de fazendas onde o profissional aparece como responsável (vazia = todas)
 let profissionaisCache = [];
+const tipoProf = (p) => p.tipo === "veterinario" ? "Médico Veterinário" : "Engenheiro Agrônomo";
+const profissionaisDaFazenda = (fid) => profissionaisCache.filter(p => !Array.isArray(p.fazendas) || !p.fazendas.length || p.fazendas.includes(fid));
+const nomesFazendas = (lista) => (lista || []).map(f => (FAZENDAS[f]?.nome || f).replace("Fazenda ", "")).join(", ");
+function chkFazendasHtml(prefixo, marcadas = []){
+  return Object.entries(FAZENDAS).map(([k, f]) => `<label class="edit-check"><input type="checkbox" data-${prefixo}="${k}" ${marcadas.includes(k) ? "checked" : ""}> ${f.nome.replace("Fazenda ", "")}</label>`).join("");
+}
 async function loadProfissionaisCatalog(){
   try{
     const snap = await getDocs(collection(db, "profissionais"));
@@ -2009,11 +2021,12 @@ async function loadProfissionaisCatalog(){
 }
 async function loadAdminProfissionais(){
   const card = $("cardAdminProfissionais");
+  if(!$("adminProfFazendas").innerHTML) $("adminProfFazendas").innerHTML = chkFazendasHtml("pf");
   card.innerHTML = "<div class='empty'>Carregando...</div>";
   await loadProfissionaisCatalog();
   card.innerHTML = profissionaisCache.length ? listaRecolhivel(profissionaisCache.map(p=>`
     <div class="list-item" data-rid="${p.id}">
-      <div class="li-main"><b>${p.nome}</b><small>${p.tipo === "veterinario" ? "Veterinário" : "Agrônomo"} · ${p.registro || "sem registro"}${p.telefone ? " · "+p.telefone : ""}</small></div>
+      <div class="li-main"><b>${p.nome}</b><small>${p.tipo === "veterinario" ? "Veterinário" : "Agrônomo"} · ${p.registro || "sem registro"}${p.telefone ? " · "+p.telefone : ""}<br>${p.fazendas?.length ? "Fazendas: " + nomesFazendas(p.fazendas) : "Todas as fazendas"}</small></div>
     </div>`).join(""), profissionaisCache.length, "profissional", "profissionais") : "<div class='empty'>Nenhum profissional cadastrado.</div>";
 }
 $("btnAdminProfAdd").onclick = () => salvarCadastro("btnAdminProfAdd", async () => {
@@ -2022,8 +2035,10 @@ $("btnAdminProfAdd").onclick = () => salvarCadastro("btnAdminProfAdd", async () 
   const registro = $("adminProfRegistro").value.trim() || null;
   const telefone = $("adminProfTelefone").value.trim() || null;
   if(!nome){ toast("Informe o nome do profissional."); return; }
-  await setDoc(doc(collection(db, "profissionais")), { nome, tipo, registro, telefone, ativo: true });
+  const fazendas = [...document.querySelectorAll("#adminProfFazendas input:checked")].map(i => i.dataset.pf);
+  await setDoc(doc(collection(db, "profissionais")), { nome, tipo, registro, telefone, fazendas, ativo: true });
   $("adminProfNome").value = ""; $("adminProfRegistro").value = ""; $("adminProfTelefone").value = "";
+  document.querySelectorAll("#adminProfFazendas input").forEach(i => i.checked = false);
   toast("Profissional adicionado!");
   loadAdminProfissionais();
 });
@@ -2526,10 +2541,10 @@ async function loadReceituario(fid){
   montarListaTalhoesRec();
 
   await loadProfissionaisCatalog();
-  const agronomos = profissionaisCache.filter(p=>p.tipo==="agronomo");
-  $("recSelAgronomo").innerHTML = agronomos.length
-    ? `<option value="">Selecione...</option>` + agronomos.map(p=>`<option value="${p.id}">${p.nome}${p.registro ? " — "+p.registro : ""}</option>`).join("")
-    : "<option value=''>Nenhum agrônomo cadastrado (peça à Administração)</option>";
+  const resp = profissionaisDaFazenda(fid);
+  $("recSelAgronomo").innerHTML = resp.length
+    ? `<option value="">Selecione...</option>` + resp.map(p=>`<option value="${p.id}">${p.nome} (${tipoProf(p)})${p.registro ? " — "+p.registro : ""}</option>`).join("")
+    : "<option value=''>Nenhum responsável cadastrado para esta fazenda (peça à Administração)</option>";
 
   await loadAlvosCatalog();
   montarListaAlvosRec();
@@ -2683,8 +2698,8 @@ async function gerarPdfReceituario(r){
   y += alturaLogo + 6;
   pdf.setDrawColor(lay.linha); pdf.line(margem, y, margem+largura, y); y += 8;
 
-  pdf.setFont(undefined, "bold"); pdf.text("AGRÔNOMO RESPONSÁVEL", margem, y);
-  pdf.setFont(undefined, "normal"); pdf.text(r.agronomoNome || "—", margem + 55, y); y += 8;
+  pdf.setFont(undefined, "bold"); pdf.text("RESPONSÁVEL", margem, y);
+  pdf.setFont(undefined, "normal"); pdf.text(r.agronomoNome || "—", margem + 32, y); y += 8;
 
   pdf.setFont(undefined, "bold"); pdf.text("FAZENDA", margem, y);
   pdf.setFont(undefined, "normal"); pdf.text(r.fazendaNome || "—", margem + 25, y);
@@ -2739,7 +2754,7 @@ async function gerarPdfReceituario(r){
   pdf.setDrawColor(180); pdf.line(margem, y, margem+largura, y); y += 6;
   pdf.setFontSize(9);
   pdf.text(`${r.agronomoNome || "—"}${r.agronomoRegistro ? " - "+r.agronomoRegistro : ""}`, margem, y);
-  pdf.text("Agrônomo Responsável", margem, y+5);
+  pdf.text("Responsável" + (r.responsavelTipo ? " · " + r.responsavelTipo : ""), margem, y+5);
   pdf.text("Retirada no Almoxarifado", margem+105, y);
   pdf.text("Nome / Data / Assinatura", margem+105, y+5);
 
@@ -2756,7 +2771,7 @@ $("btnRecGerarPdf").onclick = async () => {
   const dataEmissao = $("recData").value;
   const obs = $("recObs").value.trim();
   $("recErr").textContent = "";
-  if(!agronomoId){ $("recErr").textContent = "Selecione o agrônomo responsável."; return; }
+  if(!agronomoId){ $("recErr").textContent = "Selecione o responsável."; return; }
   if(!cultura){ $("recErr").textContent = "Informe a cultura."; return; }
   if(isNaN(area) || area<=0){ $("recErr").textContent = "Informe a área de aplicação."; return; }
   if(!dataEmissao){ $("recErr").textContent = "Selecione a data de emissão."; return; }
@@ -2775,6 +2790,7 @@ $("btnRecGerarPdf").onclick = async () => {
       cultura, areaHa: area,
       alvo: alvosSel.join(", ") || null, alvos: alvosSel,
       agronomoId, agronomoNome: agronomo?.nome || "", agronomoRegistro: agronomo?.registro || "",
+      responsavelTipo: agronomo ? tipoProf(agronomo) : null,
       produtos: recProdutosAdicionados,
       observacoes: obs || null,
       dataEmissao, usuario: auth.currentUser.email, criadoEm: serverTimestamp()
@@ -3572,8 +3588,8 @@ const EDICAO = {
     { k:"observacao", label:"Observação", tipo:"textarea" } ]},
   cardRecHistorico: { col:"receituarios", titulo:"receituário", excluir:true, campos:[
     { k:"dataEmissao", label:"Data de emissão", tipo:"date" },
-    { k:"agronomoId", label:"Agrônomo responsável", tipo:"select",
-      opcoes: () => profissionaisCache.filter(p=>p.tipo==="agronomo").map(p=>[p.id, p.nome + (p.registro ? " — "+p.registro : "")]) },
+    { k:"agronomoId", label:"Responsável", tipo:"select",
+      opcoes: () => profissionaisDaFazenda(farmAtivo).map(p=>[p.id, `${p.nome} (${tipoProf(p)})` + (p.registro ? " — "+p.registro : "")]) },
     { k:"talhaoNome", label:"Talhões", tipo:"text" },
     { k:"cultura", label:"Cultura", tipo:"text" },
     { k:"areaHa", label:"Área de aplicação (ha)", tipo:"number" },
@@ -3649,7 +3665,8 @@ const EDICAO = {
     { k:"nome", label:"Nome completo", tipo:"text" },
     { k:"tipo", label:"Tipo", tipo:"select", opcoes: opcoesDoSelect("adminProfTipo") },
     { k:"registro", label:"Registro (CREA/CRMV)", tipo:"text" },
-    { k:"telefone", label:"Telefone", tipo:"text" } ]}
+    { k:"telefone", label:"Telefone", tipo:"text" },
+    { k:"fazendas", label:"Aparece como responsável nas fazendas (nenhuma = todas)", tipo:"fazendas" } ]}
 };
 const refRegistro = (cfg, id) => cfg.raiz ? doc(db, cfg.col, id) : doc(db, "fazendas", farmAtivo, cfg.col, id);
 
@@ -3714,6 +3731,8 @@ function campoEdicaoHtml(c, v){
   const id = "ed_" + c.k;
   if(c.tipo === "check")
     return `<label class="edit-check"><input type="checkbox" id="${id}" ${v !== false ? "checked" : ""}> ${c.label}</label>`;
+  if(c.tipo === "fazendas")
+    return `<label>${c.label}</label><div id="${id}" class="chk-fazendas">${chkFazendasHtml("ef", Array.isArray(v) ? v : [])}</div>`;
   if(c.tipo === "textarea")
     return `<label>${c.label}</label><textarea id="${id}" rows="3">${escV(v)}</textarea>`;
   if(c.tipo === "select"){
@@ -3750,6 +3769,7 @@ $("btnEditSalvar").onclick = async () => {
   for(const c of cfg.campos){
     const el = $("ed_" + c.k);
     if(c.tipo === "check") upd[c.k] = el.checked;
+    else if(c.tipo === "fazendas") upd[c.k] = [...el.querySelectorAll("input:checked")].map(i => i.dataset.ef);
     else if(c.tipo === "number") upd[c.k] = el.value.trim() === "" ? null : num(el.value);
     else if(c.tipo === "produtos"){
       const originais = dados.produtos || [];
@@ -3769,7 +3789,7 @@ $("btnEditSalvar").onclick = async () => {
   if("loteId" in upd) upd.loteNome = lotesCache.find(l=>l.id===upd.loteId)?.nome || (cfg.col === "sanitario" && !upd.loteId ? "Todos os animais" : dados.loteNome || "");
   if("agronomoId" in upd){
     const ag = profissionaisCache.find(p=>p.id===upd.agronomoId);
-    if(ag){ upd.agronomoNome = ag.nome; upd.agronomoRegistro = ag.registro || ""; }
+    if(ag){ upd.agronomoNome = ag.nome; upd.agronomoRegistro = ag.registro || ""; upd.responsavelTipo = tipoProf(ag); }
   }
   if("horimetroInicial" in upd){
     const ini = upd.horimetroInicial, fim = upd.horimetroFinal;
