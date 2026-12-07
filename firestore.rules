@@ -154,6 +154,19 @@ service cloud.firestore {
         allow read, write: if isFarmUser(fazendaId) || isAdmin();
       }
 
+      // Acompanhamento de safra: ciclo = talhão × safra × cultura; romaneios da colheita.
+      // Campo e escritório lançam e corrigem; excluir só o admin.
+      match /ciclos/{id} {
+        allow read: if isFarmUser(fazendaId) || isAdmin();
+        allow create, update: if isFarmUser(fazendaId) || isAdmin();
+        allow delete: if isAdmin();
+      }
+      match /romaneios/{id} {
+        allow read: if isFarmUser(fazendaId) || isAdmin();
+        allow create, update: if isFarmUser(fazendaId) || isAdmin();
+        allow delete: if isAdmin();
+      }
+
       // Alertas de desmatamento (DETER) e queimadas (BDQueimadas), gravados pelo robô
       // do GitHub Actions via conta de serviço (Admin SDK — ignora estas regras na gravação).
       // A fazenda só pode marcar como lido (update); quem cria/apaga é o admin/robô.

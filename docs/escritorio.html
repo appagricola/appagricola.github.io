@@ -109,6 +109,27 @@
   .barra{width:90px;height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin-top:5px}
   .barra i{display:block;height:100%;background:var(--accent-2)}
   @media (max-width:1100px){ .mapa-grid,.dois,.plan-form{grid-template-columns:1fr} }
+  .tag.and{background:#DBEAFE;color:#1E40AF}
+  table.clicavel tbody tr{cursor:pointer}
+  .form-g4{grid-template-columns:repeat(4,1fr)}
+  .ficha{position:fixed;inset:0;z-index:2000;display:none}
+  .ficha.on{display:block}
+  .ficha-fundo{position:absolute;inset:0;background:rgba(15,23,42,.35)}
+  .ficha-corpo{position:absolute;top:0;right:0;bottom:0;width:min(1000px,94vw);background:var(--bg);overflow:auto;padding:22px 26px 40px;box-shadow:-8px 0 30px rgba(0,0,0,.15)}
+  .ficha-topo{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
+  .ficha-topo h2{font-size:21px}
+  .ficha-topo .desc{color:var(--text-mute);margin-top:2px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chips span{background:var(--surface-2);border-radius:99px;padding:4px 10px;font-size:12.5px}
+  .ndvi-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:12px}
+  .ndvi-grade figure{margin:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface)}
+  .ndvi-grade img{width:100%;height:140px;object-fit:cover;display:block}
+  .ndvi-grade figcaption{font-size:12px;padding:6px 8px;color:var(--text-soft)}
+  .timeline{display:flex;flex-direction:column}
+  .tl{display:grid;grid-template-columns:92px 28px 1fr;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+  .tl:last-child{border-bottom:none}
+  .tl-d{font-size:12.5px;color:var(--text-soft)}
+  .tl-i{font-size:16px}
   #carregando{position:fixed;top:14px;right:18px;background:var(--text);color:#fff;border-radius:99px;padding:6px 14px;font-size:12.5px;display:none}
   @media (max-width:900px){ #shell.on{grid-template-columns:1fr} aside{position:static;height:auto} }
 </style>
@@ -146,6 +167,7 @@
     <div id="menuRel"></div>
     <div class="grupo">Gestão</div>
     <div id="menuMod">
+      <button data-view="safra">🌾 Safras</button>
       <button data-view="mapa">🗺️ Mapas</button>
       <button data-view="estoque">📦 Estoque auxiliar</button>
       <button data-view="plan">📅 Planejamento</button>
@@ -312,6 +334,109 @@
         <div class="mudo" style="margin-top:8px">O que falta aplicar no planejamento, menos o saldo do estoque auxiliar.</div>
       </div>
     </div>
+    <!-- ===== Safras (acompanhamento por ciclo) ===== -->
+    <div id="view-safra" style="display:none">
+      <div class="kpis" id="sfKpis"></div>
+      <div class="painel">
+        <div class="tab-topo">
+          <h3 style="margin:0">Ciclos da safra</h3>
+          <div class="acoes">
+            <select id="sfFiltroSt"><option value="">Todas as situações</option><option>Planejado</option><option>Em andamento</option><option>Em colheita</option><option>Colhido</option></select>
+            <input id="sfBusca" placeholder="Buscar talhão, cultivar..." style="width:200px">
+            <button class="btn sec" id="btnSfNovo">+ Novo ciclo</button>
+            <button class="btn verde" id="btnSfExcel">Excel</button>
+          </div>
+        </div>
+        <div class="tab-wrap" id="sfTabela"></div>
+        <div class="mudo" style="margin-top:8px">Clique numa linha para abrir a ficha do ciclo. Aplicações, receituários e monitoramentos entram sozinhos pelo talhão e pela data.</div>
+      </div>
+      <div class="painel" id="sfNovoBox" style="display:none">
+        <h3>Novo ciclo</h3>
+        <div class="plan-form">
+          <div>
+            <label>Talhões <a href="#" id="sfTodos" class="mini">marcar todos</a> · <a href="#" id="sfNenhum" class="mini">limpar</a></label>
+            <input id="sfTalBusca" placeholder="Filtrar talhões..." style="width:100%;margin-bottom:6px">
+            <div id="sfTalhoes" class="lista-chk"></div>
+            <div class="mudo" id="sfTalResumo"></div>
+          </div>
+          <div class="form-g">
+            <div><label>Cultura</label><input id="sfCultura" list="listaCulturas" autocomplete="off"></div>
+            <div><label>Cultivar</label><input id="sfCultivar"></div>
+            <div><label>Plantio previsto</label><input type="date" id="sfPlantioPrev"></div>
+            <div><label>Plantio (se já plantou)</label><input type="date" id="sfPlantio"></div>
+            <div><label>População (plantas/ha)</label><input id="sfPop" inputmode="numeric"></div>
+            <div><label>Espaçamento (cm)</label><input id="sfEsp" inputmode="decimal"></div>
+          </div>
+        </div>
+        <button class="btn" id="btnSfSalvar" style="margin-top:12px">Criar ciclos</button> <span class="err" id="sfErr"></span>
+      </div>
+    </div>
+
+    <!-- ficha do ciclo (painel lateral) -->
+    <div id="ficha" class="ficha"><div class="ficha-fundo" id="fichaFundo"></div><div class="ficha-corpo">
+      <div class="ficha-topo">
+        <div><h2 id="fcTitulo"></h2><div class="desc" id="fcSub"></div></div>
+        <button class="btn sec" id="btnFcFechar">Fechar</button>
+      </div>
+      <div class="kpis" id="fcKpis"></div>
+      <div class="painel">
+        <h3>Dados do ciclo</h3>
+        <div class="form-g form-g4">
+          <div><label>Cultura</label><input id="fcCultura" list="listaCulturas"></div>
+          <div><label>Cultivar</label><input id="fcCultivar"></div>
+          <div><label>Plantio previsto</label><input type="date" id="fcPlantioPrev"></div>
+          <div><label>Plantio</label><input type="date" id="fcPlantio"></div>
+          <div><label>Emergência</label><input type="date" id="fcEmergencia"></div>
+          <div><label>Fim da colheita</label><input type="date" id="fcColheita"></div>
+          <div><label>População (plantas/ha)</label><input id="fcPop" inputmode="numeric"></div>
+          <div><label>Espaçamento (cm)</label><input id="fcEsp" inputmode="decimal"></div>
+          <div><label>Área (ha)</label><input id="fcArea" inputmode="decimal"></div>
+          <div class="larga"><label>Observação</label><input id="fcObs"></div>
+        </div>
+        <button class="btn" id="btnFcSalvar" style="margin-top:10px">Salvar dados</button> <span class="err" id="fcErr"></span>
+      </div>
+      <div class="painel">
+        <div class="tab-topo"><h3 style="margin:0">Chuva desde o plantio</h3>
+          <div class="acoes"><label style="margin:0">Fonte</label><select id="fcFonteChuva"></select></div></div>
+        <div id="fcChuvaInfo" class="mudo"></div>
+        <div class="grafico" style="height:240px"><canvas id="fcGrafChuva"></canvas></div>
+        <div id="fcChuvaMes" style="margin-top:10px"></div>
+      </div>
+      <div class="painel" id="fcMonBox">
+        <h3>Monitoramento ao longo do ciclo</h3>
+        <div class="grafico" style="height:220px"><canvas id="fcGrafMon"></canvas></div>
+      </div>
+      <div class="painel">
+        <h3>NDVI e imagens</h3>
+        <div class="form-g form-g4">
+          <div><label>Data da imagem</label><input type="date" id="ndData"></div>
+          <div class="larga" style="grid-column:span 2"><label>Observação</label><input id="ndObs" placeholder="Ex: falha na bordadura norte"></div>
+          <div><label>Arquivo (imagem)</label><input type="file" id="ndArq" accept="image/*"></div>
+        </div>
+        <button class="btn sec" id="btnNdEnviar" style="margin-top:10px">Anexar imagem</button> <span class="err" id="ndErr"></span>
+        <div id="fcNdvi" class="ndvi-grade"></div>
+      </div>
+      <div class="painel">
+        <h3>Romaneios / colheita</h3>
+        <div class="form-g form-g4">
+          <div><label>Data</label><input type="date" id="rmData"></div>
+          <div><label>Nº do romaneio</label><input id="rmNumero"></div>
+          <div><label>Placa</label><input id="rmPlaca"></div>
+          <div><label>Destino</label><input id="rmDestino" placeholder="Armazém"></div>
+          <div><label>Peso líquido (kg)</label><input id="rmLiq" inputmode="decimal"></div>
+          <div><label>Umidade (%)</label><input id="rmUmid" inputmode="decimal"></div>
+          <div><label>Impureza (%)</label><input id="rmImp" inputmode="decimal"></div>
+          <div><label>Peso final do armazém (kg)</label><input id="rmFinal" inputmode="decimal" placeholder="Se tiver no ticket"></div>
+        </div>
+        <div class="mudo" id="rmPrevia" style="margin-top:6px"></div>
+        <button class="btn sec" id="btnRmSalvar" style="margin-top:10px">Incluir romaneio</button> <span class="err" id="rmErr"></span>
+        <div class="tab-wrap" id="fcRomaneios" style="margin-top:12px;max-height:none"></div>
+      </div>
+      <div class="painel">
+        <h3>Linha do tempo</h3>
+        <div id="fcTimeline" class="timeline"></div>
+      </div>
+    </div></div>
     <datalist id="listaProdutos"></datalist>
     <datalist id="listaCulturas"><option>Soja</option><option>Milho</option><option>Milho safrinha</option><option>Sorgo</option><option>Milheto</option><option>Trigo</option><option>Feijão</option><option>Algodão</option><option>Pastagem</option><option>Integração lavoura-pecuária</option><option>Eucalipto</option></datalist>
   </main>
@@ -329,7 +454,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, getDocs, query, where,
-  addDoc, deleteDoc, doc, setDoc, serverTimestamp }
+  addDoc, deleteDoc, doc, setDoc, updateDoc, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -570,6 +695,7 @@ async function atualizar(){
   if(visao === "mapa") return carregarMapa();
   if(visao === "estoque") return carregarEstoque();
   if(visao === "plan") return carregarPlan();
+  if(visao === "safra") return carregarSafra();
   return atualizarRel();
 }
 async function atualizarRel(){
@@ -771,6 +897,7 @@ onAuthStateChanged(auth, user => {
 // Visões: Relatórios / Mapas / Estoque auxiliar / Planejamento
 // =====================================================================
 const VISOES = {
+  safra:   { titulo: "Safras", desc: "Acompanhamento de cada talhão na safra: plantio, chuva, monitoramento, aplicações, NDVI e colheita." },
   mapa:    { titulo: "Mapas", desc: "Talhões da fazenda com o que aconteceu no período. Clique num talhão para ver o histórico." },
   estoque: { titulo: "Estoque auxiliar", desc: "Saldo de apoio por fazenda: entradas lançadas aqui, saídas vindas do app de campo." },
   plan:    { titulo: "Planejamento", desc: "Operações previstas por talhão na safra, comparadas com o que o campo lançou." }
@@ -785,11 +912,12 @@ const avisoTodas = el => { $(el).innerHTML = "<div class='vazio'>Escolha uma faz
 $("menuMod").querySelectorAll("button").forEach(b => b.onclick = () => irVisao(b.dataset.view));
 function irVisao(v){
   visao = v;
-  ["rel", "mapa", "estoque", "plan"].forEach(k => $("view-" + k).style.display = k === v ? "" : "none");
+  if(v !== "safra") fecharFicha?.();
+  ["rel", "mapa", "estoque", "plan", "safra"].forEach(k => $("view-" + k).style.display = k === v ? "" : "none");
   document.querySelectorAll("#menuRel button").forEach(b => b.classList.toggle("ativo", v === "rel" && b.dataset.rel === relAtual.id));
   document.querySelectorAll("#menuMod button").forEach(b => b.classList.toggle("ativo", b.dataset.view === v));
   $("boxPeriodo").style.display = (v === "rel" || v === "mapa") ? "contents" : "none";
-  $("boxSafra").style.display = v === "plan" ? "" : "none";
+  $("boxSafra").style.display = (v === "plan" || v === "safra") ? "" : "none";
   if(v !== "rel"){
     $("boxLocal").style.display = "none";
     $("relTitulo").textContent = VISOES[v].titulo; $("relDesc").textContent = VISOES[v].desc;
@@ -1054,7 +1182,7 @@ function opcoesSafra(){
   $("fSafra").value = a;
 }
 const safraRange = () => { const y = +$("fSafra").value; return [`${y}-07-01`, `${y + 1}-06-30`]; };
-$("fSafra").onchange = () => carregarPlan();
+$("fSafra").onchange = () => atualizar();
 async function carregarPlan(){
   const fid = fidAtual(); if(!fid) return;
   carregarCatalogo();
@@ -1155,6 +1283,278 @@ $("btnPlExcel").onclick = () => {
   ws1["!cols"] = Array(13).fill({ wch: 15 }); ws2["!cols"] = Array(5).fill({ wch: 18 });
   XLSX.utils.book_append_sheet(wb, ws1, "Planejado x realizado"); XLSX.utils.book_append_sheet(wb, ws2, "Necessidade de compra");
   XLSX.writeFile(wb, `Planejamento ${fidAtual().toUpperCase()} safra ${$("fSafra").value}.xlsx`);
+};
+// ---------------------------------------------------------------- SAFRAS (ciclos por talhão)
+// Um ciclo = talhão × safra × cultura. Tudo o que o campo lança (aplicações, receituários,
+// monitoramento, romaneios) é ligado ao ciclo pelo talhão e pela data, sem digitar nada a mais.
+const CLOUD = "zgemx1dm", PRESET = "appagro_fotos";
+const UMIDADE_BASE = 14;
+let safraDados = null, talhoesSafra = [], cicloAberto = null, grafChuva = null, grafMon = null;
+function calcRomaneio(liq, umid, imp, final){
+  if(Number.isFinite(final) && final > 0) return final;
+  if(!(liq > 0)) return null;
+  const seco = Number.isFinite(umid) && umid > UMIDADE_BASE ? liq * (100 - umid) / (100 - UMIDADE_BASE) : liq;
+  return seco * (1 - Math.max(0, (Number.isFinite(imp) ? imp : 0) - 1) / 100);
+}
+const pf = id => { const v = String($(id).value || "").trim().replace(/\./g, "").replace(",", "."); return v === "" ? NaN : parseFloat(v); };
+const pfDec = id => { const v = String($(id).value || "").trim().replace(",", "."); return v === "" ? NaN : parseFloat(v); };
+function janelaCiclo(c){
+  const [sIni, sFim] = [`${c.safra}-07-01`, `${+c.safra + 1}-06-30`];
+  return [c.dataPlantio || c.dataPlantioPrevista || sIni, c.dataColheita || sFim];
+}
+function statusCiclo(c, prodSc){ return c.dataColheita ? "Colhido" : prodSc ? "Em colheita" : c.dataPlantio ? "Em andamento" : "Planejado"; }
+async function carregarSafra(){
+  const fid = fidAtual(); if(!fid) return;
+  const safra = $("fSafra").value, [de, ate] = [`${safra}-07-01`, `${+safra + 1}-06-30`];
+  $("carregando").style.display = "block";
+  try{
+    const [ciclos, apl, mon, rec, rom, leit, pluv, tal] = await Promise.all([
+      ler(fid, "ciclos"), ler(fid, "aplicacoes", de, ate), ler(fid, "monitoramentos", de, ate), ler(fid, "receituarios", de, ate, "dataEmissao"),
+      ler(fid, "romaneios", de, ate).catch(() => []), ler(fid, "leituras", de, ate), ler(fid, "pluviometros").catch(() => []), listaTalhoes(fid)]);
+    talhoesSafra = tal;
+    safraDados = { fid, safra, ciclos: ciclos.filter(c => c.safra === safra), apl, mon, rec, rom, leit, pluv };
+  }catch(e){
+    safraDados = null; $("sfTabela").innerHTML = `<div class='vazio'>Não foi possível ler os ciclos (${esc(e.code || e.message)}). Confira se as regras novas do Firestore foram publicadas.</div>`; return;
+  }finally{ $("carregando").style.display = "none"; }
+  montarTalhoesSafra(); desenharSafra();
+}
+// eventos de um ciclo: mesmo talhão e data dentro da janela do ciclo
+function eventosCiclo(c){
+  const d = safraDados, k = normNome(c.talhaoNome), [ini, fim] = janelaCiclo(c);
+  const noTal = (r, campo = "data") => String(r.talhaoNome || "").split(",").some(x => normNome(x) === k) && r[campo] >= ini && r[campo] <= fim;
+  const rom = d.rom.filter(r => r.cicloId === c.id || (!r.cicloId && noTal(r) && normNome(r.cultura || c.cultura) === normNome(c.cultura)));
+  return { apl: d.apl.filter(r => noTal(r)), mon: d.mon.filter(r => noTal(r)), rec: d.rec.filter(r => noTal(r, "dataEmissao")), rom };
+}
+function producao(rom){ const kg = somar(rom, r => r.pesoFinalKg ?? calcRomaneio(r.pesoLiquidoKg, r.umidade, r.impureza, r.pesoFinalKg)); return { kg, sc: kg / 60 }; }
+// chuva: pluviômetro mais próximo do talhão (pelo desenho) ou média da fazenda
+function centroTalhao(nome){
+  const f = (cacheGeo[safraDados.fid]?.talhoes?.features || []).find(f => normNome(nomeGeo(f.properties)) === normNome(nome)); if(!f) return null;
+  let sx = 0, sy = 0, n = 0; const anda = c => typeof c[0] === "number" ? (sx += c[0], sy += c[1], n++) : c.forEach(anda); anda(f.geometry.coordinates);
+  return n ? [sy / n, sx / n] : null;
+}
+function pluvMaisProximo(nome){
+  const c = centroTalhao(nome), ps = safraDados.pluv.filter(p => p.lat != null && p.lng != null && p.ativo !== false);
+  if(!c || !ps.length) return null;
+  const dist = p => Math.hypot(p.lat - c[0], (p.lng - c[1]) * Math.cos(c[0] * Math.PI / 180)) * 111.2;
+  const p = ps.reduce((a, b) => dist(a) <= dist(b) ? a : b); return { nome: p.nome, km: dist(p) };
+}
+function serieChuva(c, fonte){
+  const ini = c.dataPlantio, fim = c.dataColheita && c.dataColheita < hoje() ? c.dataColheita : hoje();
+  if(!ini) return null;
+  const leit = safraDados.leit.filter(l => l.data >= ini && l.data <= fim && (fonte === "media" || l.pluviometroNome === fonte));
+  const porDia = {}; leit.forEach(l => (porDia[l.data] ||= []).push(Number(l.mm) || 0));
+  const dias = []; for(let d = new Date(ini + "T12:00:00"); iso(d) <= fim; d.setDate(d.getDate() + 1)) dias.push(iso(d));
+  const mm = dias.map(d => porDia[d] ? porDia[d].reduce((a, b) => a + b, 0) / porDia[d].length : 0);
+  let ac = 0; const acum = mm.map(v => ac += v);
+  // maior sequência sem chuva (< 1 mm)
+  let seq = 0, maior = 0, maiorFim = null; mm.forEach((v, i) => { if(v < 1){ seq++; if(seq > maior){ maior = seq; maiorFim = dias[i]; } } else seq = 0; });
+  return { dias, mm, acum, total: ac, diasChuva: mm.filter(v => v >= 1).length, maior, maiorFim, leituras: leit.length };
+}
+function desenharSafra(){
+  const d = safraDados; if(!d) return;
+  const linhas = d.ciclos.map(c => {
+    const ev = eventosCiclo(c), pr = producao(ev.rom), area = Number(c.areaHa) || null;
+    const dap = c.dataPlantio ? diasEntre(c.dataPlantio, c.dataColheita || hoje()) : null;
+    const p = pluvMaisProximo(c.talhaoNome), ch = serieChuva(c, p ? p.nome : "media");
+    return { c, ev, sc: pr.sc, scHa: area && pr.sc ? pr.sc / area : null, dap, chuva: ch ? ch.total : null, st: statusCiclo(c, pr.sc) };
+  });
+  d.linhas = linhas;
+  const areaTot = somar(d.ciclos, c => c.areaHa), plantada = somar(d.ciclos.filter(c => c.dataPlantio), c => c.areaHa), colhida = somar(linhas.filter(l => l.st === "Colhido"), l => l.c.areaHa);
+  const scTot = somar(linhas, l => l.sc);
+  $("sfKpis").innerHTML = [["Ciclos", d.ciclos.length, fmtN(areaTot, 1) + " ha"], ["Plantado", areaTot ? fmtN(plantada / areaTot * 100, 0) + "%" : "—", fmtN(plantada, 1) + " ha"],
+    ["Colhido", areaTot ? fmtN(colhida / areaTot * 100, 0) + "%" : "—", fmtN(colhida, 1) + " ha"], ["Produção", fmtN(scTot, 0) + " sc", colhida ? fmtN(scTot / colhida, 1) + " sc/ha na área colhida" : "romaneios lançados"]]
+    .map(([l, v, s]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`).join("");
+  const fs = $("sfFiltroSt").value, b = $("sfBusca").value.trim().toLowerCase();
+  const rows = linhas.filter(l => (!fs || l.st === fs) && (!b || [l.c.talhaoNome, l.c.cultura, l.c.cultivar].join(" ").toLowerCase().includes(b)))
+    .sort((a, b) => a.c.talhaoNome.localeCompare(b.c.talhaoNome, "pt-BR", { numeric: true }) || String(a.c.cultura).localeCompare(String(b.c.cultura)));
+  const cls = s => s === "Colhido" ? "ok" : s === "Planejado" ? "pend" : "and";
+  $("sfTabela").innerHTML = !rows.length ? `<div class='vazio'>${d.ciclos.length ? "Nada com esse filtro." : "Nenhum ciclo nesta safra. Use “+ Novo ciclo” ou lance o plantio pelo app de campo."}</div>` :
+    `<table class="clicavel"><thead><tr><th>Talhão</th><th>Cultura</th><th>Cultivar</th><th class="num">Área (ha)</th><th>Plantio</th><th class="num">Dias</th><th class="num">Chuva no ciclo</th><th class="num">Aplicações</th><th class="num">Monitoramentos</th><th class="num">Produção (sc)</th><th class="num">sc/ha</th><th>Situação</th></tr></thead><tbody>` +
+    rows.map(l => `<tr data-id="${l.c.id}"><td><b>${esc(l.c.talhaoNome)}</b></td><td>${esc(l.c.cultura || "")}</td><td>${esc(l.c.cultivar || "")}</td><td class="num">${fmtN(l.c.areaHa, 2)}</td>
+      <td>${l.c.dataPlantio ? fmtData(l.c.dataPlantio) : l.c.dataPlantioPrevista ? `<span class="mudo">prev. ${fmtData(l.c.dataPlantioPrevista)}</span>` : ""}</td><td class="num">${l.dap ?? ""}</td>
+      <td class="num">${l.chuva != null ? fmtN(l.chuva, 0) + " mm" : ""}</td><td class="num">${l.ev.apl.length || ""}</td><td class="num">${l.ev.mon.length || ""}</td>
+      <td class="num">${l.sc ? fmtN(l.sc, 0) : ""}</td><td class="num"><b>${l.scHa ? fmtN(l.scHa, 1) : ""}</b></td><td><span class="tag ${cls(l.st)}">${l.st}</span></td></tr>`).join("") + "</tbody></table>";
+  $("sfTabela").querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => abrirFicha(tr.dataset.id));
+  if(cicloAberto) abrirFicha(cicloAberto, true);
+}
+$("sfFiltroSt").onchange = desenharSafra; $("sfBusca").oninput = desenharSafra;
+$("btnSfNovo").onclick = () => { $("sfNovoBox").style.display = $("sfNovoBox").style.display === "none" ? "" : "none"; if($("sfNovoBox").style.display === "") $("sfNovoBox").scrollIntoView({ behavior: "smooth" }); };
+function montarTalhoesSafra(){
+  const b = normNome($("sfTalBusca").value);
+  const marcados = new Set([...document.querySelectorAll("#sfTalhoes input:checked")].map(i => i.value));
+  $("sfTalhoes").innerHTML = talhoesSafra.length ? talhoesSafra.map((t, i) => `<label class="chk" style="${b && !normNome(t.nome + (t.retiro || "")).includes(b) ? "display:none" : ""}"><input type="checkbox" value="${i}" ${marcados.has(String(i)) ? "checked" : ""}>
+      ${esc(t.nome)}${t.retiro ? ` <span class="mudo">· ${esc(t.retiro)}</span>` : ""}<span class="mudo" style="margin-left:auto">${t.areaHa ? fmtN(t.areaHa, 1) + " ha" : ""}</span></label>`).join("") : "<div class='mudo'>Nenhum talhão cadastrado.</div>";
+  $("sfTalhoes").querySelectorAll("input").forEach(i => i.onchange = resumoSf); resumoSf();
+}
+const sfSel = () => [...document.querySelectorAll("#sfTalhoes input:checked")].map(i => talhoesSafra[+i.value]);
+function resumoSf(){ const s = sfSel(); $("sfTalResumo").textContent = s.length ? `${s.length} selecionado(s) · ${fmtN(somar(s, t => t.areaHa), 1)} ha` : ""; }
+$("sfTalBusca").oninput = montarTalhoesSafra;
+$("sfTodos").onclick = e => { e.preventDefault(); document.querySelectorAll("#sfTalhoes label").forEach(l => { if(l.style.display !== "none") l.querySelector("input").checked = true; }); resumoSf(); };
+$("sfNenhum").onclick = e => { e.preventDefault(); document.querySelectorAll("#sfTalhoes input").forEach(i => i.checked = false); resumoSf(); };
+$("btnSfSalvar").onclick = async () => {
+  const sel = sfSel(), cultura = $("sfCultura").value.trim();
+  $("sfErr").textContent = "";
+  if(!sel.length || !cultura){ $("sfErr").textContent = "Marque os talhões e informe a cultura."; return; }
+  const ja = sel.filter(t => safraDados.ciclos.some(c => normNome(c.talhaoNome) === normNome(t.nome) && normNome(c.cultura) === normNome(cultura)));
+  if(ja.length && !confirm(`${ja.length} talhão(ões) já têm ciclo de ${cultura} nesta safra e serão pulados. Continuar?`)) return;
+  $("btnSfSalvar").disabled = true;
+  try{
+    const pop = pf("sfPop"), esp = pfDec("sfEsp");
+    await Promise.all(sel.filter(t => !ja.includes(t)).map(t => addDoc(collection(db, "fazendas", fidAtual(), "ciclos"), {
+      safra: $("fSafra").value, talhaoNome: t.nome, areaHa: t.areaHa || null, cultura, cultivar: $("sfCultivar").value.trim() || null,
+      dataPlantioPrevista: $("sfPlantioPrev").value || null, dataPlantio: $("sfPlantio").value || null, dataEmergencia: null, dataColheita: null,
+      populacao: Number.isFinite(pop) ? pop : null, espacamentoCm: Number.isFinite(esp) ? esp : null, ndvi: [], obs: null,
+      usuario: auth.currentUser.email, criadoEm: serverTimestamp() })));
+    document.querySelectorAll("#sfTalhoes input").forEach(i => i.checked = false); $("sfNovoBox").style.display = "none";
+    await carregarSafra();
+  }catch(e){ alertaErro(e); } finally{ $("btnSfSalvar").disabled = false; }
+};
+
+// ---------- ficha do ciclo
+function abrirFicha(id, soAtualizar){
+  const l = safraDados.linhas.find(x => x.c.id === id); if(!l) return;
+  cicloAberto = id; const c = l.c, ev = l.ev;
+  $("ficha").classList.add("on");
+  $("fcTitulo").textContent = `${c.talhaoNome} · ${c.cultura || ""}`;
+  $("fcSub").textContent = `Safra ${c.safra}/${String(+c.safra + 1).slice(2)} · ${FAZENDAS[safraDados.fid]}${c.cultivar ? " · cultivar " + c.cultivar : ""}`;
+  if(!soAtualizar){
+    $("fcCultura").value = c.cultura || ""; $("fcCultivar").value = c.cultivar || ""; $("fcPlantioPrev").value = c.dataPlantioPrevista || ""; $("fcPlantio").value = c.dataPlantio || "";
+    $("fcEmergencia").value = c.dataEmergencia || ""; $("fcColheita").value = c.dataColheita || ""; $("fcPop").value = c.populacao ?? ""; $("fcEsp").value = c.espacamentoCm ?? "";
+    $("fcArea").value = c.areaHa ?? ""; $("fcObs").value = c.obs || ""; $("rmData").value = hoje(); $("ndData").value = hoje();
+    const p = pluvMaisProximo(c.talhaoNome), nomes = [...new Set(safraDados.leit.map(x => x.pluviometroNome))].sort();
+    $("fcFonteChuva").innerHTML = `<option value="media">Média da fazenda</option>` + nomes.map(n => `<option value="${esc(n)}">${esc(n)}${p && p.nome === n ? ` (mais próximo, ${fmtN(p.km, 1)} km)` : ""}</option>`).join("");
+    $("fcFonteChuva").value = p && nomes.includes(p.nome) ? p.nome : "media";
+    $("ficha").querySelector(".ficha-corpo").scrollTop = 0;
+  }
+  const dae = c.dataEmergencia ? diasEntre(c.dataEmergencia, c.dataColheita || hoje()) : null;
+  const estObs = ev.mon.filter(m => m.estadio).sort((a, b) => b.data.localeCompare(a.data))[0];
+  $("fcKpis").innerHTML = [["Dias após plantio", l.dap ?? "—", dae != null ? `${dae} dias após emergência` : (c.dataPlantio ? "" : "ainda não plantado")],
+    ["Último estádio observado", estObs ? estObs.estadio : "—", estObs ? fmtData(estObs.data) : "lançado no monitoramento"],
+    ["Aplicações", ev.apl.length, `${ev.rec.length} receituário(s)`], ["Produtividade", l.scHa ? fmtN(l.scHa, 1) + " sc/ha" : "—", l.sc ? fmtN(l.sc, 0) + " sc em " + ev.rom.length + " romaneio(s)" : "sem romaneio"]]
+    .map(([a, v, s]) => `<div class="kpi"><div class="l">${a}</div><div class="v">${esc(v)}</div>${s ? `<div class="s">${esc(s)}</div>` : ""}</div>`).join("");
+  desenharChuvaCiclo(c); desenharMonCiclo(ev); desenharNdvi(c); desenharRomaneios(ev); desenharTimeline(c, ev);
+}
+function fecharFicha(){ $("ficha").classList.remove("on"); cicloAberto = null; }
+$("btnFcFechar").onclick = fecharFicha; $("fichaFundo").onclick = fecharFicha;
+document.addEventListener("keydown", e => { if(e.key === "Escape" && cicloAberto) fecharFicha(); });
+const cicloAtual = () => safraDados.ciclos.find(c => c.id === cicloAberto);
+$("fcFonteChuva").onchange = () => desenharChuvaCiclo(cicloAtual());
+function desenharChuvaCiclo(c){
+  if(grafChuva){ grafChuva.destroy(); grafChuva = null; }
+  const s = serieChuva(c, $("fcFonteChuva").value || "media");
+  if(!s){ $("fcChuvaInfo").innerHTML = "Informe a data de plantio para acompanhar a chuva do ciclo."; $("fcChuvaMes").innerHTML = ""; return; }
+  $("fcChuvaInfo").innerHTML = `<b style="color:var(--text);font-size:15px">${fmtN(s.total, 0)} mm</b> desde o plantio · ${s.diasChuva} dias com chuva (≥ 1 mm) · média de ${fmtN(s.total / s.dias.length, 1)} mm/dia` +
+    (s.maior >= 10 ? ` · <span class="tag atr">maior período sem chuva: ${s.maior} dias, até ${fmtData(s.maiorFim)}</span>` : s.maior ? ` · maior período sem chuva: ${s.maior} dias` : "") +
+    (!s.leituras ? " · <span class='tag pend'>sem leituras neste período</span>" : "");
+  try{
+    grafChuva = new Chart($("fcGrafChuva"), { data: { labels: s.dias.map(d => fmtData(d).slice(0, 5)), datasets: [
+      { type: "bar", label: "Chuva do dia (mm)", data: s.mm.map(v => +v.toFixed(1)), backgroundColor: "#0369A1", yAxisID: "y", maxBarThickness: 14 },
+      { type: "line", label: "Acumulado (mm)", data: s.acum.map(v => +v.toFixed(1)), borderColor: "#15803D", pointRadius: 0, borderWidth: 2, yAxisID: "y2", tension: .2 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } },
+        scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 14 } }, y: { beginAtZero: true, title: { display: true, text: "mm/dia" } }, y2: { position: "right", beginAtZero: true, grid: { display: false }, title: { display: true, text: "acumulado" } } } } });
+  }catch(e){}
+  const porMes = {}; s.dias.forEach((d, i) => porMes[mesDe(d)] = (porMes[mesDe(d)] || 0) + s.mm[i]);
+  $("fcChuvaMes").innerHTML = `<div class="chips">${Object.entries(porMes).map(([m, v]) => `<span><b>${rotMes(m)}</b> ${fmtN(v, 0)} mm</span>`).join("")}</div>`;
+}
+function desenharMonCiclo(ev){
+  if(grafMon){ grafMon.destroy(); grafMon = null; }
+  const alvos = topo(contar(ev.mon, r => r.alvoNome), 5).map(x => x[0]);
+  $("fcMonBox").style.display = ev.mon.length ? "" : "none"; if(!ev.mon.length) return;
+  const datas = [...new Set(ev.mon.map(r => r.data))].sort();
+  try{
+    grafMon = new Chart($("fcGrafMon"), { type: "line", data: { labels: datas.map(fmtData), datasets: alvos.map((a, i) => ({ label: a, borderColor: CORES[i], backgroundColor: CORES[i], spanGaps: true, tension: .2,
+      data: datas.map(d => { const rs = ev.mon.filter(r => r.data === d && r.alvoNome === a); return rs.length ? +(somar(rs, r => r.quantidade) / rs.length).toFixed(2) : null; }) })) },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } }, scales: { y: { beginAtZero: true, title: { display: true, text: "média da contagem" } } } } });
+  }catch(e){}
+}
+function desenharNdvi(c){
+  const it = (c.ndvi || []).slice().sort((a, b) => b.data.localeCompare(a.data));
+  $("fcNdvi").innerHTML = it.length ? it.map((n, i) => `<figure><a href="${esc(n.url)}" target="_blank" rel="noopener"><img src="${esc(n.url)}" loading="lazy"></a><figcaption><b>${fmtData(n.data)}</b> ${esc(n.obs || "")}</figcaption></figure>`).join("")
+    : "<div class='mudo' style='margin-top:10px'>Nenhuma imagem anexada ainda. Exporte o mapa de NDVI do talhão (GEE, QGIS ou print) e anexe aqui com a data da imagem.</div>";
+}
+$("btnNdEnviar").onclick = async () => {
+  const f = $("ndArq").files[0], c = cicloAtual(); $("ndErr").textContent = "";
+  if(!f || !$("ndData").value){ $("ndErr").textContent = "Escolha a imagem e a data."; return; }
+  $("btnNdEnviar").disabled = true; $("btnNdEnviar").textContent = "Enviando...";
+  try{
+    const fd = new FormData(); fd.append("file", f); fd.append("upload_preset", PRESET);
+    const r = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD}/image/upload`, { method: "POST", body: fd });
+    if(!r.ok) throw new Error("falha no envio da imagem");
+    const url = (await r.json()).secure_url;
+    const ndvi = [...(c.ndvi || []), { data: $("ndData").value, url, obs: $("ndObs").value.trim() || null }];
+    await updateDoc(doc(db, "fazendas", safraDados.fid, "ciclos", c.id), { ndvi });
+    c.ndvi = ndvi; $("ndArq").value = ""; $("ndObs").value = ""; desenharNdvi(c); desenharTimeline(c, eventosCiclo(c));
+  }catch(e){ $("ndErr").textContent = e.code ? "Sem permissão (publique as regras novas)." : e.message; }
+  finally{ $("btnNdEnviar").disabled = false; $("btnNdEnviar").textContent = "Anexar imagem"; }
+};
+function desenharRomaneios(ev){
+  const rs = ev.rom.slice().sort((a, b) => a.data.localeCompare(b.data));
+  $("fcRomaneios").innerHTML = !rs.length ? "<div class='vazio' style='padding:14px'>Nenhum romaneio deste ciclo.</div>" :
+    `<table><thead><tr><th>Data</th><th>Nº</th><th>Placa</th><th>Destino</th><th class="num">Peso líquido (kg)</th><th class="num">Umidade</th><th class="num">Impureza</th><th class="num">Peso final (kg)</th><th class="num">Sacas</th></tr></thead><tbody>` +
+    rs.map(r => { const fin = r.pesoFinalKg ?? calcRomaneio(r.pesoLiquidoKg, r.umidade, r.impureza); return `<tr><td>${fmtData(r.data)}</td><td>${esc(r.numero || "")}</td><td>${esc(r.placa || "")}</td><td>${esc(r.destino || "")}</td>
+      <td class="num">${fmtN(r.pesoLiquidoKg, 0)}</td><td class="num">${r.umidade != null ? fmtN(r.umidade, 1) + "%" : ""}</td><td class="num">${r.impureza != null ? fmtN(r.impureza, 1) + "%" : ""}</td><td class="num">${fmtN(fin, 0)}</td><td class="num"><b>${fmtN(fin / 60, 1)}</b></td></tr>`; }).join("") +
+    `</tbody><tfoot><tr><td colspan="4">Total</td><td class="num">${fmtN(somar(rs, r => r.pesoLiquidoKg), 0)}</td><td></td><td></td><td class="num">${fmtN(producao(rs).kg, 0)}</td><td class="num">${fmtN(producao(rs).sc, 1)}</td></tr></tfoot></table>`;
+}
+["rmLiq", "rmUmid", "rmImp", "rmFinal"].forEach(id => $(id).oninput = () => {
+  const fin = calcRomaneio(pf("rmLiq"), pfDec("rmUmid"), pfDec("rmImp"), pf("rmFinal"));
+  $("rmPrevia").textContent = fin ? `≈ ${fmtN(fin, 0)} kg · ${fmtN(fin / 60, 1)} sacas${Number.isFinite(pf("rmFinal")) ? " (peso do armazém)" : ` (descontos estimados: umidade base ${UMIDADE_BASE}% e impureza acima de 1%)`}` : "";
+});
+$("btnRmSalvar").onclick = async () => {
+  const c = cicloAtual(), liq = pf("rmLiq"), fin = pf("rmFinal"); $("rmErr").textContent = "";
+  if(!$("rmData").value || !(liq > 0 || fin > 0)){ $("rmErr").textContent = "Informe a data e o peso."; return; }
+  $("btnRmSalvar").disabled = true;
+  try{
+    const umid = pfDec("rmUmid"), imp = pfDec("rmImp");
+    await addDoc(collection(db, "fazendas", safraDados.fid, "romaneios"), { cicloId: c.id, safra: c.safra, talhaoNome: c.talhaoNome, cultura: c.cultura || null, data: $("rmData").value,
+      numero: $("rmNumero").value.trim() || null, placa: $("rmPlaca").value.trim().toUpperCase() || null, destino: $("rmDestino").value.trim() || null,
+      pesoLiquidoKg: liq > 0 ? liq : null, umidade: Number.isFinite(umid) ? umid : null, impureza: Number.isFinite(imp) ? imp : null,
+      pesoFinalKg: calcRomaneio(liq, umid, imp, fin), pesoFinalInformado: fin > 0, usuario: auth.currentUser.email, criadoEm: serverTimestamp() });
+    ["rmNumero", "rmPlaca", "rmLiq", "rmUmid", "rmImp", "rmFinal"].forEach(id => $(id).value = ""); $("rmPrevia").textContent = "";
+    Object.keys(cacheDados).forEach(k => delete cacheDados[k]);
+    await carregarSafra();
+  }catch(e){ alertaErro(e); } finally{ $("btnRmSalvar").disabled = false; }
+};
+$("btnFcSalvar").onclick = async () => {
+  const c = cicloAtual(); $("fcErr").textContent = "";
+  const pop = pf("fcPop"), esp = pfDec("fcEsp"), area = pfDec("fcArea");
+  const dados = { cultura: $("fcCultura").value.trim() || c.cultura, cultivar: $("fcCultivar").value.trim() || null, dataPlantioPrevista: $("fcPlantioPrev").value || null,
+    dataPlantio: $("fcPlantio").value || null, dataEmergencia: $("fcEmergencia").value || null, dataColheita: $("fcColheita").value || null,
+    populacao: Number.isFinite(pop) ? pop : null, espacamentoCm: Number.isFinite(esp) ? esp : null, areaHa: Number.isFinite(area) ? area : null, obs: $("fcObs").value.trim() || null,
+    editadoPor: auth.currentUser.email, editadoEm: serverTimestamp() };
+  $("btnFcSalvar").disabled = true;
+  try{ await updateDoc(doc(db, "fazendas", safraDados.fid, "ciclos", c.id), dados); Object.assign(c, dados); desenharSafra(); $("fcErr").innerHTML = "<span style='color:var(--accent-2)'>Salvo.</span>"; }
+  catch(e){ alertaErro(e); } finally{ $("btnFcSalvar").disabled = false; }
+};
+function desenharTimeline(c, ev){
+  const it = [];
+  if(c.dataPlantioPrevista && !c.dataPlantio) it.push([c.dataPlantioPrevista, "🗓️", "Plantio previsto", ""]);
+  if(c.dataPlantio) it.push([c.dataPlantio, "🌱", "Plantio", [c.cultivar, c.populacao && fmtN(c.populacao, 0) + " pl/ha", c.espacamentoCm && fmtN(c.espacamentoCm) + " cm"].filter(Boolean).join(" · ")]);
+  if(c.dataEmergencia) it.push([c.dataEmergencia, "🌿", "Emergência", ""]);
+  ev.rec.forEach(r => it.push([r.dataEmissao, "📄", `Receituário nº ${r.numero ?? ""}`, (r.produtos || []).map(p => p.produtoNome).join(", ") + (r.alvo ? " · alvo: " + r.alvo : "")]));
+  ev.apl.forEach(r => it.push([r.data, "🧪", "Aplicação", `${r.produtoNome} · ${fmtN(r.doseHa, 3)} ${r.unidade || ""}/ha`]));
+  ev.mon.forEach(r => it.push([r.data, "🔍", "Monitoramento", `${r.alvoNome}${r.quantidade != null ? " · " + fmtN(r.quantidade) : ""}${r.estadio ? " · estádio " + r.estadio : ""}${r.fotoUrl ? ` · <a href="${esc(r.fotoUrl)}" target="_blank">foto</a>` : ""}`, true]));
+  (c.ndvi || []).forEach(n => it.push([n.data, "🛰️", "Imagem NDVI", `<a href="${esc(n.url)}" target="_blank">abrir</a>${n.obs ? " · " + esc(n.obs) : ""}`, true]));
+  ev.rom.forEach(r => it.push([r.data, "🚛", "Romaneio", `${fmtN((r.pesoFinalKg ?? 0) / 60, 1)} sc${r.numero ? " · nº " + esc(r.numero) : ""}`, true]));
+  if(c.dataColheita) it.push([c.dataColheita, "🌾", "Fim da colheita", ""]);
+  it.sort((a, b) => a[0].localeCompare(b[0]));
+  const ini = c.dataPlantio;
+  $("fcTimeline").innerHTML = it.length ? it.map(([d, ic, t, det, html]) => `<div class="tl"><div class="tl-d">${fmtData(d)}${ini && d >= ini ? `<br><span class="mudo">${diasEntre(ini, d)} DAP</span>` : ""}</div><div class="tl-i">${ic}</div><div><b>${t}</b><div class="mudo">${html ? det : esc(det)}</div></div></div>`).join("")
+    : "<div class='mudo'>Nada lançado neste ciclo ainda.</div>";
+}
+$("btnSfExcel").onclick = () => {
+  if(!safraDados?.linhas) return;
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet([["Talhão", "Cultura", "Cultivar", "Área (ha)", "Plantio previsto", "Plantio", "Emergência", "Fim da colheita", "População (pl/ha)", "Espaçamento (cm)", "Dias do ciclo", "Chuva no ciclo (mm)", "Aplicações", "Monitoramentos", "Romaneios", "Produção (sc)", "Produtividade (sc/ha)", "Situação"],
+    ...safraDados.linhas.map(l => [l.c.talhaoNome, l.c.cultura || "", l.c.cultivar || "", l.c.areaHa ?? "", fmtData(l.c.dataPlantioPrevista || ""), fmtData(l.c.dataPlantio || ""), fmtData(l.c.dataEmergencia || ""), fmtData(l.c.dataColheita || ""),
+      l.c.populacao ?? "", l.c.espacamentoCm ?? "", l.dap ?? "", l.chuva != null ? Math.round(l.chuva) : "", l.ev.apl.length, l.ev.mon.length, l.ev.rom.length, l.sc ? Math.round(l.sc * 10) / 10 : "", l.scHa ? Math.round(l.scHa * 10) / 10 : "", l.st])]);
+  ws["!cols"] = Array(18).fill({ wch: 14 });
+  XLSX.utils.book_append_sheet(wb, ws, "Ciclos");
+  const rom = safraDados.rom.slice().sort((a, b) => a.data.localeCompare(b.data));
+  const ws2 = XLSX.utils.aoa_to_sheet([["Data", "Talhão", "Cultura", "Nº", "Placa", "Destino", "Peso líquido (kg)", "Umidade (%)", "Impureza (%)", "Peso final (kg)", "Sacas"],
+    ...rom.map(r => [fmtData(r.data), r.talhaoNome, r.cultura || "", r.numero || "", r.placa || "", r.destino || "", r.pesoLiquidoKg ?? "", r.umidade ?? "", r.impureza ?? "", Math.round(r.pesoFinalKg || 0), Math.round((r.pesoFinalKg || 0) / 6) / 10])]);
+  ws2["!cols"] = Array(11).fill({ wch: 14 });
+  XLSX.utils.book_append_sheet(wb, ws2, "Romaneios");
+  XLSX.writeFile(wb, `Safra ${safraDados.safra}-${String(+safraDados.safra + 1).slice(2)} ${safraDados.fid.toUpperCase()}.xlsx`);
 };
 opcoesSafra();
 </script>
