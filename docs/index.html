@@ -1617,10 +1617,10 @@ const normUsuario = (t) => String(t || "").trim().toLowerCase().normalize("NFD")
 try{ const ult = localStorage.getItem("appagro_usuario"); if(ult) $("loginUsuario").value = ult; }catch(e){}
 $("btnLogin").onclick = async () => {
   const fid = normUsuario($("loginUsuario").value);
-  const senha = $("loginSenha").value.trim();
+  const senha = $("loginSenha").value;
   $("loginErr").textContent = "";
   if(!fid){ $("loginErr").textContent = "Digite o usuário."; return; }
-  if(!senha){ $("loginErr").textContent = "Digite a senha."; return; }
+  if(!senha.trim()){ $("loginErr").textContent = "Digite a senha."; return; }
   $("btnLogin").disabled = true; $("btnLogin").textContent = "Entrando...";
   try{
     await signInWithEmailAndPassword(auth, fid + EMAIL_DOMAIN, senha); try{ localStorage.setItem("appagro_usuario", fid); }catch(e){}
