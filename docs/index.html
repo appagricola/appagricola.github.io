@@ -162,6 +162,14 @@
   .kpi-card .kpi-value{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--rain);line-height:1.1;}
   .kpi-card.kpi-acc .kpi-value{color:var(--accent-2);}
   .kpi-card .kpi-sub{font-size:10.5px;color:var(--text-mute);margin-top:2px;overflow-wrap:break-word;}
+  .comp-anos{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  .chip-ano{border:1px solid var(--border-strong);background:var(--surface);color:var(--text-soft);border-radius:99px;padding:5px 12px;font-size:12.5px;font-weight:600}
+  .chip-ano.on{background:var(--rain);border-color:var(--rain);color:#fff}
+  .comp-totais{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:12.5px;color:var(--text-soft)}
+  .comp-totais i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+  .seg-rp{display:flex;gap:6px;margin-bottom:4px}
+  .seg-rp button{flex:1;border:1px solid var(--border-strong);background:var(--surface);border-radius:10px;padding:9px;font-weight:600;font-size:13px;color:var(--text-soft)}
+  .seg-rp button.ativo{background:var(--rain);border-color:var(--rain);color:#fff}
   .chart-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px 12px;margin-bottom:14px;overflow:hidden;}
   .chart-card .chart-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;}
   .chart-card .chart-head b{font-size:13px;font-weight:600}
@@ -363,6 +371,68 @@
     <div class="card" id="cardColLista"><div class="empty">Carregando...</div></div>
   </div>
 
+  <!-- ---- Reprodução: estação de monta, IATF, repasse e diagnóstico ---- -->
+  <div class="screen" id="screenReproducao">
+    <div class="section-label">Estação de monta</div>
+    <div class="card">
+      <select id="rpEstacao"><option value="">Carregando...</option></select>
+      <div id="rpNovaBox" style="display:none">
+        <label>Nome</label><input id="rpEstNome" placeholder="Ex: Estação 2026/27">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div><label>Início</label><input type="date" id="rpEstIni"></div>
+          <div><label>Fim</label><input type="date" id="rpEstFim"></div>
+        </div>
+        <button class="btn-primary" id="btnRpEstSalvar">Criar estação</button>
+      </div>
+      <div class="err" id="rpEstErr"></div>
+    </div>
+
+    <div id="rpConteudo" style="display:none">
+      <div class="section-label">Resumo da estação</div>
+      <div class="card" id="rpResumo"><div class="empty">Carregando...</div></div>
+
+      <div class="section-label">Lançar</div>
+      <div class="card">
+        <div class="seg-rp">
+          <button type="button" class="ativo" data-rp="iatf">IATF</button>
+          <button type="button" data-rp="repasse">Repasse com touro</button>
+        </div>
+        <label>Lote</label>
+        <select id="rpLote"></select>
+        <label>Categoria das fêmeas</label>
+        <select id="rpCategoria"><option>Vaca parida (com bezerro)</option><option>Vaca solteira (sem bezerro)</option><option>Primípara</option><option>Novilha</option></select>
+        <div id="rpBoxIatf">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div><label>Rodada</label><select id="rpRodada"><option>1ª IATF</option><option>2ª IATF (ressinc.)</option><option>3ª IATF (ressinc.)</option></select></div>
+            <div><label>Protocolo</label><select id="rpProtocolo"><option value="10">D0 – D8 – D10</option><option value="11">D0 – D9 – D11</option><option value="9">D0 – D7 – D9</option></select></div>
+            <div><label>Data do D0</label><input type="date" id="rpD0"></div>
+            <div><label>Data da inseminação</label><input type="date" id="rpDataIA"></div>
+            <div><label>Quantidade inseminada</label><input type="number" min="0" id="rpQtd"></div>
+            <div><label>Inseminador</label><input id="rpInseminador" placeholder="Opcional"></div>
+            <div><label>Touro (sêmen)</label><input id="rpTouro" placeholder="Nome do touro"></div>
+            <div><label>Partida / lote do sêmen</label><input id="rpPartida" placeholder="Opcional"></div>
+          </div>
+        </div>
+        <div id="rpBoxRepasse" style="display:none">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div><label>Vacas expostas</label><input type="number" min="0" id="rpRepQtd"></div>
+            <div><label>Origem das vacas</label><select id="rpRepOrigem"><option value="vazias">Vazias da IATF</option><option value="direto">Só touro (sem IATF)</option></select></div>
+            <div><label>Entrada dos touros</label><input type="date" id="rpRepIni"></div>
+            <div><label>Saída dos touros</label><input type="date" id="rpRepFim"></div>
+          </div>
+          <label>Touros</label><input id="rpRepTouros" placeholder="Ex: 3 touros Nelore">
+        </div>
+        <label>Observação</label><input id="rpObs" placeholder="Opcional">
+        <button class="btn-primary" id="btnRpSalvar">Salvar</button>
+        <div class="err" id="rpErr"></div>
+        <div class="gps-dica">“Vazias da IATF” são as mesmas vacas que já foram inseminadas e voltam para o touro: não somam de novo no total de vacas da estação. “Só touro” são vacas que não passaram pela IATF.</div>
+      </div>
+
+      <div class="section-label">Lançamentos e diagnóstico de gestação</div>
+      <div class="card" id="rpLista"><div class="empty">Carregando...</div></div>
+    </div>
+  </div>
+
   <!-- ---- Pecuária: submenu ---- -->
   <div class="screen" id="screenPecuariaMenu">
     <div class="section-label">Pecuária</div>
@@ -373,6 +443,7 @@
       <div class="module-card" data-open="screenRodizio"><span class="ic">🌾</span><b>Pastos e Rodízio</b></div>
       <div class="module-card" data-open="screenPesagem"><span class="ic">⚖️</span><b>Pesagem</b></div>
       <div class="module-card" data-open="screenSanitario"><span class="ic">💉</span><b>Sanitário</b></div>
+      <div class="module-card" data-open="screenReproducao"><span class="ic">🐄</span><b>Reprodução (IATF)</b></div>
       <div class="module-card" data-open="screenMortalidade"><span class="ic">🪦</span><b>Mortalidade</b></div>
     </div>
   </div>
@@ -1317,6 +1388,15 @@
       <div class="chart-head"><b>Por pluviômetro</b><span style="display:flex;gap:6px"><select class="mes-sel" id="selMesPluv"><option value="">Ano todo</option><option value="01">Jan</option><option value="02">Fev</option><option value="03">Mar</option><option value="04">Abr</option><option value="05">Mai</option><option value="06">Jun</option><option value="07">Jul</option><option value="08">Ago</option><option value="09">Set</option><option value="10">Out</option><option value="11">Nov</option><option value="12">Dez</option></select><select class="mes-sel" id="selAnoPluv"></select></span></div>
       <div class="chart-box" style="height:280px"><canvas id="chartPluv"></canvas></div>
     </div>
+
+    <div class="chart-card">
+      <div class="chart-head"><b>Comparativo entre anos</b><span style="display:flex;gap:6px">
+        <select class="mes-sel" id="compModo"><option value="civil">Ano (jan–dez)</option><option value="safra">Safra (jul–jun)</option></select>
+        <select class="mes-sel" id="compTipo"><option value="mes">Por mês</option><option value="acum">Acumulado</option></select></span></div>
+      <div id="compAnos" class="comp-anos"></div>
+      <div class="chart-box" style="height:260px"><canvas id="chartComp"></canvas></div>
+      <div id="compTotais" class="comp-totais"></div>
+    </div>
   </div>
 
   <!-- ---- Admin ---- -->
@@ -1621,6 +1701,7 @@ async function carregarTela(id){
   else if(id === "screenRodizio") await loadRodizio(farmAtivo);
   else if(id === "screenPesagem") await loadPesagem(farmAtivo);
   else if(id === "screenSanitario") await loadSanitario(farmAtivo);
+  else if(id === "screenReproducao") await loadReproducao(farmAtivo);
   else if(id === "screenClima") await loadClima(farmAtivo);
   else if(id === "screenCalc") loadCalc();
   else if(id === "screenPlantio") await loadPlantio(farmAtivo);
@@ -3080,6 +3161,7 @@ async function loadDashboard(fid){
     renderKpis(agg);
     renderChartDiario(agg);
     renderChartPluv(agg);
+    renderComparativoAnos(agg);
   }catch(e){
     box1.innerHTML = "<div class='empty'>Não foi possível carregar (sem conexão).</div>";
   }
@@ -4861,6 +4943,190 @@ $("btnColSalvar").onclick = async () => {
   }catch(e){ $("colErr").textContent = e.code === "permission-denied" ? "Sem permissão: peça ao administrador para publicar as regras novas." : "Erro ao salvar. Tente de novo."; }
   finally{ $("btnColSalvar").disabled = false; $("btnColSalvar").textContent = "Salvar romaneio"; }
 };
+
+// =================== Reprodução: estação de monta, IATF, repasse e diagnóstico (DG) ===================
+// Registro por lote (quantidades). Taxa de prenhez = prenhes ÷ fêmeas expostas na estação.
+const GESTACAO_DIAS = 292; // Nelore
+let rpEstacoes = [], rpRegs = [], rpModo = "iatf";
+const rpNum = (id) => { const v = parseFloat(String($(id).value).replace(",", ".")); return Number.isFinite(v) ? v : null; };
+const pct = (a, b) => b ? (a / b * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%" : "—";
+function addDiasISO(iso, n){ const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+async function loadReproducao(fid){
+  await carregarLotesTodos(fid);
+  $("rpLote").innerHTML = `<option value="">Selecione...</option>` + lotesCache.map(l => `<option value="${l.id}">${escAttr(l.nome)}${l.quantidade ? " (" + l.quantidade + " cab.)" : ""}</option>`).join("");
+  try{
+    const s = await getDocs(collection(db, "fazendas", fid, "estacoesMonta"));
+    rpEstacoes = []; s.forEach(d => rpEstacoes.push({ id: d.id, ...d.data() }));
+    rpEstacoes.sort((a, b) => (b.inicio || "").localeCompare(a.inicio || ""));
+  }catch(e){ rpEstacoes = []; $("rpEstErr").textContent = e.code === "permission-denied" ? "Sem permissão: as regras novas do Firestore precisam ser publicadas." : "Sem conexão."; }
+  const atual = $("rpEstacao").value;
+  $("rpEstacao").innerHTML = rpEstacoes.map(e => `<option value="${e.id}">${escAttr(e.nome)}</option>`).join("") + `<option value="_nova">+ Nova estação de monta</option>`;
+  $("rpEstacao").value = rpEstacoes.some(e => e.id === atual) ? atual : (rpEstacoes[0]?.id || "_nova");
+  if(!$("rpD0").value) $("rpD0").value = todayStr();
+  rpAtualizarDataIA();
+  await rpTrocarEstacao();
+}
+async function rpTrocarEstacao(){
+  const v = $("rpEstacao").value;
+  $("rpNovaBox").style.display = v === "_nova" ? "" : "none";
+  $("rpConteudo").style.display = v && v !== "_nova" ? "" : "none";
+  if(v === "_nova"){
+    const y = new Date().getMonth() >= 6 ? new Date().getFullYear() : new Date().getFullYear() - 1;
+    if(!$("rpEstNome").value) $("rpEstNome").value = `Estação ${y}/${String(y + 1).slice(2)}`;
+    if(!$("rpEstIni").value){ $("rpEstIni").value = `${y}-11-01`; $("rpEstFim").value = `${y + 1}-02-28`; }
+    return;
+  }
+  try{
+    const [a, b] = await Promise.all([
+      getDocs(query(collection(db, "fazendas", farmAtivo, "iatf"), where("estacaoId", "==", v))),
+      getDocs(query(collection(db, "fazendas", farmAtivo, "repasses"), where("estacaoId", "==", v)))]);
+    rpRegs = []; a.forEach(d => rpRegs.push({ id: d.id, tipo: "iatf", ...d.data() })); b.forEach(d => rpRegs.push({ id: d.id, tipo: "repasse", ...d.data() }));
+  }catch(e){ rpRegs = []; }
+  rpRenderResumo(); rpRenderLista();
+}
+$("rpEstacao").onchange = rpTrocarEstacao;
+$("btnRpEstSalvar").onclick = async () => {
+  const nome = $("rpEstNome").value.trim(); $("rpEstErr").textContent = "";
+  if(!nome || !$("rpEstIni").value || !$("rpEstFim").value){ $("rpEstErr").textContent = "Informe nome, início e fim."; return; }
+  try{
+    const ref = await addDoc(collection(db, "fazendas", farmAtivo, "estacoesMonta"), { nome, inicio: $("rpEstIni").value, fim: $("rpEstFim").value, usuario: auth.currentUser.email, criadoEm: serverTimestamp() });
+    $("rpEstNome").value = ""; await loadReproducao(farmAtivo); $("rpEstacao").value = ref.id; await rpTrocarEstacao();
+  }catch(e){ $("rpEstErr").textContent = e.code === "permission-denied" ? "Sem permissão: as regras novas do Firestore precisam ser publicadas." : "Erro ao salvar."; }
+};
+document.querySelectorAll(".seg-rp button").forEach(b => b.onclick = () => {
+  rpModo = b.dataset.rp; document.querySelectorAll(".seg-rp button").forEach(x => x.classList.toggle("ativo", x === b));
+  $("rpBoxIatf").style.display = rpModo === "iatf" ? "" : "none"; $("rpBoxRepasse").style.display = rpModo === "repasse" ? "" : "none";
+});
+function rpAtualizarDataIA(){ if($("rpD0").value) $("rpDataIA").value = addDiasISO($("rpD0").value, +$("rpProtocolo").value); }
+$("rpD0").onchange = rpAtualizarDataIA; $("rpProtocolo").onchange = rpAtualizarDataIA;
+$("rpLote").onchange = () => { const l = lotesCache.find(x => x.id === $("rpLote").value); if(l?.quantidade){ if(!$("rpQtd").value) $("rpQtd").value = l.quantidade; if(!$("rpRepQtd").value) $("rpRepQtd").value = l.quantidade; } };
+$("btnRpSalvar").onclick = async () => {
+  const est = rpEstacoes.find(e => e.id === $("rpEstacao").value), l = lotesCache.find(x => x.id === $("rpLote").value);
+  $("rpErr").textContent = "";
+  const base = { estacaoId: est.id, estacaoNome: est.nome, loteId: l?.id || null, loteNome: l?.nome || null, categoria: $("rpCategoria").value,
+    obs: $("rpObs").value.trim() || null, dgData: null, prenhes: null, vazias: null, usuario: auth.currentUser.email, criadoEm: serverTimestamp() };
+  let col, dados;
+  if(rpModo === "iatf"){
+    const q = rpNum("rpQtd");
+    if(!(q > 0) || !$("rpDataIA").value){ $("rpErr").textContent = "Informe a quantidade inseminada e a data."; return; }
+    col = "iatf";
+    dados = { ...base, rodada: $("rpRodada").value, protocolo: $("rpProtocolo").selectedOptions[0].text, dataD0: $("rpD0").value || null, dataIA: $("rpDataIA").value,
+      quantidade: q, touro: $("rpTouro").value.trim() || null, partida: $("rpPartida").value.trim() || null, inseminador: $("rpInseminador").value.trim() || null };
+  } else {
+    const q = rpNum("rpRepQtd");
+    if(!(q > 0) || !$("rpRepIni").value){ $("rpErr").textContent = "Informe as vacas expostas e a entrada dos touros."; return; }
+    col = "repasses";
+    dados = { ...base, origem: $("rpRepOrigem").value, quantidade: q, entrada: $("rpRepIni").value, saida: $("rpRepFim").value || null, touros: $("rpRepTouros").value.trim() || null };
+  }
+  $("btnRpSalvar").disabled = true;
+  try{
+    await addDoc(collection(db, "fazendas", farmAtivo, col), dados);
+    toast("Salvo.");
+    ["rpQtd", "rpTouro", "rpPartida", "rpObs", "rpRepQtd", "rpRepTouros"].forEach(id => $(id).value = "");
+    await rpTrocarEstacao();
+  }catch(e){ $("rpErr").textContent = e.code === "permission-denied" ? "Sem permissão: as regras novas do Firestore precisam ser publicadas." : "Erro ao salvar."; }
+  finally{ $("btnRpSalvar").disabled = false; }
+};
+// indicadores da estação (mesma conta usada no escritório)
+function rpIndicadores(regs){
+  const ia = regs.filter(r => r.tipo === "iatf"), rep = regs.filter(r => r.tipo === "repasse");
+  const soma = (rs, f) => rs.reduce((s, r) => s + (Number(f(r)) || 0), 0);
+  const ia1 = ia.filter(r => String(r.rodada || "").startsWith("1"));
+  const expostas = soma(ia1, r => r.quantidade) + soma(rep.filter(r => r.origem === "direto"), r => r.quantidade);
+  const comDG = rs => rs.filter(r => r.prenhes != null);
+  const prenIA = soma(ia, r => r.prenhes), prenRep = soma(rep, r => r.prenhes);
+  const ia1DG = comDG(ia1);
+  return { ia, rep, ia1, expostas, inseminacoes: soma(ia, r => r.quantidade), prenIA, prenRep, prenTotal: prenIA + prenRep,
+    concepcao1: { pren: soma(ia1DG, r => r.prenhes), base: soma(ia1DG, r => r.quantidade) },
+    concepcaoIA: { pren: soma(comDG(ia), r => r.prenhes), base: soma(comDG(ia), r => r.quantidade) },
+    semDG: ia.filter(r => r.prenhes == null).length + rep.filter(r => r.prenhes == null).length };
+}
+function rpRenderResumo(){
+  const k = rpIndicadores(rpRegs);
+  if(!rpRegs.length){ $("rpResumo").innerHTML = "<div class='empty'>Nenhum lançamento nesta estação ainda.</div>"; return; }
+  const lin = (a, b, d) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--border)"><span>${a}</span><b style="${d ? "color:var(--accent-2);font-size:15px" : ""}">${b}</b></div>`;
+  // nascimentos previstos por mês
+  const nasc = {};
+  k.ia.forEach(r => { if(r.prenhes > 0 && r.dataIA){ const m = addDiasISO(r.dataIA, GESTACAO_DIAS).slice(0, 7); nasc[m] = (nasc[m] || 0) + r.prenhes; } });
+  k.rep.forEach(r => { if(r.prenhes > 0 && r.entrada){ const meio = r.saida ? addDiasISO(r.entrada, Math.round(diasEntre(r.entrada, r.saida) / 2)) : r.entrada; const m = addDiasISO(meio, GESTACAO_DIAS).slice(0, 7); nasc[m] = (nasc[m] || 0) + r.prenhes; } });
+  const meses = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+  $("rpResumo").innerHTML = lin("Fêmeas expostas na estação", fmtN(k.expostas, 0)) + lin("Inseminações (todas as rodadas)", fmtN(k.inseminacoes, 0)) +
+    lin("Concepção na 1ª IATF", k.concepcao1.base ? `${pct(k.concepcao1.pren, k.concepcao1.base)} <small class="gps-dica">(${k.concepcao1.pren}/${k.concepcao1.base})</small>` : "aguardando DG") +
+    lin("Prenhes da IATF", fmtN(k.prenIA, 0)) + lin("Prenhes do repasse", fmtN(k.prenRep, 0)) +
+    lin("Taxa de prenhez da estação", k.expostas ? `${pct(k.prenTotal, k.expostas)} <small class="gps-dica">(${k.prenTotal}/${k.expostas})</small>` : "—", true) +
+    (Object.keys(nasc).length ? `<div class="gps-dica" style="margin-top:10px"><b>Nascimentos previstos:</b> ${Object.keys(nasc).sort().map(m => `${meses[+m.slice(5) - 1]}/${m.slice(2, 4)}: ${nasc[m]}`).join(" · ")}</div>` : "") +
+    (k.semDG ? `<div class="gps-dica" style="margin-top:6px">${k.semDG} lançamento(s) ainda sem diagnóstico de gestação.</div>` : "");
+}
+function rpRenderLista(){
+  const rs = rpRegs.slice().sort((a, b) => String(b.dataIA || b.entrada).localeCompare(String(a.dataIA || a.entrada)));
+  if(!rs.length){ $("rpLista").innerHTML = "<div class='empty'>Nada lançado.</div>"; return; }
+  $("rpLista").innerHTML = rs.map(r => `<div class="rp-item" style="padding:10px 0;border-bottom:1px solid var(--border)">
+    <b>${r.tipo === "iatf" ? r.rodada : "Repasse" + (r.origem === "direto" ? " (só touro)" : "")}</b> · ${escAttr(r.loteNome || "sem lote")} · ${escAttr(r.categoria || "")}<br>
+    <span class="gps-dica" style="margin:0">${r.tipo === "iatf" ? `IA ${fmtBR(r.dataIA)} · ${r.quantidade} inseminadas${r.touro ? " · " + escAttr(r.touro) : ""}${r.partida ? " (partida " + escAttr(r.partida) + ")" : ""}${r.inseminador ? " · " + escAttr(r.inseminador) : ""}`
+      : `${r.quantidade} vacas · ${fmtBR(r.entrada)}${r.saida ? " a " + fmtBR(r.saida) : ""}${r.touros ? " · " + escAttr(r.touros) : ""}`}</span><br>
+    ${r.prenhes != null ? `<span class="gps-dica" style="margin:0;color:var(--accent-2)">DG ${fmtBR(r.dgData)}: ${r.prenhes} prenhes, ${r.vazias ?? "?"} vazias (${pct(r.prenhes, r.quantidade)})</span> <a href="#" data-dg="${r.tipo}|${r.id}" style="font-size:12px">corrigir</a>`
+      : `<a href="#" data-dg="${r.tipo}|${r.id}" style="font-size:13px;font-weight:600">+ Lançar diagnóstico</a>`}
+    <div class="dg-box" id="dg_${r.id}" style="display:none;margin-top:8px">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+        <div><label>Data do DG</label><input type="date" class="dg-data" value="${r.dgData || todayStr()}"></div>
+        <div><label>Prenhes</label><input type="number" min="0" class="dg-p" value="${r.prenhes ?? ""}"></div>
+        <div><label>Vazias</label><input type="number" min="0" class="dg-v" value="${r.vazias ?? ""}"></div>
+      </div>
+      <button class="btn-primary dg-salvar" style="margin-top:8px">Salvar diagnóstico</button>
+    </div></div>`).join("");
+  $("rpLista").querySelectorAll("[data-dg]").forEach(a => a.onclick = e => { e.preventDefault(); const id = a.dataset.dg.split("|")[1], box = $("dg_" + id); box.style.display = box.style.display === "none" ? "" : "none"; });
+  $("rpLista").querySelectorAll(".dg-box").forEach(box => {
+    const id = box.id.slice(3), r = rpRegs.find(x => x.id === id);
+    box.querySelector(".dg-p").oninput = () => { const p = parseInt(box.querySelector(".dg-p").value, 10); if(Number.isFinite(p) && r.quantidade >= p) box.querySelector(".dg-v").value = r.quantidade - p; };
+    box.querySelector(".dg-salvar").onclick = async () => {
+      const p = parseInt(box.querySelector(".dg-p").value, 10), v = parseInt(box.querySelector(".dg-v").value, 10);
+      if(!Number.isFinite(p)){ toast("Informe as prenhes."); return; }
+      try{
+        await updateDoc(doc(db, "fazendas", farmAtivo, r.tipo === "iatf" ? "iatf" : "repasses", id), { dgData: box.querySelector(".dg-data").value || todayStr(), prenhes: p, vazias: Number.isFinite(v) ? v : null, dgPor: auth.currentUser.email });
+        toast("Diagnóstico salvo."); rpTrocarEstacao();
+      }catch(e){ toast(e.code === "permission-denied" ? "Sem permissão." : "Erro ao salvar."); }
+    };
+  });
+}
+
+// =================== Chuva: comparativo entre anos ===================
+let chartComp = null, compAnosSel = null;
+function renderComparativoAnos(agg){
+  const modoSafra = $("compModo").value === "safra";
+  const anoDe = d => { const y = +d.slice(0, 4), m = +d.slice(5, 7); return modoSafra ? String(m >= 7 ? y : y - 1) : String(y); };
+  const rotAno = a => modoSafra ? `${a}/${String(+a + 1).slice(2)}` : a;
+  const ordemMes = modoSafra ? [7,8,9,10,11,12,1,2,3,4,5,6] : [1,2,3,4,5,6,7,8,9,10,11,12];
+  const nomes = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+  const tot = {};
+  agg.mediaDiaria.forEach(r => { const a = anoDe(r.data), m = +r.data.slice(5, 7); ((tot[a] ||= {})[m] = (tot[a][m] || 0) + r.valor); });
+  const anos = Object.keys(tot).sort().reverse();
+  if(!compAnosSel || !compAnosSel.every(a => anos.includes(a))) compAnosSel = anos.slice(0, Math.min(2, anos.length));
+  $("compAnos").innerHTML = anos.map(a => `<button type="button" class="chip-ano${compAnosSel.includes(a) ? " on" : ""}" data-a="${a}">${rotAno(a)}</button>`).join("");
+  $("compAnos").querySelectorAll("button").forEach(b => b.onclick = () => {
+    const a = b.dataset.a;
+    if(compAnosSel.includes(a)){ if(compAnosSel.length > 1) compAnosSel = compAnosSel.filter(x => x !== a); }
+    else { compAnosSel = [...compAnosSel, a].slice(-3); }
+    renderComparativoAnos(agg);
+  });
+  const acum = $("compTipo").value === "acum";
+  const CORES = ["#0369A1", "#F59E0B", "#16A34A"];
+  const sel = compAnosSel.slice().sort();
+  const datasets = sel.map((a, i) => {
+    let s = 0;
+    const ultimo = Math.max(-1, ...ordemMes.map((m, i) => tot[a]?.[m] != null ? i : -1));
+    const vals = ordemMes.map((m, i) => { const v = tot[a]?.[m]; if(acum){ if(i > ultimo) return null; s += v || 0; return +s.toFixed(1); } return v != null ? +v.toFixed(1) : 0; });
+    return { label: rotAno(a), data: vals, backgroundColor: CORES[i], borderColor: CORES[i], borderWidth: acum ? 2 : 0, pointRadius: acum ? 2.5 : 0, tension: .25, spanGaps: false };
+  });
+  if(chartComp) chartComp.destroy();
+  chartComp = new Chart($("chartComp"), { type: acum ? "line" : "bar", data: { labels: ordemMes.map(m => nomes[m - 1]), datasets },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } },
+      tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${(c.parsed.y ?? 0).toLocaleString("pt-BR")} mm` } } },
+      scales: { x: { grid: { display: false }, ticks: { color: "#5A6A85" } }, y: { beginAtZero: true, ticks: { color: "#5A6A85" }, grid: { color: "rgba(148,170,210,.1)" } } } } });
+  $("compTotais").innerHTML = sel.map((a, i) => { const t = Object.values(tot[a] || {}).reduce((x, y) => x + y, 0);
+    return `<span><i style="background:${CORES[i]}"></i>${rotAno(a)}: <b>${t.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} mm</b></span>`; }).join("");
+  $("compModo").onchange = () => { compAnosSel = null; renderComparativoAnos(agg); };
+  $("compTipo").onchange = () => renderComparativoAnos(agg);
+}
 </script>
 </body>
 </html>

@@ -446,6 +446,25 @@
         <div id="fcTimeline" class="timeline"></div>
       </div>
     </div></div>
+    <!-- ===== Reprodução ===== -->
+    <div id="view-repro" style="display:none">
+      <div class="filtros" style="margin-top:-4px">
+        <div class="campo"><label>Estação de monta</label><select id="reEstacao"></select></div>
+        <div class="campo"><label>Gestação</label><select id="reGest"><option value="292">Nelore (292 dias)</option><option value="287">Cruzado (287 dias)</option><option value="283">Taurino (283 dias)</option></select></div>
+        <div class="campo" style="margin-left:auto"><label>&nbsp;</label><button class="btn verde" id="btnReExcel">Excel</button></div>
+      </div>
+      <div class="kpis" id="reKpis"></div>
+      <div class="dois">
+        <div class="painel"><h3>Por categoria</h3><div class="tab-wrap" id="reCat"></div></div>
+        <div class="painel"><h3>Nascimentos previstos por mês</h3><div class="grafico" style="height:230px"><canvas id="reGrafNasc"></canvas></div></div>
+      </div>
+      <div class="dois">
+        <div class="painel"><h3>Por touro (sêmen) e partida</h3><div class="tab-wrap" id="reTouro"></div></div>
+        <div class="painel"><h3>Por inseminador</h3><div class="tab-wrap" id="reInsem"></div></div>
+      </div>
+      <div class="painel"><h3>Lançamentos da estação</h3><div class="tab-wrap" id="reLanc"></div>
+        <div class="mudo" style="margin-top:8px">Concepção = prenhes ÷ inseminadas, só onde já há diagnóstico. Taxa de prenhez = prenhes (IATF + repasse) ÷ fêmeas expostas. Fêmeas expostas = 1ª IATF + vacas que foram só para o touro (as vazias da IATF que voltam ao repasse não contam de novo).</div></div>
+    </div>
     <datalist id="listaProdutos"></datalist>
     <datalist id="listaCulturas"><option>Soja</option><option>Milho</option><option>Milho safrinha</option><option>Sorgo</option><option>Milheto</option><option>Trigo</option><option>Feijão</option><option>Algodão</option><option>Pastagem</option><option>Integração lavoura-pecuária</option><option>Eucalipto</option></datalist>
   </main>
@@ -683,7 +702,7 @@ let usuario = null, isAdmin = false, relAtual = RELS[0], linhasAtuais = [], cols
 const MENU = [
   { item: ["rel", "chuva", "🌧️ Chuva"] },
   { grupo: "🌱 Agricultura", itens: [["view", "safra", "Safras"], ["view", "plan", "Planejamento"], ["rel", "aplicacoes", "Aplicações"], ["rel", "receituarios", "Receituários"], ["rel", "monitoramento", "Monitoramento"], ["rel", "preparo", "Preparo de solo"]] },
-  { grupo: "🐂 Pecuária", itens: [["rel", "movimentacoes", "Movimentações"], ["rel", "pesagens", "Pesagens e GMD"], ["rel", "sanitario", "Sanitário"], ["rel", "mortalidade", "Mortalidade"], ["rel", "suplementacao", "Suplementação"], ["rel", "reforma", "Reforma de pasto"]] },
+  { grupo: "🐂 Pecuária", itens: [["view", "repro", "Reprodução (IATF)"], ["rel", "movimentacoes", "Movimentações"], ["rel", "pesagens", "Pesagens e GMD"], ["rel", "sanitario", "Sanitário"], ["rel", "mortalidade", "Mortalidade"], ["rel", "suplementacao", "Suplementação"], ["rel", "reforma", "Reforma de pasto"]] },
   { grupo: "📦 Insumos", itens: [["rel", "insumos", "Insumos utilizados"], ["view", "estoque", "Estoque auxiliar"]] },
   { item: ["view", "mapa", "🗺️ Mapas"] }
 ];
@@ -722,6 +741,7 @@ async function atualizar(){
   if(visao === "estoque") return carregarEstoque();
   if(visao === "plan") return carregarPlan();
   if(visao === "safra") return carregarSafra();
+  if(visao === "repro") return carregarRepro();
   return atualizarRel();
 }
 async function atualizarRel(){
@@ -923,6 +943,7 @@ onAuthStateChanged(auth, user => {
 // Visões: Relatórios / Mapas / Estoque auxiliar / Planejamento
 // =====================================================================
 const VISOES = {
+  repro:   { titulo: "Reprodução", desc: "Estação de monta: IATF, repasse com touro, diagnóstico de gestação e nascimentos previstos." },
   safra:   { titulo: "Safras", desc: "Acompanhamento de cada talhão na safra: plantio, chuva, monitoramento, aplicações, NDVI e colheita." },
   mapa:    { titulo: "Mapas", desc: "Talhões da fazenda com o que aconteceu no período. Clique num talhão para ver o histórico." },
   estoque: { titulo: "Estoque auxiliar", desc: "Saldo de apoio por fazenda: entradas lançadas aqui, saídas vindas do app de campo." },
@@ -938,7 +959,7 @@ const avisoTodas = el => { $(el).innerHTML = "<div class='vazio'>Escolha uma faz
 function irVisao(v){
   visao = v;
   if(v !== "safra") fecharFicha?.();
-  ["rel", "mapa", "estoque", "plan", "safra"].forEach(k => $("view-" + k).style.display = k === v ? "" : "none");
+  ["rel", "mapa", "estoque", "plan", "safra", "repro"].forEach(k => $("view-" + k).style.display = k === v ? "" : "none");
   marcarMenu();
   $("boxPeriodo").style.display = (v === "rel" || v === "mapa") ? "contents" : "none";
   $("boxSafra").style.display = (v === "plan" || v === "safra") ? "" : "none";
@@ -1579,6 +1600,93 @@ $("btnSfExcel").onclick = () => {
   ws2["!cols"] = Array(11).fill({ wch: 14 });
   XLSX.utils.book_append_sheet(wb, ws2, "Romaneios");
   XLSX.writeFile(wb, `Safra ${safraDados.safra}-${String(+safraDados.safra + 1).slice(2)} ${safraDados.fid.toUpperCase()}.xlsx`);
+};
+// ---------------------------------------------------------------- REPRODUÇÃO (estação de monta)
+let reDados = null, grafNasc = null;
+const addDias = (s, n) => { const d = new Date(s + "T12:00:00"); d.setDate(d.getDate() + n); return iso(d); };
+const pctTxt = (a, b) => b ? fmtN(a / b * 100, 1) + "%" : "—";
+async function carregarRepro(){
+  const fid = fidAtual(); if(!fid) return;
+  $("carregando").style.display = "block";
+  try{
+    const [est, ia, rep] = await Promise.all([ler(fid, "estacoesMonta"), ler(fid, "iatf"), ler(fid, "repasses")]);
+    est.sort((a, b) => (b.inicio || "").localeCompare(a.inicio || ""));
+    const atual = $("reEstacao").value;
+    $("reEstacao").innerHTML = est.length ? est.map(e => `<option value="${e.id}">${esc(e.nome)}</option>`).join("") : "<option value=''>Nenhuma estação cadastrada</option>";
+    if(est.some(e => e.id === atual)) $("reEstacao").value = atual;
+    reDados = { fid, est, ia: ia.map(r => ({ ...r, tipo: "iatf" })), rep: rep.map(r => ({ ...r, tipo: "repasse" })) };
+  }catch(e){
+    reDados = null; $("reKpis").innerHTML = `<div class='vazio'>Não foi possível ler (${esc(e.code || e.message)}). Confira se as regras novas do Firestore foram publicadas.</div>`; return;
+  }finally{ $("carregando").style.display = "none"; }
+  desenharRepro();
+}
+function grupoConcepcao(rs, chave){
+  const m = {};
+  rs.forEach(r => { const k = chave(r) || "—"; const g = (m[k] ||= { k, insem: 0, base: 0, pren: 0, lotes: 0 }); g.insem += Number(r.quantidade) || 0; g.lotes++;
+    if(r.prenhes != null){ g.base += Number(r.quantidade) || 0; g.pren += Number(r.prenhes) || 0; } });
+  return Object.values(m).sort((a, b) => b.insem - a.insem);
+}
+const tabConc = (g, rot) => !g.length ? "<div class='vazio' style='padding:14px'>Sem dados.</div>" :
+  `<table><thead><tr><th>${rot}</th><th class="num">Inseminadas</th><th class="num">Com DG</th><th class="num">Prenhes</th><th class="num">Concepção</th></tr></thead><tbody>` +
+  g.map(x => `<tr><td>${esc(x.k)}</td><td class="num">${fmtN(x.insem, 0)}</td><td class="num">${fmtN(x.base, 0)}</td><td class="num">${fmtN(x.pren, 0)}</td><td class="num"><b>${pctTxt(x.pren, x.base)}</b></td></tr>`).join("") + "</tbody></table>";
+function desenharRepro(){
+  const d = reDados; if(!d) return;
+  const eid = $("reEstacao").value, est = d.est.find(e => e.id === eid);
+  const ia = d.ia.filter(r => r.estacaoId === eid), rep = d.rep.filter(r => r.estacaoId === eid);
+  const soma = (rs, f) => rs.reduce((s, r) => s + (Number(f(r)) || 0), 0);
+  const ia1 = ia.filter(r => String(r.rodada || "").startsWith("1"));
+  const expostas = soma(ia1, r => r.quantidade) + soma(rep.filter(r => r.origem === "direto"), r => r.quantidade);
+  const prenIA = soma(ia, r => r.prenhes), prenRep = soma(rep, r => r.prenhes), tot = prenIA + prenRep;
+  const ia1DG = ia1.filter(r => r.prenhes != null), iaDG = ia.filter(r => r.prenhes != null);
+  const semDG = ia.filter(r => r.prenhes == null).length + rep.filter(r => r.prenhes == null).length;
+  $("reKpis").innerHTML = (!est ? [["Estação", "—", "Cadastre a estação no app de campo (Pecuária › Reprodução)"]] : [
+    ["Fêmeas expostas", fmtN(expostas, 0), `${fmtData(est.inicio)} a ${fmtData(est.fim)}`],
+    ["Concepção 1ª IATF", pctTxt(soma(ia1DG, r => r.prenhes), soma(ia1DG, r => r.quantidade)), `${fmtN(soma(ia1DG, r => r.prenhes), 0)} de ${fmtN(soma(ia1DG, r => r.quantidade), 0)} com DG`],
+    ["Concepção geral IATF", pctTxt(soma(iaDG, r => r.prenhes), soma(iaDG, r => r.quantidade)), `${fmtN(soma(ia, r => r.quantidade), 0)} inseminações no total`],
+    ["Prenhes", fmtN(tot, 0), `${fmtN(prenIA, 0)} na IATF · ${fmtN(prenRep, 0)} no repasse`],
+    ["Taxa de prenhez da estação", pctTxt(tot, expostas), semDG ? `${semDG} lançamento(s) sem DG` : "todos com diagnóstico"]])
+    .map(([l, v, s]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${esc(v)}</div>${s ? `<div class="s">${esc(s)}</div>` : ""}</div>`).join("");
+  // por categoria: expostas, prenhes e taxa
+  const cats = {};
+  ia1.forEach(r => { const c = (cats[r.categoria || "—"] ||= { exp: 0, pren: 0 }); c.exp += Number(r.quantidade) || 0; });
+  rep.filter(r => r.origem === "direto").forEach(r => { const c = (cats[r.categoria || "—"] ||= { exp: 0, pren: 0 }); c.exp += Number(r.quantidade) || 0; });
+  [...ia, ...rep].forEach(r => { const c = (cats[r.categoria || "—"] ||= { exp: 0, pren: 0 }); c.pren += Number(r.prenhes) || 0; });
+  const ia1c = grupoConcepcao(ia1, r => r.categoria);
+  $("reCat").innerHTML = !Object.keys(cats).length ? "<div class='vazio' style='padding:14px'>Sem dados.</div>" :
+    `<table><thead><tr><th>Categoria</th><th class="num">Expostas</th><th class="num">Concepção 1ª IATF</th><th class="num">Prenhes</th><th class="num">Taxa de prenhez</th></tr></thead><tbody>` +
+    Object.entries(cats).filter(([k, c]) => c.exp || c.pren).map(([k, c]) => { const g = ia1c.find(x => x.k === k); return `<tr><td>${esc(k)}</td><td class="num">${fmtN(c.exp, 0)}</td><td class="num">${g ? pctTxt(g.pren, g.base) : "—"}</td><td class="num">${fmtN(c.pren, 0)}</td><td class="num"><b>${pctTxt(c.pren, c.exp)}</b></td></tr>`; }).join("") + "</tbody></table>";
+  $("reTouro").innerHTML = tabConc(grupoConcepcao(ia, r => [r.touro, r.partida && "partida " + r.partida].filter(Boolean).join(" · ")), "Touro / partida");
+  $("reInsem").innerHTML = tabConc(grupoConcepcao(ia, r => r.inseminador), "Inseminador");
+  // nascimentos previstos
+  const g = +$("reGest").value, nasc = {};
+  ia.forEach(r => { if(r.prenhes > 0 && r.dataIA){ const m = mesDe(addDias(r.dataIA, g)); nasc[m] = (nasc[m] || 0) + r.prenhes; } });
+  rep.forEach(r => { if(r.prenhes > 0 && r.entrada){ const meio = r.saida ? addDias(r.entrada, Math.round(diasEntre(r.entrada, r.saida) / 2)) : r.entrada; const m = mesDe(addDias(meio, g)); nasc[m] = (nasc[m] || 0) + r.prenhes; } });
+  if(grafNasc){ grafNasc.destroy(); grafNasc = null; }
+  const ks = Object.keys(nasc).sort();
+  try{ grafNasc = new Chart($("reGrafNasc"), { type: "bar", data: { labels: ks.map(rotMes), datasets: [{ data: ks.map(k => nasc[k]), backgroundColor: "#15803D", borderRadius: 4, maxBarThickness: 40 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 } } } } }); }catch(e){}
+  // lançamentos
+  const todos = [...ia, ...rep].sort((a, b) => String(a.dataIA || a.entrada).localeCompare(String(b.dataIA || b.entrada)));
+  d.linhas = todos; d.nasc = nasc; d.est = d.est;
+  $("reLanc").innerHTML = !todos.length ? "<div class='vazio'>Nada lançado nesta estação.</div>" :
+    `<table><thead><tr><th>Data</th><th>Tipo</th><th>Lote</th><th>Categoria</th><th class="num">Fêmeas</th><th>Touro / partida</th><th>Inseminador</th><th>DG</th><th class="num">Prenhes</th><th class="num">Vazias</th><th class="num">Resultado</th></tr></thead><tbody>` +
+    todos.map(r => `<tr><td>${fmtData(r.dataIA || r.entrada)}${r.saida ? " a " + fmtData(r.saida) : ""}</td><td>${r.tipo === "iatf" ? esc(r.rodada) : "Repasse" + (r.origem === "direto" ? " (só touro)" : "")}</td>
+      <td>${esc(r.loteNome || "")}</td><td>${esc(r.categoria || "")}</td><td class="num">${fmtN(r.quantidade, 0)}</td><td>${esc(r.tipo === "iatf" ? [r.touro, r.partida].filter(Boolean).join(" · ") : (r.touros || ""))}</td>
+      <td>${esc(r.inseminador || "")}</td><td>${fmtData(r.dgData || "")}</td><td class="num">${r.prenhes ?? ""}</td><td class="num">${r.vazias ?? ""}</td><td class="num"><b>${r.prenhes != null ? pctTxt(r.prenhes, r.quantidade) : "<span class='tag pend'>sem DG</span>"}</b></td></tr>`).join("") + "</tbody></table>";
+}
+$("reEstacao").onchange = desenharRepro; $("reGest").onchange = desenharRepro;
+$("btnReExcel").onclick = () => {
+  const d = reDados; if(!d?.linhas) return;
+  const est = d.est.find(e => e.id === $("reEstacao").value);
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet([["Data", "Até", "Tipo", "Lote", "Categoria", "Fêmeas", "Protocolo", "Touro", "Partida do sêmen", "Inseminador", "Data do DG", "Prenhes", "Vazias", "Resultado (%)", "Observação"],
+    ...d.linhas.map(r => [fmtData(r.dataIA || r.entrada), fmtData(r.saida || ""), r.tipo === "iatf" ? r.rodada : "Repasse" + (r.origem === "direto" ? " (só touro)" : ""), r.loteNome || "", r.categoria || "", r.quantidade,
+      r.protocolo || "", r.tipo === "iatf" ? r.touro || "" : r.touros || "", r.partida || "", r.inseminador || "", fmtData(r.dgData || ""), r.prenhes ?? "", r.vazias ?? "",
+      r.prenhes != null && r.quantidade ? Math.round(r.prenhes / r.quantidade * 1000) / 10 : "", r.obs || ""])]);
+  ws["!cols"] = Array(15).fill({ wch: 15 });
+  const ws2 = XLSX.utils.aoa_to_sheet([["Mês", "Nascimentos previstos"], ...Object.keys(d.nasc).sort().map(k => [rotMes(k), d.nasc[k]])]);
+  XLSX.utils.book_append_sheet(wb, ws, "Lançamentos"); XLSX.utils.book_append_sheet(wb, ws2, "Nascimentos previstos");
+  XLSX.writeFile(wb, `Reprodução ${d.fid.toUpperCase()} ${est ? est.nome : ""}.xlsx`.replace(/[\/\\:*?"<>|]/g, "-"));
 };
 opcoesSafra();
 </script>

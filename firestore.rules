@@ -167,6 +167,23 @@ service cloud.firestore {
         allow delete: if isAdmin();
       }
 
+      // Reprodução: estações de monta, IATF (por lote), repasse com touro e diagnóstico de gestação.
+      match /estacoesMonta/{id} {
+        allow read: if isFarmUser(fazendaId) || isAdmin();
+        allow create, update: if isFarmUser(fazendaId) || isAdmin();
+        allow delete: if isAdmin();
+      }
+      match /iatf/{id} {
+        allow read: if isFarmUser(fazendaId) || isAdmin();
+        allow create, update: if isFarmUser(fazendaId) || isAdmin();
+        allow delete: if isAdmin();
+      }
+      match /repasses/{id} {
+        allow read: if isFarmUser(fazendaId) || isAdmin();
+        allow create, update: if isFarmUser(fazendaId) || isAdmin();
+        allow delete: if isAdmin();
+      }
+
       // Alertas de desmatamento (DETER) e queimadas (BDQueimadas), gravados pelo robô
       // do GitHub Actions via conta de serviço (Admin SDK — ignora estas regras na gravação).
       // A fazenda só pode marcar como lido (update); quem cria/apaga é o admin/robô.
