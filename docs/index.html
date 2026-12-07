@@ -163,6 +163,8 @@
   .kpi-card .kpi-value{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--rain);line-height:1.1;}
   .kpi-card.kpi-acc .kpi-value{color:var(--accent-2);}
   .kpi-card .kpi-sub{font-size:10.5px;color:var(--text-mute);margin-top:2px;overflow-wrap:break-word;}
+  .aviso-push{display:flex;gap:12px;align-items:center;border-color:#F59E0B;background:#FFFBEB;margin-bottom:12px}
+  .aviso-push small{display:block;color:var(--text-mute);margin-top:2px}
   .btn-sec{width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:12px;padding:11px;font-weight:600;font-size:14px;cursor:pointer}
   .san-filtros{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:10px}
   .san-filtros select{padding:8px 6px;font-size:12.5px}
@@ -248,6 +250,11 @@
   <!-- ---- Menu principal ---- -->
   <div class="screen active" id="screenHome">
     <div class="section-label">O que você quer fazer?</div>
+    <div class="card aviso-push" id="avisoPush" style="display:none">
+      <span style="font-size:22px">🔔</span>
+      <div style="flex:1"><b>Avisos de desmatamento e queimadas</b><small id="avisoPushTxt">Receba no celular, mesmo com o app fechado.</small></div>
+      <button type="button" class="iconbtn" id="btnAtivarPush" style="width:auto;padding:0 14px;font-size:13px;font-weight:600">Ativar</button>
+    </div>
     <div class="module-grid" id="homeGrid">
       <div class="module-card" data-open="screenLancar"><span class="ic">🌧️</span><b>Chuva</b></div>
       <div class="module-card" data-open="screenMapaTalhoes"><span class="ic">🗺️</span><b>Mapa de Talhões</b></div>
@@ -1525,6 +1532,7 @@ import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   collection, doc, addDoc, setDoc, updateDoc, deleteDoc, getDoc, getDocs, query, orderBy, where, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getMessaging, getToken, onMessage, isSupported as pushSuportado } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
 // Fotos do monitoramento vão para o Cloudinary (plano gratuito, sem cartão),
 // não para o Firebase Storage — só a URL da foto é salva no Firestore.
 const CLOUDINARY_CLOUD = "zgemx1dm";
@@ -1637,6 +1645,7 @@ let isAdminUser = false;   // pode administrar (admin geral ou gestor das suas f
 let isAdminGeral = false;  // acesso total: todas as fazendas, catálogos e usuários
 let perfilUsuario = null;  // usuários pessoais: {nome, perfil: admin|gestor|campo, fazendas:[], modulos:[]}
 let pluvCache = [];
+let fazendasDoUsuario = [];
 const MODULOS = { agricultura: "Agricultura", pecuaria: "Pecuária" };
 
 onAuthStateChanged(auth, async (user) => {
@@ -1680,6 +1689,12 @@ onAuthStateChanged(auth, async (user) => {
     const m = el.dataset.mod;
     el.classList.toggle("oculto-mod", campo && (m === "gestao" || m === "receituario" || (mods.length > 0 && !mods.includes(m))));
   });
+  fazendasDoUsuario = fazendasPermitidas;
+  $("btnAlertas").style.display = isAdminUser ? "" : "none";
+  prepararPush();
+  // veio de uma notificação (?alertas=fid): abre direto nos alertas daquela fazenda
+  const pAl = new URLSearchParams(location.search).get("alertas");
+  if(pAl && isAdminUser && fazendasPermitidas.includes(pAl)){ farmAtivo = pAl; $("selFarmAtivo").value = pAl; history.replaceState(null, "", location.pathname); setTimeout(() => abrirTela("screenAlertas"), 300); }
   atualizarTituloFazenda();
   $("inpData").value = todayStr();
   irParaHome();
@@ -5394,6 +5409,47 @@ $("btnMsSalvar").onclick = async () => {
   try{ await updatePassword(auth.currentUser, s); $("msSenha").value = ""; toast("Senha alterada."); }
   catch(e){ $("msErr").textContent = e.code === "auth/requires-recent-login" ? "Por segurança, saia e entre de novo antes de trocar a senha." : "Erro: " + (e.code || e.message); }
 };
+
+
+// =================== Avisos push (desmatamento e queimadas) ===================
+// Só gestores e Administração recebem. O token do aparelho fica em /pushTokens/{token};
+// os robôs do GitHub Actions leem essa lista e mandam a notificação pelo Firebase Cloud Messaging.
+const VAPID_KEY = "BN96lsvdg3iXRYr3hhUG4IG3T2F6GlxBblzBrCe_QT-T2ltPsCk3SOQk4TqFlHNqHwJSpCaAogdnBVoUf7x3h30";
+let mensageria = null;
+async function prepararPush(){
+  const box = $("avisoPush");
+  box.style.display = "none";
+  if(!isAdminUser) return;
+  let ok = false; try{ ok = await pushSuportado(); }catch(e){}
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent), instalado = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if(!ok || !("Notification" in window)){
+    if(ios && !instalado){ box.style.display = "flex"; $("avisoPushTxt").textContent = "No iPhone, instale o app (Safari › Compartilhar › Adicionar à Tela de Início) para receber avisos."; $("btnAtivarPush").style.display = "none"; }
+    return;
+  }
+  mensageria ||= getMessaging(app);
+  if(Notification.permission === "granted"){ registrarPush(true); return; }
+  if(Notification.permission === "denied"){ box.style.display = "flex"; $("avisoPushTxt").textContent = "Os avisos estão bloqueados neste aparelho. Libere nas configurações do navegador (notificações do site)."; $("btnAtivarPush").style.display = "none"; return; }
+  box.style.display = "flex"; $("btnAtivarPush").style.display = "";
+}
+async function registrarPush(silencioso){
+  try{
+    if(!silencioso){ const perm = await Notification.requestPermission(); if(perm !== "granted"){ prepararPush(); return; } }
+    const reg = await navigator.serviceWorker.ready;
+    const token = await getToken(mensageria, { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+    if(!token) return;
+    await setDoc(doc(db, "pushTokens", token), { uid: auth.currentUser.uid, usuario: currentFid, todas: isAdminGeral,
+      fazendas: isAdminGeral ? [] : fazendasDoUsuario, aparelho: navigator.userAgent.slice(0, 150), atualizadoEm: serverTimestamp() });
+    try{ localStorage.setItem("appagro_push", token); }catch(e){}
+    $("avisoPush").style.display = "none";
+    if(!silencioso) toast("Avisos ativados neste aparelho.");
+  }catch(e){
+    if(!silencioso) toast(e.code === "permission-denied" ? "Sem permissão: publique as regras novas do Firestore." : "Não foi possível ativar os avisos: " + (e.code || e.message));
+  }
+}
+$("btnAtivarPush").onclick = () => registrarPush(false);
+// com o app aberto, a notificação chega aqui (e não na barra do celular)
+try{ pushSuportado().then(ok => { if(!ok) return; mensageria ||= getMessaging(app);
+  onMessage(mensageria, p => { const d = p.data || {}; toast(`${d.titulo || "Alerta"} — ${d.corpo || ""}`); if(d.fazenda === farmAtivo) atualizarBadgeAlertas(farmAtivo); }); }); }catch(e){}
 </script>
 </body>
 </html>

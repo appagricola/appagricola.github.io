@@ -35,6 +35,15 @@ service cloud.firestore {
       allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
       allow write: if isAdmin();
     }
+    // Aparelhos que recebem avisos push (desmatamento/queimadas). Cada pessoa grava o próprio
+    // aparelho; só a Administração geral pode pedir avisos de todas as fazendas. Ninguém lê a lista:
+    // quem usa é o robô, com a conta de serviço.
+    match /pushTokens/{token} {
+      allow create, update: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && (request.resource.data.todas == false || isAdmin());
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
     // Pedidos de troca de senha e exclusão de usuários (aplicados pelo robô com a conta de serviço).
     match /pedidosUsuarios/{id} {
       allow read, write: if isAdmin();

@@ -269,6 +269,7 @@
           <label class="chk"><input type="checkbox" data-pontos="mon"> Pontos de monitoramento</label>
           <label class="chk"><input type="checkbox" data-pontos="gps"> Pontos marcados no GPS</label>
           <label class="chk"><input type="checkbox" data-pontos="mortes"> Mortes de animais</label>
+          <label class="chk"><input type="checkbox" data-pontos="alertas" checked> Alertas de desmatamento e queimadas</label>
           <label class="chk"><input type="checkbox" id="mapaRotulos" checked> Nome dos talhões</label>
           <h3 style="margin-top:14px">Talhão</h3>
           <div id="mapaInfo" class="mapa-info"><span class="mudo">Clique num talhão para ver o histórico no período.</span></div>
@@ -1205,7 +1206,8 @@ async function carregarMapa(){
       ler(fid, "lotes").catch(() => []), ler(fid, "pontos").catch(() => []), ler(fid, "mortes", de, ate).catch(() => []),
       ler(fid, "receituarios", de, ate, "dataEmissao").catch(() => []), ler(fid, "preparosSolo", de, ate).catch(() => []),
       ler(fid, "reformasPasto", de, ate).catch(() => []), ler(fid, "suplementacoes", de, ate).catch(() => [])]);
-    dadosMapa = { geo, pluv, apl, mon, lotes: lotes.filter(l => l.ativo !== false && (l.quantidade ?? 1) > 0), pontos, mortes, rec, prep, ref, sup };
+    const alertas = await ler(fid, "alertas", de, ate).catch(() => []);
+    dadosMapa = { geo, pluv, apl, mon, lotes: lotes.filter(l => l.ativo !== false && (l.quantidade ?? 1) > 0), pontos, mortes, rec, prep, ref, sup, alertas };
   }finally{ $("carregando").style.display = "none"; }
   const trocouFazenda = fidMapa !== fid; fidMapa = fid;
   desenharMapa(trocouFazenda);
@@ -1240,7 +1242,15 @@ function desenharMapa(enquadrar){
     pluv: d.pluv.filter(p => p.lat != null && p.lng != null).map(p => circ(p.lat, p.lng, "#0ea5e9", `<b>Pluviômetro ${esc(p.nome)}</b>`)),
     mon: d.mon.filter(p => p.lat != null).map(p => circ(p.lat, p.lng, "#f97316", `<b>${esc(p.alvoNome || "")}</b><br>${esc(p.talhaoNome || "")} · ${fmtData(p.data)}<br>Quantidade: ${fmtN(p.quantidade)}${p.fotoUrl ? `<br><a href="${esc(p.fotoUrl)}" target="_blank">ver foto</a>` : ""}`)),
     gps: d.pontos.filter(p => p.lat != null).map(p => circ(p.lat, p.lng, "#a855f7", `<b>Ponto GPS</b><br>${esc(p.obs || "")}${p.talhao ? "<br>Talhão " + esc(p.talhao) : ""}`)),
-    mortes: d.mortes.filter(p => p.lat != null).map(p => circ(p.lat, p.lng, "#dc2626", `<b>${fmtN(p.quantidade, 0)} cab. · ${esc(p.causa || "")}</b><br>${fmtData(p.data)} · ${esc(p.loteNome || "")}`))
+    mortes: d.mortes.filter(p => p.lat != null).map(p => circ(p.lat, p.lng, "#dc2626", `<b>${fmtN(p.quantidade, 0)} cab. · ${esc(p.causa || "")}</b><br>${fmtData(p.data)} · ${esc(p.loteNome || "")}`)),
+    alertas: (d.alertas || []).flatMap(a => {
+      if(a.tipo === "queimada") return a.lat != null ? [L.circleMarker([a.lat, a.lon], { radius: a.dentroFazenda ? 9 : 7, color: "#fff", weight: 2, fillColor: a.dentroFazenda ? "#dc2626" : "#f59e0b", fillOpacity: 1 })
+        .bindPopup(`<b>🔥 Foco de queimada${a.dentroFazenda ? " — DENTRO da fazenda" : " — entorno (20 km)"}</b><br>${esc(a.dataHora || fmtData(a.data))}${a.satelite ? " · " + esc(a.satelite) : ""}`)] : [];
+      let camada = null;
+      try{ if(a.geojson) camada = L.geoJSON(JSON.parse(a.geojson), { style: { color: "#dc2626", weight: 2.5, fillColor: "#dc2626", fillOpacity: .35 } }); }catch(e){}
+      if(!camada && a.lat != null) camada = L.circleMarker([a.lat, a.lon], { radius: 8, color: "#fff", weight: 2, fillColor: "#dc2626", fillOpacity: 1 });
+      return camada ? [camada.bindPopup(`<b>🪓 Desmatamento (DETER)</b><br>${esc(a.classname || "")}${a.areaHa ? " · " + fmtN(a.areaHa, 2) + " ha" : ""}<br>${fmtData(a.data)}${a.municipio ? " · " + esc(a.municipio) : ""}`)] : [];
+    })
   };
   document.querySelectorAll("[data-pontos]").forEach(cb => { const g = cb.dataset.pontos; camPontos[g] = L.layerGroup(grupos[g]); if(cb.checked) camPontos[g].addTo(mapa); });
   // legenda

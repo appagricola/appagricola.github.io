@@ -1,7 +1,7 @@
 // Service worker simples - só guarda o "casco" do app (HTML/CSS/JS) para abrir
 // offline. Os dados em si (Firestore) têm o próprio cache/fila offline do SDK,
 // isso aqui não mexe nisso.
-const CACHE = "appagro-shell-v1";
+const CACHE = "appagro-shell-v2";
 const SHELL = ["./index.html", "./escritorio.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -35,4 +35,35 @@ self.addEventListener("fetch", (e) => {
       return res;
     }).catch(() => caches.match(e.request))
   );
+});
+
+// ---------- Avisos (notificação push) de desmatamento e queimadas ----------
+// O robô manda uma mensagem "só dados" pelo Firebase Cloud Messaging; aqui a gente
+// mostra a notificação, mesmo com o app fechado.
+self.addEventListener("push", (e) => {
+  let p = {};
+  try { p = e.data ? e.data.json() : {}; } catch (err) { p = { data: { corpo: e.data && e.data.text() } }; }
+  const d = p.data || p.notification || {};
+  const titulo = d.titulo || d.title || "APP-AGRO";
+  e.waitUntil(self.registration.showNotification(titulo, {
+    body: d.corpo || d.body || "",
+    icon: "icon-192.png",
+    badge: "icon-192.png",
+    tag: "alerta-" + (d.fazenda || "geral") + "-" + Date.now(),
+    renotify: true,
+    requireInteraction: true,
+    vibrate: [300, 150, 300, 150, 300],
+    data: { url: d.url || "./" }
+  }));
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || "./";
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((lista) => {
+    for (const c of lista) {
+      if (c.url.includes("appagricola.github.io") || c.url.includes(location.origin)) { c.navigate(url).catch(() => {}); return c.focus(); }
+    }
+    return self.clients.openWindow(url);
+  }));
 });
