@@ -160,6 +160,7 @@
     <p>Relatórios e gestão das fazendas</p>
     <label>Acesso</label>
     <select id="loginFazenda">
+      <option value="_usuario">👤 Meu usuário pessoal</option>
       <option value="admin">Administração (todas as fazendas)</option>
       <option value="fal">Fazenda Alvorada</option>
       <option value="fcl">Fazenda Córrego Limpo</option>
@@ -170,6 +171,7 @@
       <option value="fsm">Fazenda Santa Maria</option>
       <option value="fso">Fazenda Santa Otília</option>
     </select>
+    <div id="boxLoginUsuario"><label>Usuário</label><input id="loginUsuario" placeholder="Ex: douglas" autocapitalize="none" autocomplete="username"></div>
     <label>Senha</label>
     <input type="password" id="loginSenha" autocomplete="current-password">
     <div class="err" id="loginErr"></div>
@@ -490,7 +492,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, getDocs, query, where,
-  addDoc, deleteDoc, doc, setDoc, updateDoc, serverTimestamp }
+  addDoc, deleteDoc, doc, setDoc, updateDoc, getDoc, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -728,7 +730,7 @@ function marcarMenu(){
   const ativo = $("menu").querySelector("button.ativo");
   if(ativo) ativo.closest(".grupo-menu")?.classList.add("aberto");
 }
-function fidsSelecionados(){ const v = $("fFazenda").value; return v === "todas" ? Object.keys(FAZENDAS) : [v]; }
+function fidsSelecionados(){ const v = $("fFazenda").value; return v === "todas" ? fazendasPermitidas : [v]; }
 function preset(p){
   const h = new Date(); let de = new Date(h), ate = new Date(h);
   if(p === "mes") de = new Date(h.getFullYear(), h.getMonth(), 1);
@@ -923,28 +925,50 @@ $("btnPdf").onclick = async () => {
 };
 
 // ---------- login ----------
+const normUsuario = t => String(t || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9._-]/g, "");
+function trocaTipoLogin(){ $("boxLoginUsuario").style.display = $("loginFazenda").value === "_usuario" ? "" : "none"; try{ localStorage.setItem("appagro_login", $("loginFazenda").value); }catch(e){} }
+try{ const ult = localStorage.getItem("appagro_login"); if(ult && [...$("loginFazenda").options].some(o => o.value === ult)) $("loginFazenda").value = ult; }catch(e){}
+$("loginFazenda").onchange = trocaTipoLogin; trocaTipoLogin();
 $("btnLogin").onclick = async () => {
   const senha = $("loginSenha").value.trim();
+  const conta = $("loginFazenda").value === "_usuario" ? normUsuario($("loginUsuario").value) : $("loginFazenda").value;
   $("loginErr").textContent = "";
+  if(!conta){ $("loginErr").textContent = "Digite o usuário."; return; }
   if(!senha){ $("loginErr").textContent = "Digite a senha."; return; }
   $("btnLogin").disabled = true;
-  try{ await signInWithEmailAndPassword(auth, $("loginFazenda").value + EMAIL_DOMAIN, senha); }
+  try{ await signInWithEmailAndPassword(auth, conta + EMAIL_DOMAIN, senha); }
   catch(e){ $("loginErr").textContent = "Acesso ou senha incorretos."; }
   finally{ $("btnLogin").disabled = false; }
 };
 $("loginSenha").onkeydown = e => { if(e.key === "Enter") $("btnLogin").click(); };
 $("btnSair").onclick = e => { e.preventDefault(); signOut(auth); };
 
-onAuthStateChanged(auth, user => {
+let fazendasPermitidas = [], podeExcluir = false;
+onAuthStateChanged(auth, async user => {
   if(!user){ $("login").classList.add("on"); $("shell").classList.remove("on"); return; }
-  usuario = user.email.split("@")[0]; isAdmin = usuario === "admin";
+  usuario = user.email.split("@")[0];
+  let nome;
+  if(usuario === "admin"){ isAdmin = true; fazendasPermitidas = Object.keys(FAZENDAS); nome = "Administração"; }
+  else if(FAZENDAS[usuario]){ isAdmin = false; fazendasPermitidas = [usuario]; nome = FAZENDAS[usuario]; }
+  else {
+    let p = null;
+    try{ const d = await getDoc(doc(db, "usuarios", user.uid)); p = d.exists() ? d.data() : null; }catch(e){}
+    if(!p || p.ativo === false || p.perfil === "campo"){
+      await signOut(auth);
+      $("loginErr").textContent = !p ? "Usuário sem perfil cadastrado (ou sem conexão)." : p.ativo === false ? "Usuário desativado." : "Seu perfil é de campo: use o app no celular.";
+      return;
+    }
+    isAdmin = p.perfil === "admin";
+    fazendasPermitidas = isAdmin ? Object.keys(FAZENDAS) : (p.fazendas || []).filter(f => FAZENDAS[f]);
+    nome = p.nome || usuario;
+  }
+  podeExcluir = usuario === "admin" || (!FAZENDAS[usuario] && fazendasPermitidas.length > 0);
   $("login").classList.remove("on"); $("shell").classList.add("on");
-  $("quemEntrou").textContent = isAdmin ? "Administração" : (FAZENDAS[usuario] || usuario);
-  $("fFazenda").innerHTML = isAdmin
-    ? Object.entries(FAZENDAS).map(([k, n]) => `<option value="${k}">${n}</option>`).join("") + `<option value="todas">Todas as fazendas</option>`
-    : `<option value="${usuario}">${FAZENDAS[usuario] || usuario}</option>`;
-  if(isAdmin) $("fFazenda").value = "fso";
-  $("fFazenda").disabled = !isAdmin;
+  $("quemEntrou").textContent = nome;
+  $("fFazenda").innerHTML = fazendasPermitidas.map(k => `<option value="${k}">${FAZENDAS[k]}</option>`).join("") +
+    (fazendasPermitidas.length > 1 ? `<option value="todas">Todas as fazendas${isAdmin ? "" : " (minhas)"}</option>` : "");
+  if(fazendasPermitidas.includes("fso")) $("fFazenda").value = "fso";
+  $("fFazenda").disabled = fazendasPermitidas.length < 2;
   if(!$("fDe").value) preset("mes");
   montarMenu(); atualizar();
 });
@@ -979,7 +1003,7 @@ function irVisao(v){
     $("boxLocal").style.display = "none";
     $("relTitulo").textContent = VISOES[v].titulo; $("relDesc").textContent = VISOES[v].desc;
     const opTodas = $("fFazenda").querySelector("option[value=todas]");
-    if(opTodas){ opTodas.disabled = true; if($("fFazenda").value === "todas") $("fFazenda").value = "fso"; }
+    if(opTodas){ opTodas.disabled = true; if($("fFazenda").value === "todas") $("fFazenda").value = fazendasPermitidas[0]; }
   } else {
     const opTodas = $("fFazenda").querySelector("option[value=todas]"); if(opTodas) opTodas.disabled = false;
   }
@@ -1180,9 +1204,9 @@ function desenharEstoque(){
   $("ajProduto").innerHTML = `<option value="">Escolha...</option>` + e.itens.map(i => `<option value="${esc(i.chave)}">${esc(i.produto)} (${esc(i.unidade)})</option>`).join("");
   $("ajSaldo").value = "";
   $("estMovs").innerHTML = !e.movs.length ? "<div class='vazio'>Nenhuma entrada ainda.</div>" :
-    `<table><thead><tr><th>Data</th><th>Tipo</th><th>Produto</th><th class="num">Quantidade</th><th>Unidade</th><th>Nota fiscal</th><th>Lote</th><th>Validade</th><th>Observação</th>${isAdmin ? "<th></th>" : ""}</tr></thead><tbody>` +
+    `<table><thead><tr><th>Data</th><th>Tipo</th><th>Produto</th><th class="num">Quantidade</th><th>Unidade</th><th>Nota fiscal</th><th>Lote</th><th>Validade</th><th>Observação</th>${podeExcluir ? "<th></th>" : ""}</tr></thead><tbody>` +
     e.movs.map(m => `<tr><td>${fmtData(m.data)}</td><td>${m.tipo === "ajuste" ? "Ajuste" : "Entrada"}</td><td>${esc(m.produto)}</td><td class="num">${fmtN(m.quantidade)}</td><td>${esc(m.unidade)}</td>
-      <td>${esc(m.nota || "")}</td><td>${esc(m.lote || "")}</td><td>${fmtData(m.validade || "")}</td><td>${esc(m.obs || "")}</td>${isAdmin ? `<td><button class="lix" data-id="${m.id}" title="Excluir">🗑️</button></td>` : ""}</tr>`).join("") + "</tbody></table>";
+      <td>${esc(m.nota || "")}</td><td>${esc(m.lote || "")}</td><td>${fmtData(m.validade || "")}</td><td>${esc(m.obs || "")}</td>${podeExcluir ? `<td><button class="lix" data-id="${m.id}" title="Excluir">🗑️</button></td>` : ""}</tr>`).join("") + "</tbody></table>";
   $("estMovs").querySelectorAll(".lix").forEach(bt => bt.onclick = async () => {
     if(!confirm("Excluir este lançamento do estoque?")) return;
     try{ await deleteDoc(doc(db, "fazendas", fidAtual(), "estoque", bt.dataset.id)); carregarEstoque(); } catch(err){ alertaErro(err); }

@@ -163,6 +163,7 @@
   .kpi-card .kpi-value{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--rain);line-height:1.1;}
   .kpi-card.kpi-acc .kpi-value{color:var(--accent-2);}
   .kpi-card .kpi-sub{font-size:10.5px;color:var(--text-mute);margin-top:2px;overflow-wrap:break-word;}
+  .oculto-mod{display:none !important}
   .chk-fazendas{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;margin:4px 0}
   .chk-fazendas .edit-check{margin:4px 0;font-size:13.5px}
   .comp-anos{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
@@ -205,8 +206,9 @@
       <img src="assets/logo-ibis.png" alt="Ibis Agrária Ltda">
     </div>
   </div>
-  <label>Fazenda</label>
+  <label>Acesso</label>
   <select id="loginFazenda">
+    <option value="_usuario">👤 Meu usuário pessoal</option>
     <option value="admin">Administração</option>
     <option value="fal">Fazenda Alvorada</option>
     <option value="fcl">Fazenda Córrego Limpo</option>
@@ -217,8 +219,10 @@
     <option value="fsm">Fazenda Santa Maria</option>
     <option value="fso">Fazenda Santa Otília</option>
   </select>
+  <div id="boxLoginUsuario"><label>Usuário</label>
+  <input id="loginUsuario" placeholder="Ex: douglas" autocapitalize="none" autocomplete="username"></div>
   <label>Senha</label>
-  <input type="password" id="loginSenha" placeholder="Senha da fazenda" autocomplete="current-password">
+  <input type="password" id="loginSenha" placeholder="Senha" autocomplete="current-password">
   <button class="btn-primary" id="btnLogin">Entrar</button>
   <div class="err" id="loginErr"></div>
 </div>
@@ -256,14 +260,14 @@
       <div class="module-card" data-open="screenLancar"><span class="ic">🌧️</span><b>Chuva</b></div>
       <div class="module-card" data-open="screenMapaTalhoes"><span class="ic">🗺️</span><b>Mapa de Talhões</b></div>
       <div class="module-card" data-open="screenGps"><span class="ic">📍</span><b>GPS</b></div>
-      <div class="module-card" data-open="screenReceituario"><span class="ic">📄</span><b>Receituário</b></div>
-      <div class="module-card" data-open="screenAgricultura"><span class="ic">🌱</span><b>Agricultura</b></div>
-      <div class="module-card" data-open="screenPecuariaMenu"><span class="ic">🐂</span><b>Pecuária</b></div>
-      <div class="module-card" data-open="screenClima"><span class="ic">🌤️</span><b>Pulverização</b></div>
+      <div class="module-card" data-mod="agricultura" data-open="screenReceituario"><span class="ic">📄</span><b>Receituário</b></div>
+      <div class="module-card" data-mod="agricultura" data-open="screenAgricultura"><span class="ic">🌱</span><b>Agricultura</b></div>
+      <div class="module-card" data-mod="pecuaria" data-open="screenPecuariaMenu"><span class="ic">🐂</span><b>Pecuária</b></div>
+      <div class="module-card" data-mod="agricultura" data-open="screenClima"><span class="ic">🌤️</span><b>Pulverização</b></div>
       <div class="module-card" data-open="screenCalc"><span class="ic">🧮</span><b>Calculadoras</b></div>
-      <a class="module-card so-pc" href="escritorio.html" style="text-decoration:none;color:inherit"><span class="ic">🖥️</span><b>Escritório</b></a>
-      <div class="module-card" data-open="screenRelatorios"><span class="ic">📑</span><b>Relatórios</b></div>
-      <div class="module-card" id="homeCardIndicadores"><span class="ic">📊</span><b>Indicadores</b></div>
+      <a class="module-card so-pc" data-mod="gestao" href="escritorio.html" style="text-decoration:none;color:inherit"><span class="ic">🖥️</span><b>Escritório</b></a>
+      <div class="module-card" data-mod="gestao" data-open="screenRelatorios"><span class="ic">📑</span><b>Relatórios</b></div>
+      <div class="module-card" data-mod="gestao" id="homeCardIndicadores"><span class="ic">📊</span><b>Indicadores</b></div>
       <div class="module-card" id="homeCardAdmin" data-open="screenAdmin" style="display:none"><span class="ic">⚙️</span><b>Administração</b></div>
     </div>
   </div>
@@ -1429,6 +1433,7 @@
     </div>
     <div class="card" id="cardAdminTalhoes"><div class="empty">Carregando...</div></div>
 
+    <div class="so-admin-geral">
     <div class="section-label">Agrônomos e Veterinários (todas as fazendas)</div>
     <div class="card">
       <label>Nome completo</label>
@@ -1448,6 +1453,38 @@
       <button class="btn-primary" id="btnAdminProfAdd">Adicionar profissional</button>
     </div>
     <div class="card" id="cardAdminProfissionais"><div class="empty">Carregando...</div></div>
+
+    <div class="section-label">Usuários</div>
+    <div class="card">
+      <label style="margin-top:0">Nome</label>
+      <input id="usNome" placeholder="Ex: Douglas">
+      <label>Usuário (para entrar no app)</label>
+      <input id="usLogin" placeholder="Ex: douglas" autocapitalize="none">
+      <label>Senha inicial</label>
+      <input id="usSenha" type="text" placeholder="Mínimo 6 caracteres">
+      <label>Perfil</label>
+      <select id="usPerfil">
+        <option value="admin">Administração geral — todas as fazendas, tudo</option>
+        <option value="gestor">Gestor — tudo nas fazendas marcadas</option>
+        <option value="campo">Campo — lança nas fazendas marcadas, só os módulos marcados</option>
+      </select>
+      <div id="usBoxFazendas"><label>Fazendas</label><div id="usFazendas" class="chk-fazendas"></div></div>
+      <div id="usBoxModulos" style="display:none"><label>Módulos (nenhum marcado = todos)</label>
+        <div class="chk-fazendas"><label class="edit-check"><input type="checkbox" data-mod-us="agricultura"> Agricultura</label><label class="edit-check"><input type="checkbox" data-mod-us="pecuaria"> Pecuária</label></div></div>
+      <button class="btn-primary" id="btnUsAdd">Criar usuário</button>
+      <div class="err" id="usErr"></div>
+      <div class="gps-dica">A pessoa entra escolhendo “👤 Meu usuário pessoal”, com o usuário e a senha que você definir aqui. Ela pode trocar a senha depois em Administração › Minha senha (ou peça para você).</div>
+    </div>
+    <div class="card" id="cardAdminUsuarios"><div class="empty">Carregando...</div></div>
+    </div>
+
+    <div class="section-label">Minha senha</div>
+    <div class="card" id="cardMinhaSenha">
+      <label style="margin-top:0">Nova senha</label>
+      <input id="msSenha" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+      <button class="btn-primary" id="btnMsSalvar">Trocar minha senha</button>
+      <div class="err" id="msErr"></div>
+    </div>
   </div>
 
 </div>
@@ -1471,7 +1508,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
-  getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut
+  getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword, updatePassword
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
@@ -1559,16 +1596,21 @@ window.addEventListener("offline", ()=>$("offlineBar").classList.add("show"));
 if(!navigator.onLine) $("offlineBar").classList.add("show");
 
 // ---------- login ----------
+const normUsuario = (t) => String(t || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9._-]/g, "");
+function trocaTipoLogin(){ $("boxLoginUsuario").style.display = $("loginFazenda").value === "_usuario" ? "" : "none"; try{ localStorage.setItem("appagro_login", $("loginFazenda").value); }catch(e){} }
+try{ const ult = localStorage.getItem("appagro_login"); if(ult && [...$("loginFazenda").options].some(o => o.value === ult)) $("loginFazenda").value = ult; }catch(e){}
+$("loginFazenda").onchange = trocaTipoLogin; trocaTipoLogin();
 $("btnLogin").onclick = async () => {
-  const fid = $("loginFazenda").value;
+  const fid = $("loginFazenda").value === "_usuario" ? normUsuario($("loginUsuario").value) : $("loginFazenda").value;
   const senha = $("loginSenha").value.trim();
   $("loginErr").textContent = "";
+  if(!fid){ $("loginErr").textContent = "Digite o usuário."; return; }
   if(!senha){ $("loginErr").textContent = "Digite a senha."; return; }
   $("btnLogin").disabled = true; $("btnLogin").textContent = "Entrando...";
   try{
     await signInWithEmailAndPassword(auth, fid + EMAIL_DOMAIN, senha);
   }catch(e){
-    $("loginErr").textContent = "Fazenda ou senha incorretos.";
+    $("loginErr").textContent = "Usuário ou senha incorretos.";
   }finally{
     $("btnLogin").disabled = false; $("btnLogin").textContent = "Entrar";
   }
@@ -1576,8 +1618,11 @@ $("btnLogin").onclick = async () => {
 
 let currentFid = null;   // quem fez login (admin ou a própria fazenda)
 let farmAtivo = null;    // fazenda cujos dados estão sendo exibidos (= currentFid, exceto p/ admin)
-let isAdminUser = false;
+let isAdminUser = false;   // pode administrar (admin geral ou gestor das suas fazendas)
+let isAdminGeral = false;  // acesso total: todas as fazendas, catálogos e usuários
+let perfilUsuario = null;  // usuários pessoais: {nome, perfil: admin|gestor|campo, fazendas:[], modulos:[]}
 let pluvCache = [];
+const MODULOS = { agricultura: "Agricultura", pecuaria: "Pecuária" };
 
 onAuthStateChanged(auth, async (user) => {
   if(!user){
@@ -1586,23 +1631,41 @@ onAuthStateChanged(auth, async (user) => {
     return;
   }
   currentFid = user.email.split("@")[0];
-  isAdminUser = currentFid === "admin";
+  perfilUsuario = null;
+  let fazendasPermitidas;
+  if(currentFid === "admin"){ isAdminGeral = isAdminUser = true; fazendasPermitidas = Object.keys(FAZENDAS); }
+  else if(FAZENDAS[currentFid]){ isAdminGeral = isAdminUser = false; fazendasPermitidas = [currentFid]; }
+  else {
+    try{ const d = await getDoc(doc(db, "usuarios", user.uid)); perfilUsuario = d.exists() ? d.data() : null; }catch(e){ perfilUsuario = null; }
+    if(!perfilUsuario || perfilUsuario.ativo === false){
+      await signOut(auth);
+      $("loginErr").textContent = perfilUsuario ? "Usuário desativado. Fale com a Administração." : "Usuário sem perfil cadastrado (ou sem conexão). Fale com a Administração.";
+      return;
+    }
+    isAdminGeral = perfilUsuario.perfil === "admin";
+    isAdminUser = isAdminGeral || perfilUsuario.perfil === "gestor";
+    fazendasPermitidas = isAdminGeral ? Object.keys(FAZENDAS) : (perfilUsuario.fazendas || []).filter(f => FAZENDAS[f]);
+    if(!fazendasPermitidas.length){ await signOut(auth); $("loginErr").textContent = "Usuário sem fazenda liberada. Fale com a Administração."; return; }
+  }
   $("loginScreen").classList.remove("active");
   $("appShell").style.display = "block";
 
-  if(isAdminUser){
-    farmAtivo = $("selFarmAtivo").value || "fsd";
-    $("selFarmAtivo").value = farmAtivo;
-    atualizarTituloFazenda();
-    $("adminFarmPicker").style.display = "block";
-    $("homeCardAdmin").style.display = "flex";
-    $("inpData").value = todayStr();
-  }else{
-    farmAtivo = currentFid;
-    $("adminFarmPicker").style.display = "none";
-    atualizarTituloFazenda();
-    $("inpData").value = todayStr();
-  }
+  // seletor de fazenda só com as fazendas liberadas
+  const atual = $("selFarmAtivo").value;
+  $("selFarmAtivo").innerHTML = fazendasPermitidas.map(f => `<option value="${f}">${FAZENDAS[f].nome}</option>`).join("");
+  farmAtivo = fazendasPermitidas.includes(atual) ? atual : fazendasPermitidas[0];
+  $("selFarmAtivo").value = farmAtivo;
+  $("adminFarmPicker").style.display = fazendasPermitidas.length > 1 ? "block" : "none";
+  $("homeCardAdmin").style.display = isAdminUser ? "flex" : "none";
+  document.querySelectorAll(".so-admin-geral").forEach(el => el.style.display = isAdminGeral ? "" : "none");
+  // módulos liberados (usuário de campo)
+  const mods = perfilUsuario?.perfil === "campo" ? (perfilUsuario.modulos || []) : [];
+  document.querySelectorAll("#homeGrid [data-mod]").forEach(el => {
+    const m = el.dataset.mod;
+    el.classList.toggle("oculto-mod", !!mods.length && (m === "gestao" || !mods.includes(m)));
+  });
+  atualizarTituloFazenda();
+  $("inpData").value = todayStr();
   irParaHome();
   atualizarBadgeAlertas(farmAtivo);
   atualizarAvisoSanitario(farmAtivo);
@@ -1610,8 +1673,9 @@ onAuthStateChanged(auth, async (user) => {
 
 function atualizarTituloFazenda(){
   const f = FAZENDAS[farmAtivo] || {nome:farmAtivo, municipio:""};
-  $("farmTitle").innerHTML = isAdminUser
-    ? `Administração<small>Vendo: ${f.nome}</small>`
+  const quem = perfilUsuario ? (perfilUsuario.nome || currentFid) : (isAdminUser ? "Administração" : null);
+  $("farmTitle").innerHTML = quem
+    ? `${quem}<small>Vendo: ${f.nome}</small>`
     : `${f.nome}<small>${f.municipio}</small>`;
 }
 
@@ -1692,7 +1756,7 @@ async function voltarTelaInterna(){
 async function carregarTela(id){
   if(id === "screenHistorico") await loadHistorico(farmAtivo);
   else if(id === "screenDashboard") await loadDashboard(farmAtivo);
-  else if(id === "screenAdmin"){ await loadAdminPluviometros(); await loadAdminTalhoes(); await loadAdminProfissionais(); }
+  else if(id === "screenAdmin"){ await loadAdminPluviometros(); await loadAdminTalhoes(); if(isAdminGeral){ await loadAdminProfissionais(); await loadAdminUsuarios(); } $("cardMinhaSenha").style.display = perfilUsuario ? "" : "none"; document.querySelectorAll("#cardMinhaSenha").forEach(c => c.previousElementSibling.style.display = perfilUsuario ? "" : "none"); }
   else if(id === "screenReceituario") await loadReceituario(farmAtivo);
   else if(id === "screenLancar") await loadPluviometros(farmAtivo);
   else if(id === "screenAgro") await loadAgro(farmAtivo);
@@ -3763,6 +3827,7 @@ $("btnEditCancelar").onclick = () => { if($("editModal").classList.contains("abe
 $("editModal").onclick = (e) => { if(e.target === $("editModal")) $("btnEditCancelar").onclick(); };
 $("btnEditSalvar").onclick = async () => {
   if(!edicaoAtual) return;
+  if(edicaoAtual.usuario) return salvarUsuarioEditado();
   const { cfg, id, dados } = edicaoAtual;
   const num = (t) => { const n = parseFloat(String(t).replace(",", ".")); return isNaN(n) ? null : n; };
   const upd = {};
@@ -5170,6 +5235,87 @@ function renderComparativoAnos(agg){
   $("compModo").onchange = () => { compAnosSel = null; renderComparativoAnos(agg); };
   $("compTipo").onchange = () => renderComparativoAnos(agg);
 }
+
+
+// =================== Usuários pessoais (perfil em usuarios/{uid}) ===================
+// A conta é criada numa instância secundária do Firebase, para a Administração não ser deslogada.
+let appSecundario = null;
+async function loadAdminUsuarios(){
+  if(!$("usFazendas").innerHTML) $("usFazendas").innerHTML = chkFazendasHtml("us");
+  const card = $("cardAdminUsuarios");
+  try{
+    const s = await getDocs(collection(db, "usuarios"));
+    const us = []; s.forEach(d => us.push({ id: d.id, ...d.data() }));
+    us.sort((a, b) => (a.nome || "").localeCompare(b.nome || ""));
+    const rot = { admin: "Administração geral", gestor: "Gestor", campo: "Campo" };
+    card.innerHTML = us.length ? us.map(u => `<div class="list-item" data-uid="${u.id}">
+      <div class="li-main"><b>${escAttr(u.nome || u.usuario)}</b><small>usuário: ${escAttr(u.usuario)} · ${rot[u.perfil] || u.perfil}${u.ativo === false ? " · <b style='color:var(--danger)'>desativado</b>" : ""}<br>
+      ${u.perfil === "admin" ? "Todas as fazendas" : nomesFazendas(u.fazendas)}${u.perfil === "campo" && u.modulos?.length ? " · " + u.modulos.map(m => MODULOS[m] || m).join(", ") : ""}</small></div>
+      <button class="iconbtn" data-us-edit="${u.id}" title="Editar">✏️</button></div>`).join("") : "<div class='empty'>Nenhum usuário pessoal ainda.</div>";
+    card.querySelectorAll("[data-us-edit]").forEach(b => b.onclick = () => editarUsuario(us.find(u => u.id === b.dataset.usEdit)));
+  }catch(e){ card.innerHTML = "<div class='empty'>" + (e.code === "permission-denied" ? "Sem permissão: publique as regras novas do Firestore." : "Não foi possível carregar.") + "</div>"; }
+}
+function usAtualizarCampos(){
+  const p = $("usPerfil").value;
+  $("usBoxFazendas").style.display = p === "admin" ? "none" : "";
+  $("usBoxModulos").style.display = p === "campo" ? "" : "none";
+}
+$("usPerfil").onchange = usAtualizarCampos; usAtualizarCampos();
+$("btnUsAdd").onclick = async () => {
+  const nome = $("usNome").value.trim(), usuario = normUsuario($("usLogin").value), senha = $("usSenha").value, perfil = $("usPerfil").value;
+  const fazendas = perfil === "admin" ? [] : [...document.querySelectorAll("#usFazendas input:checked")].map(i => i.dataset.us);
+  const modulos = perfil === "campo" ? [...document.querySelectorAll("[data-mod-us]:checked")].map(i => i.dataset.modUs) : [];
+  $("usErr").textContent = "";
+  if(!nome || !usuario){ $("usErr").textContent = "Informe nome e usuário."; return; }
+  if(usuario === "admin" || FAZENDAS[usuario]){ $("usErr").textContent = "Esse usuário é reservado. Escolha outro."; return; }
+  if(senha.length < 6){ $("usErr").textContent = "A senha precisa ter pelo menos 6 caracteres."; return; }
+  if(perfil !== "admin" && !fazendas.length){ $("usErr").textContent = "Marque ao menos uma fazenda."; return; }
+  $("btnUsAdd").disabled = true; $("btnUsAdd").textContent = "Criando...";
+  try{
+    appSecundario ||= initializeApp(firebaseConfig, "cadastroUsuarios");
+    const authSec = getAuth(appSecundario);
+    const cred = await createUserWithEmailAndPassword(authSec, usuario + EMAIL_DOMAIN, senha);
+    await setDoc(doc(db, "usuarios", cred.user.uid), { nome, usuario, perfil, fazendas, modulos, ativo: true, criadoPor: currentFid, criadoEm: serverTimestamp() });
+    await signOut(authSec);
+    toast(`Usuário ${usuario} criado.`);
+    ["usNome", "usLogin", "usSenha"].forEach(id => $(id).value = "");
+    document.querySelectorAll("#usFazendas input, [data-mod-us]").forEach(i => i.checked = false);
+    loadAdminUsuarios();
+  }catch(e){
+    $("usErr").textContent = e.code === "auth/email-already-in-use" ? "Já existe um usuário com esse nome." :
+      e.code === "auth/weak-password" ? "Senha fraca: use pelo menos 6 caracteres." :
+      e.code === "permission-denied" ? "Conta criada, mas sem permissão para salvar o perfil: publique as regras novas do Firestore e edite o usuário." : "Erro: " + (e.code || e.message);
+  }finally{ $("btnUsAdd").disabled = false; $("btnUsAdd").textContent = "Criar usuário"; }
+};
+function editarUsuario(u){
+  edicaoAtual = { usuario: u };
+  $("editTitulo").textContent = "Editar usuário " + u.usuario;
+  $("editErr").textContent = "";
+  $("editCampos").innerHTML = `<label>Nome</label><input id="eu_nome" value="${escV(u.nome)}">
+    <label>Perfil</label><select id="eu_perfil">${[["admin","Administração geral"],["gestor","Gestor"],["campo","Campo"]].map(([v,t]) => `<option value="${v}" ${u.perfil===v?"selected":""}>${t}</option>`).join("")}</select>
+    <label>Fazendas</label><div class="chk-fazendas" id="eu_faz">${chkFazendasHtml("eu", u.fazendas || [])}</div>
+    <label>Módulos (só perfil Campo; nenhum = todos)</label><div class="chk-fazendas">${Object.entries(MODULOS).map(([k,t]) => `<label class="edit-check"><input type="checkbox" data-eumod="${k}" ${(u.modulos||[]).includes(k)?"checked":""}> ${t}</label>`).join("")}</div>
+    <label class="edit-check"><input type="checkbox" id="eu_ativo" ${u.ativo !== false ? "checked" : ""}> Usuário ativo (desmarque para bloquear o acesso)</label>
+    <div class="gps-dica">A senha de outra pessoa não pode ser trocada por aqui: ela mesma troca em Administração › Minha senha. Se esqueceu, desative este usuário e crie outro.</div>`;
+  $("editModal").classList.add("aberto");
+  history.pushState({ modal: true }, "");
+}
+async function salvarUsuarioEditado(){
+  const u = edicaoAtual.usuario, perfil = $("eu_perfil").value;
+  const dados = { nome: $("eu_nome").value.trim() || u.nome, perfil, ativo: $("eu_ativo").checked,
+    fazendas: perfil === "admin" ? [] : [...document.querySelectorAll("#eu_faz input:checked")].map(i => i.dataset.eu),
+    modulos: perfil === "campo" ? [...document.querySelectorAll("[data-eumod]:checked")].map(i => i.dataset.eumod) : [],
+    editadoPor: currentFid, editadoEm: serverTimestamp() };
+  if(perfil !== "admin" && !dados.fazendas.length){ $("editErr").textContent = "Marque ao menos uma fazenda."; return; }
+  try{ await updateDoc(doc(db, "usuarios", u.id), dados); toast("Usuário salvo."); history.back(); loadAdminUsuarios(); }
+  catch(e){ $("editErr").textContent = e.code === "permission-denied" ? "Sem permissão." : "Erro ao salvar."; }
+}
+$("btnMsSalvar").onclick = async () => {
+  const s = $("msSenha").value; $("msErr").textContent = "";
+  if(s.length < 6){ $("msErr").textContent = "Use pelo menos 6 caracteres."; return; }
+  try{ await updatePassword(auth.currentUser, s); $("msSenha").value = ""; toast("Senha alterada."); }
+  catch(e){ $("msErr").textContent = e.code === "auth/requires-recent-login" ? "Por segurança, saia e entre de novo antes de trocar a senha." : "Erro: " + (e.code || e.message); }
+};
 </script>
 </body>
 </html>
