@@ -208,6 +208,7 @@
         </div>
       </div>
       </div>
+      <div id="boxExtras" style="display:contents"></div>
       <div class="campo" id="boxLocal"><label id="lblLocal">Talhão</label><select id="fLocal"><option value="">Todos</option></select></div>
       <div class="campo" style="margin-left:auto"><label>&nbsp;</label><button class="btn sec" id="btnAtualizar" title="Buscar de novo no banco">↻</button></div>
     </div>
@@ -682,7 +683,9 @@ const RELS = [
 
   { id: "sanitario", icone: "💉", nome: "Sanitário", col: "sanitario", data: "dataPrevista", desc: "Manejos sanitários programados para o período e o que já foi feito.",
     local: { rot: "Lote", f: r => r.loteNome },
+    extras: [{ id: "manejo", rot: "Manejo", f: r => r.manejo }, { id: "cat", rot: "Categoria", f: r => r.categorias || [] }, { id: "sit", rot: "Situação", f: r => situacao(r) }],
     cols: [["Data prevista", r => r.dataPrevista, "data"], ["Feito em", r => r.dataRealizada, "data"], ["Lote", r => r.loteNome], ["Manejo", r => r.manejo],
+           ["Categoria", r => (r.categorias || []).join(", ")], ["Animais", r => nums(r.cabecas), "num", 0],
            ["Produto", r => r.produto], ["Situação", r => situacao(r), "sit"], ["Observação", r => r.observacao]],
     kpis: rows => [["Programados", rows.length, ""], ["Feitos", rows.filter(r => r.dataRealizada).length, ""],
                    ["Atrasados", rows.filter(r => situacao(r) === "Atrasado").length, "previstos antes de hoje"]],
@@ -774,13 +777,25 @@ async function atualizarRel(){
   const vals = relAtual.local ? [...new Set(todasLinhas.flatMap(r => { const v = relAtual.local.f(r) || ""; return relAtual.local.contem ? v.split(",").map(s => s.trim()) : [v]; }).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true })) : [];
   $("fLocal").innerHTML = `<option value="">Todos</option>` + vals.map(v => `<option${v === atual ? " selected" : ""}>${esc(v)}</option>`).join("");
   $("boxLocal").style.display = relAtual.local ? "" : "none";
+  // filtros extras do relatório (ex.: sanitário por manejo e categoria)
+  const antes = {}; document.querySelectorAll("#boxExtras select").forEach(s => antes[s.dataset.ex] = s.value);
+  $("boxExtras").innerHTML = (relAtual.extras || []).map(x => {
+    const vs = [...new Set(todasLinhas.flatMap(r => { const v = x.f(r); return Array.isArray(v) ? v : [v]; }).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), "pt-BR"));
+    return `<div class="campo"><label>${x.rot}</label><select data-ex="${x.id}"><option value="">Todos</option>${vs.map(v => `<option${antes[x.id] === v ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></div>`;
+  }).join("");
+  $("boxExtras").querySelectorAll("select").forEach(s => s.onchange = () => desenhar());
   desenhar();
 }
 
 function filtrar(){
   const loc = $("fLocal").value;
-  if(!loc || !relAtual.local) return todasLinhas;
-  return todasLinhas.filter(r => { const v = relAtual.local.f(r) || ""; return relAtual.local.contem ? v.split(",").map(s => s.trim()).includes(loc) : v === loc; });
+  let rows = (!loc || !relAtual.local) ? todasLinhas
+    : todasLinhas.filter(r => { const v = relAtual.local.f(r) || ""; return relAtual.local.contem ? v.split(",").map(s => s.trim()).includes(loc) : v === loc; });
+  document.querySelectorAll("#boxExtras select").forEach(s => {
+    const x = (relAtual.extras || []).find(e => e.id === s.dataset.ex); if(!x || !s.value) return;
+    rows = rows.filter(r => { const v = x.f(r); return Array.isArray(v) ? v.includes(s.value) : v === s.value; });
+  });
+  return rows;
 }
 
 function desenhar(){
@@ -999,6 +1014,7 @@ function irVisao(v){
   $("boxPeriodo").style.display = (v === "rel" || v === "mapa") ? "contents" : "none";
   document.querySelector(".filtros").style.display = v === "indic" ? "none" : "";
   $("boxSafra").style.display = (v === "plan" || v === "safra") ? "" : "none";
+  if(v !== "rel" || !relAtual.extras) $("boxExtras").innerHTML = "";
   if(v !== "rel"){
     $("boxLocal").style.display = "none";
     $("relTitulo").textContent = VISOES[v].titulo; $("relDesc").textContent = VISOES[v].desc;

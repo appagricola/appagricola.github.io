@@ -163,6 +163,8 @@
   .kpi-card .kpi-value{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--rain);line-height:1.1;}
   .kpi-card.kpi-acc .kpi-value{color:var(--accent-2);}
   .kpi-card .kpi-sub{font-size:10.5px;color:var(--text-mute);margin-top:2px;overflow-wrap:break-word;}
+  .san-filtros{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:10px}
+  .san-filtros select{padding:8px 6px;font-size:12.5px}
   #homeGrid .module-card.oculto-mod{display:none !important}
   .chk-fazendas{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;margin:4px 0}
   .chk-fazendas .edit-check{margin:4px 0;font-size:13.5px}
@@ -1362,6 +1364,10 @@
         <option value="Vermifugação"></option><option value="Carrapaticida"></option><option value="Controle de mosca-dos-chifres"></option>
         <option value="Cura de umbigo"></option><option value="Exame de brucelose/tuberculose"></option>
       </datalist>
+      <label>Categoria animal</label>
+      <div class="chk-fazendas" id="sanCategorias"></div>
+      <label>Quantidade de animais</label>
+      <input type="number" min="0" id="sanCabecas" placeholder="Opcional">
       <label>Produto</label>
       <input id="sanProduto" placeholder="Opcional">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -1372,6 +1378,12 @@
       <input id="sanObs">
       <button class="btn-primary" id="btnSanSalvar">Programar</button>
       <div class="err" id="sanErr"></div>
+    </div>
+    <div class="section-label">Manejos</div>
+    <div class="card san-filtros">
+      <select id="sanFManejo"><option value="">Todos os manejos</option></select>
+      <select id="sanFLote"><option value="">Todos os lotes</option></select>
+      <select id="sanFCat"><option value="">Todas as categorias</option></select>
     </div>
     <div class="card" id="cardSanLista"><div class="empty">Carregando...</div></div>
   </div>
@@ -3704,6 +3716,8 @@ const EDICAO = {
   cardSanLista: { col:"sanitario", titulo:"manejo sanitário", excluir:true, fazendaEdita:true, campos:[
     { k:"manejo", label:"Manejo", tipo:"text" },
     { k:"loteId", label:"Lote", tipo:"select", opcoes: () => lotesCache.map(l=>[l.id, l.nome]), vazio:"Todos os animais" },
+    { k:"categorias", label:"Categoria animal", tipo:"categorias" },
+    { k:"cabecas", label:"Quantidade de animais", tipo:"number" },
     { k:"produto", label:"Produto", tipo:"text" },
     { k:"dataPrevista", label:"Data prevista", tipo:"date" },
     { k:"dataRealizada", label:"Data em que foi feito (vazio = pendente)", tipo:"date" },
@@ -3795,6 +3809,8 @@ function campoEdicaoHtml(c, v){
   const id = "ed_" + c.k;
   if(c.tipo === "check")
     return `<label class="edit-check"><input type="checkbox" id="${id}" ${v !== false ? "checked" : ""}> ${c.label}</label>`;
+  if(c.tipo === "categorias")
+    return `<label>${c.label}</label><div id="${id}" class="chk-fazendas">${chkCategoriasHtml("ecat", Array.isArray(v) ? v : [])}</div>`;
   if(c.tipo === "fazendas")
     return `<label>${c.label}</label><div id="${id}" class="chk-fazendas">${chkFazendasHtml("ef", Array.isArray(v) ? v : [])}</div>`;
   if(c.tipo === "textarea")
@@ -3835,6 +3851,7 @@ $("btnEditSalvar").onclick = async () => {
     const el = $("ed_" + c.k);
     if(c.tipo === "check") upd[c.k] = el.checked;
     else if(c.tipo === "fazendas") upd[c.k] = [...el.querySelectorAll("input:checked")].map(i => i.dataset.ef);
+    else if(c.tipo === "categorias") upd[c.k] = [...el.querySelectorAll("input:checked")].map(i => i.dataset.ecat);
     else if(c.tipo === "number") upd[c.k] = el.value.trim() === "" ? null : num(el.value);
     else if(c.tipo === "produtos"){
       const originais = dados.produtos || [];
@@ -4506,7 +4523,10 @@ async function loadPesagens(fid){
 }
 
 // ---------- Calendário sanitário ----------
+const CATEGORIAS_ANIMAIS = ["Bezerro", "Bezerra", "Garrote", "Novilha", "Vaca", "Touro", "Boi"];
+const chkCategoriasHtml = (pref, marcadas = []) => CATEGORIAS_ANIMAIS.map(c => `<label class="edit-check"><input type="checkbox" data-${pref}="${c}" ${marcadas.includes(c) ? "checked" : ""}> ${c}</label>`).join("");
 async function loadSanitario(fid){
+  if(!$("sanCategorias").innerHTML) $("sanCategorias").innerHTML = chkCategoriasHtml("sancat");
   await carregarLotesTodos(fid);
   $("sanSelLote").innerHTML = opcoesLotes("Todos os animais");
   if(!$("sanData").value) $("sanData").value = todayStr();
@@ -4518,15 +4538,17 @@ $("btnSanSalvar").onclick = async () => {
   $("sanErr").textContent = "";
   if(!manejo){ $("sanErr").textContent = "Informe o manejo."; return; }
   if(!data){ $("sanErr").textContent = "Informe a data prevista."; return; }
-  const rep = parseInt($("sanRepetir").value, 10);
+  const rep = parseInt($("sanRepetir").value, 10), cab = parseInt($("sanCabecas").value, 10);
+  const categorias = [...document.querySelectorAll("#sanCategorias input:checked")].map(i => i.dataset.sancat);
   addDoc(collection(db, "fazendas", farmAtivo, "sanitario"), {
-    loteId: l?.id || null, loteNome: l?.nome || "Todos os animais", manejo,
+    loteId: l?.id || null, loteNome: l?.nome || "Todos os animais", manejo, categorias, cabecas: cab > 0 ? cab : null,
     produto: $("sanProduto").value.trim() || null, dataPrevista: data, dataRealizada: null,
     repetirDias: rep > 0 ? rep : null, observacao: $("sanObs").value.trim() || null,
     usuario: auth.currentUser.email, criadoEm: serverTimestamp()
   }).catch(() => toast("Erro ao salvar."));
   toast("Manejo programado.");
-  ["sanManejo","sanProduto","sanRepetir","sanObs"].forEach(id => $(id).value = "");
+  ["sanManejo","sanProduto","sanRepetir","sanObs","sanCabecas"].forEach(id => $(id).value = "");
+  document.querySelectorAll("#sanCategorias input").forEach(i => i.checked = false);
   setTimeout(() => { loadManejosSanitarios(farmAtivo); atualizarAvisoSanitario(farmAtivo); }, 400);
 };
 async function lerManejos(fid){
@@ -4536,7 +4558,14 @@ async function lerManejos(fid){
 async function loadManejosSanitarios(fid){
   const card = $("cardSanLista");
   try{
-    const rows = await lerManejos(fid);
+    const todos = await lerManejos(fid);
+    // filtros: manejo, lote e categoria
+    const opc = (sel, vals, rot) => { const at = $(sel).value; $(sel).innerHTML = `<option value="">${rot}</option>` + vals.map(v => `<option${v === at ? " selected" : ""}>${escAttr(v)}</option>`).join(""); };
+    opc("sanFManejo", [...new Set(todos.map(r => r.manejo).filter(Boolean))].sort(), "Todos os manejos");
+    opc("sanFLote", [...new Set(todos.map(r => r.loteNome || "Todos os animais"))].sort(), "Todos os lotes");
+    opc("sanFCat", CATEGORIAS_ANIMAIS.filter(c => todos.some(r => (r.categorias || []).includes(c))), "Todas as categorias");
+    const fM = $("sanFManejo").value, fL = $("sanFLote").value, fC = $("sanFCat").value;
+    const rows = todos.filter(r => (!fM || r.manejo === fM) && (!fL || (r.loteNome || "Todos os animais") === fL) && (!fC || (r.categorias || []).includes(fC)));
     const hoje = todayStr(), em7 = new Date(Date.now()+7*86400000).toISOString().slice(0,10);
     const pend = rows.filter(r => !r.dataRealizada);
     const grupos = [
@@ -4548,14 +4577,14 @@ async function loadManejosSanitarios(fid){
     const item = (r, feito) => `
       <div class="list-item" data-rid="${r.id}">
         <div class="li-main"><b>${escAttr(r.manejo)}</b>
-          <small>${escAttr(r.loteNome || "Todos os animais")}${r.produto ? " · "+escAttr(r.produto) : ""} · ${feito ? "feito em "+fmtBR(r.dataRealizada) : "previsto "+fmtBR(r.dataPrevista)}${r.repetirDias ? ` · repete a cada ${r.repetirDias} dias` : ""}</small>
+          <small>${escAttr(r.loteNome || "Todos os animais")}${r.categorias?.length ? " · "+r.categorias.join(", ") : ""}${r.cabecas ? " · "+r.cabecas+" cab." : ""}${r.produto ? " · "+escAttr(r.produto) : ""} · ${feito ? "feito em "+fmtBR(r.dataRealizada) : "previsto "+fmtBR(r.dataPrevista)}${r.repetirDias ? ` · repete a cada ${r.repetirDias} dias` : ""}</small>
           ${r.observacao ? `<small>${escAttr(r.observacao)}</small>` : ""}
         </div>
         ${feito ? "" : `<button type="button" class="iconbtn" data-feito="${r.id}" title="Marcar como feito" style="width:auto;padding:0 10px;font-size:13px">✔ Feito</button>`}
       </div>`;
     card.innerHTML = grupos.some(g => g[1].length) ? grupos.filter(g => g[1].length).map(([tit, lst, cor]) =>
       `<div class="multi-tal-grupo" style="color:${cor}">${tit} (${lst.length})</div>` + lst.map(r => item(r, tit === "Realizados")).join("")).join("")
-      : "<div class='empty'>Nenhum manejo programado.</div>";
+      : `<div class='empty'>${todos.length ? "Nenhum manejo com esse filtro." : "Nenhum manejo programado."}</div>`;
     card.querySelectorAll("[data-feito]").forEach(b => b.onclick = async (ev) => {
       ev.stopPropagation();
       const r = rows.find(x => x.id === b.dataset.feito);
@@ -4576,6 +4605,7 @@ async function loadManejosSanitarios(fid){
     });
   }catch(e){ card.innerHTML = "<div class='empty'>Não foi possível carregar (sem conexão).</div>"; }
 }
+["sanFManejo","sanFLote","sanFCat"].forEach(id => $(id).onchange = () => loadManejosSanitarios(farmAtivo));
 // aviso no card de Pecuária (tela inicial) e no de Sanitário
 async function atualizarAvisoSanitario(fid){
   let n = 0;
