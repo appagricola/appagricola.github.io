@@ -382,6 +382,7 @@
     <div class="section-label">Estação de monta</div>
     <div class="card">
       <select id="rpEstacao"><option value="">Carregando...</option></select>
+      <a href="#" id="rpEstExcluir" style="display:none;font-size:13px;color:#b91c1c;margin-top:10px">🗑️ Excluir esta estação</a>
       <div id="rpNovaBox" style="display:none">
         <label>Nome</label><input id="rpEstNome" placeholder="Ex: Estação 2026/27">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -5126,10 +5127,22 @@ async function loadReproducao(fid){
   rpAtualizarDataIA();
   await rpTrocarEstacao();
 }
+$("rpEstExcluir").onclick = async e => {
+  e.preventDefault();
+  const id = $("rpEstacao").value, est = rpEstacoes.find(x => x.id === id); if(!est) return;
+  const n = rpRegs.length;
+  if(!confirm(n ? `A estação "${est.nome}" tem ${n} lançamento(s) (IATF/repasse). Excluir a estação e todos eles? Não dá para desfazer.` : `Excluir a estação "${est.nome}"?`)) return;
+  try{
+    await Promise.all(rpRegs.map(r => deleteDoc(doc(db, "fazendas", farmAtivo, r.tipo === "iatf" ? "iatf" : "repasses", r.id))));
+    await deleteDoc(doc(db, "fazendas", farmAtivo, "estacoesMonta", id));
+    toast("Estação excluída."); loadReproducao(farmAtivo);
+  }catch(err){ toast(err.code === "permission-denied" ? "Sem permissão: só gestores e Administração excluem." : "Erro ao excluir."); }
+};
 async function rpTrocarEstacao(){
   const v = $("rpEstacao").value;
   $("rpNovaBox").style.display = v === "_nova" ? "" : "none";
   $("rpConteudo").style.display = v && v !== "_nova" ? "" : "none";
+  $("rpEstExcluir").style.display = isAdminUser && v && v !== "_nova" ? "inline-block" : "none";
   if(v === "_nova"){
     const y = new Date().getMonth() >= 6 ? new Date().getFullYear() : new Date().getFullYear() - 1;
     if(!$("rpEstNome").value) $("rpEstNome").value = `Estação ${y}/${String(y + 1).slice(2)}`;
@@ -5224,6 +5237,7 @@ function rpRenderLista(){
     <b>${r.tipo === "iatf" ? r.rodada : "Repasse" + (r.origem === "direto" ? " (só touro)" : "")}</b> · ${escAttr(r.loteNome || "sem lote")} · ${escAttr(r.categoria || "")}<br>
     <span class="gps-dica" style="margin:0">${r.tipo === "iatf" ? `IA ${fmtBR(r.dataIA)} · ${r.quantidade} inseminadas${r.touro ? " · " + escAttr(r.touro) : ""}${r.partida ? " (partida " + escAttr(r.partida) + ")" : ""}${r.inseminador ? " · " + escAttr(r.inseminador) : ""}`
       : `${r.quantidade} vacas · ${fmtBR(r.entrada)}${r.saida ? " a " + fmtBR(r.saida) : ""}${r.touros ? " · " + escAttr(r.touros) : ""}`}</span><br>
+    ${isAdminUser ? `<a href="#" data-rpdel="${r.tipo}|${r.id}" style="font-size:12px;color:#b91c1c;float:right">excluir</a>` : ""}
     ${r.prenhes != null ? `<span class="gps-dica" style="margin:0;color:var(--accent-2)">DG ${fmtBR(r.dgData)}: ${r.prenhes} prenhes, ${r.vazias ?? "?"} vazias (${pct(r.prenhes, r.quantidade)})</span> <a href="#" data-dg="${r.tipo}|${r.id}" style="font-size:12px">corrigir</a>`
       : `<a href="#" data-dg="${r.tipo}|${r.id}" style="font-size:13px;font-weight:600">+ Lançar diagnóstico</a>`}
     <div class="dg-box" id="dg_${r.id}" style="display:none;margin-top:8px">
@@ -5235,6 +5249,12 @@ function rpRenderLista(){
       <button class="btn-primary dg-salvar" style="margin-top:8px">Salvar diagnóstico</button>
     </div></div>`).join("");
   $("rpLista").querySelectorAll("[data-dg]").forEach(a => a.onclick = e => { e.preventDefault(); const id = a.dataset.dg.split("|")[1], box = $("dg_" + id); box.style.display = box.style.display === "none" ? "" : "none"; });
+  $("rpLista").querySelectorAll("[data-rpdel]").forEach(a => a.onclick = async e => {
+    e.preventDefault(); const [tipo, id] = a.dataset.rpdel.split("|"), r = rpRegs.find(x => x.id === id);
+    if(!confirm(`Excluir este lançamento (${tipo === "iatf" ? r.rodada : "repasse"} · ${r.loteNome || "sem lote"} · ${r.quantidade} cab.)? Não dá para desfazer.`)) return;
+    try{ await deleteDoc(doc(db, "fazendas", farmAtivo, tipo === "iatf" ? "iatf" : "repasses", id)); toast("Lançamento excluído."); rpTrocarEstacao(); }
+    catch(err){ toast(err.code === "permission-denied" ? "Sem permissão: só gestores e Administração excluem." : "Erro ao excluir."); }
+  });
   $("rpLista").querySelectorAll(".dg-box").forEach(box => {
     const id = box.id.slice(3), r = rpRegs.find(x => x.id === id);
     box.querySelector(".dg-p").oninput = () => { const p = parseInt(box.querySelector(".dg-p").value, 10); if(Number.isFinite(p) && r.quantidade >= p) box.querySelector(".dg-v").value = r.quantidade - p; };
