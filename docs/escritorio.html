@@ -141,6 +141,9 @@
   .ndvi-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:12px}
   .ndvi-grade figure{margin:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface)}
   .ndvi-grade img{width:100%;height:140px;object-fit:cover;display:block}
+  .ndvi-grade figure.sat img{object-fit:contain;background:#fff}
+  .ndvi-legenda{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-soft);margin-top:8px;flex-wrap:wrap}
+  .ndvi-legenda i{display:inline-block;width:180px;height:10px;border-radius:5px;background:linear-gradient(90deg,#a50026,#d73027,#f46d43,#fdae61,#fee08b,#d9ef8b,#a6d96a,#66bd63,#1a9850,#006837)}
   .ndvi-grade figcaption{font-size:12px;padding:6px 8px;color:var(--text-soft)}
   .timeline{display:flex;flex-direction:column}
   .tl{display:grid;grid-template-columns:92px 28px 1fr;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
@@ -445,7 +448,12 @@
         <div class="grafico" style="height:220px"><canvas id="fcGrafMon"></canvas></div>
       </div>
       <div class="painel">
-        <h3>NDVI e imagens</h3>
+        <h3>NDVI do satélite (Sentinel-2)</h3>
+        <div id="fcNdviInfo" class="mudo"></div>
+        <div class="grafico" id="fcNdviGrafBox" style="height:240px;display:none"><canvas id="fcGrafNdvi"></canvas></div>
+        <div id="fcNdviSat" class="ndvi-grade"></div>
+        <div class="ndvi-legenda" id="fcNdviLeg" style="display:none"><span>0,2</span><i></i><span>0,9</span><small>mesma escala em todas as imagens · área branca = nuvem</small></div>
+        <h3 style="margin-top:22px">Imagens anexadas (drone, GEE, QGIS)</h3>
         <div class="form-g form-g4">
           <div><label>Data da imagem</label><input type="date" id="ndData"></div>
           <div class="larga" style="grid-column:span 2"><label>Observação</label><input id="ndObs" placeholder="Ex: falha na bordadura norte"></div>
@@ -1512,7 +1520,7 @@ $("btnPlExcel").onclick = () => {
 // monitoramento, romaneios) é ligado ao ciclo pelo talhão e pela data, sem digitar nada a mais.
 const CLOUD = "zgemx1dm", PRESET = "appagro_fotos";
 const UMIDADE_BASE = 14;
-let safraDados = null, talhoesSafra = [], cicloAberto = null, grafChuva = null, grafMon = null;
+let safraDados = null, talhoesSafra = [], cicloAberto = null, grafChuva = null, grafMon = null, grafNdvi = null;
 function calcRomaneio(liq, umid, imp, final){
   if(Number.isFinite(final) && final > 0) return final;
   if(!(liq > 0)) return null;
@@ -1592,10 +1600,10 @@ function desenharSafra(){
     .sort((a, b) => a.c.talhaoNome.localeCompare(b.c.talhaoNome, "pt-BR", { numeric: true }) || String(a.c.cultura).localeCompare(String(b.c.cultura)));
   const cls = s => s === "Colhido" ? "ok" : s === "Planejado" ? "pend" : "and";
   $("sfTabela").innerHTML = !rows.length ? `<div class='vazio'>${d.ciclos.length ? "Nada com esse filtro." : "Nenhum ciclo nesta safra. Use “+ Novo ciclo” ou lance o plantio pelo app de campo."}</div>` :
-    `<table class="clicavel"><thead><tr><th>Talhão</th><th>Cultura</th><th>Cultivar</th><th class="num">Área (ha)</th><th>Plantio</th><th class="num">Dias</th><th class="num">Chuva no ciclo</th><th class="num">Aplicações</th><th class="num">Monitoramentos</th><th class="num">Produção (sc)</th><th class="num">sc/ha</th><th>Situação</th></tr></thead><tbody>` +
+    `<table class="clicavel"><thead><tr><th>Talhão</th><th>Cultura</th><th>Cultivar</th><th class="num">Área (ha)</th><th>Plantio</th><th class="num">Dias</th><th class="num">Chuva no ciclo</th><th class="num">NDVI</th><th class="num">Aplicações</th><th class="num">Monitoramentos</th><th class="num">Produção (sc)</th><th class="num">sc/ha</th><th>Situação</th></tr></thead><tbody>` +
     rows.map(l => `<tr data-id="${l.c.id}"><td><b>${esc(l.c.talhaoNome)}</b></td><td>${esc(l.c.cultura || "")}</td><td>${esc(l.c.cultivar || "")}</td><td class="num">${fmtN(l.c.areaHa, 2)}</td>
       <td>${l.c.dataPlantio ? fmtData(l.c.dataPlantio) : l.c.dataPlantioPrevista ? `<span class="mudo">prev. ${fmtData(l.c.dataPlantioPrevista)}</span>` : ""}</td><td class="num">${l.dap ?? ""}</td>
-      <td class="num">${l.chuva != null ? fmtN(l.chuva, 0) + " mm" : ""}</td><td class="num">${l.ev.apl.length || ""}</td><td class="num">${l.ev.mon.length || ""}</td>
+      <td class="num">${l.chuva != null ? fmtN(l.chuva, 0) + " mm" : ""}</td><td class="num">${ultNdvi(l.c) ? `<span title="imagem de ${fmtData(ultNdvi(l.c).data)}">${fmtN(ultNdvi(l.c).media, 2)}</span>` : ""}</td><td class="num">${l.ev.apl.length || ""}</td><td class="num">${l.ev.mon.length || ""}</td>
       <td class="num">${l.sc ? fmtN(l.sc, 0) : ""}</td><td class="num"><b>${l.scHa ? fmtN(l.scHa, 1) : ""}</b></td><td><span class="tag ${cls(l.st)}">${l.st}</span></td></tr>`).join("") + "</tbody></table>";
   $("sfTabela").querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => abrirFicha(tr.dataset.id));
   if(cicloAberto) abrirFicha(cicloAberto, true);
@@ -1661,7 +1669,7 @@ function fecharFicha(){ $("ficha").classList.remove("on"); cicloAberto = null; }
 $("btnFcFechar").onclick = fecharFicha; $("fichaFundo").onclick = fecharFicha;
 document.addEventListener("keydown", e => { if(e.key === "Escape" && cicloAberto) fecharFicha(); });
 const cicloAtual = () => safraDados.ciclos.find(c => c.id === cicloAberto);
-$("fcFonteChuva").onchange = () => desenharChuvaCiclo(cicloAtual());
+$("fcFonteChuva").onchange = () => { desenharChuvaCiclo(cicloAtual()); desenharNdviSat(cicloAtual()); };
 function desenharChuvaCiclo(c){
   if(grafChuva){ grafChuva.destroy(); grafChuva = null; }
   const s = serieChuva(c, $("fcFonteChuva").value || "media");
@@ -1690,10 +1698,43 @@ function desenharMonCiclo(ev){
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } }, scales: { y: { beginAtZero: true, title: { display: true, text: "média da contagem" } } } } });
   }catch(e){}
 }
+const ultNdvi = c => { const s = c.ndviSat || []; return s.length ? s[s.length - 1] : null; };
+function desenharNdviSat(c){
+  if(grafNdvi){ grafNdvi.destroy(); grafNdvi = null; }
+  const s = (c.ndviSat || []).slice().sort((a, b) => a.data.localeCompare(b.data)), u = s[s.length - 1];
+  const verif = c.ndviSatVerificadoAte ? ` · satélite verificado até ${fmtData(c.ndviSatVerificadoAte)}` : "";
+  $("fcNdviGrafBox").style.display = s.length ? "" : "none"; $("fcNdviLeg").style.display = s.some(x => x.url) ? "" : "none";
+  if(!s.length){
+    $("fcNdviInfo").innerHTML = !c.dataPlantio ? "Informe a data de plantio: o robô busca as imagens a partir dela." :
+      `Nenhuma passagem sem nuvem ainda${verif}. O robô roda a cada 3 dias; o satélite passa a cada 5 (em época de chuva pode demorar mais por causa das nuvens).`;
+    $("fcNdviSat").innerHTML = ""; return;
+  }
+  const ant = s[s.length - 2], dif = ant ? u.media - ant.media : null;
+  $("fcNdviInfo").innerHTML = `Última imagem <b>${fmtData(u.data)}</b> · NDVI médio <b style="color:var(--text);font-size:15px">${fmtN(u.media, 2)}</b>` +
+    (dif != null ? ` <span class="tag ${dif < -0.05 ? "atr" : dif > 0.02 ? "ok" : "pend"}">${dif >= 0 ? "+" : ""}${fmtN(dif, 2)} desde ${fmtData(ant.data)}</span>` : "") +
+    (u.p10 != null && u.p90 != null ? ` · variação no talhão ${fmtN(u.p10, 2)}–${fmtN(u.p90, 2)}${u.p90 - u.p10 > 0.25 ? " <span class='tag atr'>desuniforme</span>" : ""}` : "") +
+    ` · ${s.length} passagem(ns) aproveitada(s)${verif}`;
+  const ch = serieChuva(c, $("fcFonteChuva").value || "media"), dias = ch ? ch.dias : s.map(x => x.data), porD = Object.fromEntries(s.map(x => [x.data, x]));
+  const serieDe = k => dias.map(d => porD[d] ? porD[d][k] : null);
+  try{
+    grafNdvi = new Chart($("fcGrafNdvi"), { data: { labels: dias.map(d => fmtData(d).slice(0, 5)), datasets: [
+      { type: "line", label: "NDVI médio", data: serieDe("media"), borderColor: "#15803D", backgroundColor: "#15803D", spanGaps: true, tension: .25, pointRadius: dias.map(d => porD[d] ? 4 : 0), yAxisID: "y", order: 1 },
+      { type: "line", label: "p90", data: serieDe("p90"), borderColor: "rgba(21,128,61,.25)", spanGaps: true, pointRadius: 0, borderWidth: 1, fill: "+1", backgroundColor: "rgba(21,128,61,.10)", yAxisID: "y", order: 2 },
+      { type: "line", label: "p10", data: serieDe("p10"), borderColor: "rgba(21,128,61,.25)", spanGaps: true, pointRadius: 0, borderWidth: 1, yAxisID: "y", order: 3 },
+      ...(ch ? [{ type: "bar", label: "Chuva (mm)", data: ch.mm.map(v => +v.toFixed(1)), backgroundColor: "rgba(3,105,161,.45)", yAxisID: "y2", maxBarThickness: 10, order: 4 }] : [])] },
+      options: { responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+        plugins: { legend: { position: "bottom", labels: { filter: i => i.text !== "p10" && i.text !== "p90" } } },
+        scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 14 } }, y: { min: 0, max: 1, title: { display: true, text: "NDVI" } },
+          y2: { position: "right", beginAtZero: true, grid: { display: false }, title: { display: true, text: "chuva mm/dia" }, display: !!ch } } } });
+  }catch(e){}
+  $("fcNdviSat").innerHTML = s.slice().reverse().map(x => `<figure class="sat">${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener"><img src="${esc(x.url)}" loading="lazy"></a>` : "<div class='mudo' style='height:140px;display:grid;place-items:center'>sem imagem</div>"}
+    <figcaption><b>${fmtData(x.data)}</b> · NDVI ${fmtN(x.media, 2)}${c.dataPlantio ? ` · ${diasEntre(c.dataPlantio, x.data)} DAP` : ""}</figcaption></figure>`).join("");
+}
 function desenharNdvi(c){
+  desenharNdviSat(c);
   const it = (c.ndvi || []).slice().sort((a, b) => b.data.localeCompare(a.data));
   $("fcNdvi").innerHTML = it.length ? it.map((n, i) => `<figure><a href="${esc(n.url)}" target="_blank" rel="noopener"><img src="${esc(n.url)}" loading="lazy"></a><figcaption><b>${fmtData(n.data)}</b> ${esc(n.obs || "")}</figcaption></figure>`).join("")
-    : "<div class='mudo' style='margin-top:10px'>Nenhuma imagem anexada ainda. Exporte o mapa de NDVI do talhão (GEE, QGIS ou print) e anexe aqui com a data da imagem.</div>";
+    : "<div class='mudo' style='margin-top:10px'>Nenhuma imagem anexada. Use para imagens de drone ou mapas feitos à parte.</div>";
 }
 $("btnNdEnviar").onclick = async () => {
   const f = $("ndArq").files[0], c = cicloAtual(); $("ndErr").textContent = "";
@@ -1756,7 +1797,8 @@ function desenharTimeline(c, ev){
   ev.rec.forEach(r => it.push([r.dataEmissao, "📄", `Receituário nº ${r.numero ?? ""}`, (r.produtos || []).map(p => p.produtoNome).join(", ") + (r.alvo ? " · alvo: " + r.alvo : "")]));
   ev.apl.forEach(r => it.push([r.data, "🧪", "Aplicação", `${r.produtoNome} · ${fmtN(r.doseHa, 3)} ${r.unidade || ""}/ha`]));
   ev.mon.forEach(r => it.push([r.data, "🔍", "Monitoramento", `${r.alvoNome}${r.quantidade != null ? " · " + fmtN(r.quantidade) : ""}${r.estadio ? " · estádio " + r.estadio : ""}${r.fotoUrl ? ` · <a href="${esc(r.fotoUrl)}" target="_blank">foto</a>` : ""}`, true]));
-  (c.ndvi || []).forEach(n => it.push([n.data, "🛰️", "Imagem NDVI", `<a href="${esc(n.url)}" target="_blank">abrir</a>${n.obs ? " · " + esc(n.obs) : ""}`, true]));
+  (c.ndviSat || []).forEach(n => it.push([n.data, "🛰️", "NDVI satélite", `médio ${fmtN(n.media, 2)}${n.url ? ` · <a href="${esc(n.url)}" target="_blank">imagem</a>` : ""}`, true]));
+  (c.ndvi || []).forEach(n => it.push([n.data, "🖼️", "Imagem anexada", `<a href="${esc(n.url)}" target="_blank">abrir</a>${n.obs ? " · " + esc(n.obs) : ""}`, true]));
   ev.rom.forEach(r => it.push([r.data, "🚛", "Romaneio", `${fmtN((r.pesoFinalKg ?? 0) / 60, 1)} sc${r.numero ? " · nº " + esc(r.numero) : ""}`, true]));
   if(c.dataColheita) it.push([c.dataColheita, "🌾", "Fim da colheita", ""]);
   it.sort((a, b) => a[0].localeCompare(b[0]));
