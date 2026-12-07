@@ -465,6 +465,13 @@
       <div class="painel"><h3>Lançamentos da estação</h3><div class="tab-wrap" id="reLanc"></div>
         <div class="mudo" style="margin-top:8px">Concepção = prenhes ÷ inseminadas, só onde já há diagnóstico. Taxa de prenhez = prenhes (IATF + repasse) ÷ fêmeas expostas. Fêmeas expostas = 1ª IATF + vacas que foram só para o touro (as vazias da IATF que voltam ao repasse não contam de novo).</div></div>
     </div>
+    <!-- ===== Indicadores (painel do Google Apps Script) ===== -->
+    <div id="view-indic" style="display:none">
+      <div class="painel" style="padding:0;overflow:hidden">
+        <iframe id="indicFrame" title="Indicadores" style="width:100%;height:calc(100vh - 170px);min-height:560px;border:0;display:block"></iframe>
+      </div>
+      <div class="mudo">Se o painel não aparecer acima, <a href="https://script.google.com/macros/s/AKfycbzmjHNIw00FP27Cucf3YIdITlWgnv-Tsxz8_x-nprUVW9Zc2MOXuRPj6RMzHC1mwDifog/exec" target="_blank" rel="noopener">abra os indicadores em outra aba</a>.</div>
+    </div>
     <datalist id="listaProdutos"></datalist>
     <datalist id="listaCulturas"><option>Soja</option><option>Milho</option><option>Milho safrinha</option><option>Sorgo</option><option>Milheto</option><option>Trigo</option><option>Feijão</option><option>Algodão</option><option>Pastagem</option><option>Integração lavoura-pecuária</option><option>Eucalipto</option></datalist>
   </main>
@@ -700,6 +707,7 @@ let usuario = null, isAdmin = false, relAtual = RELS[0], linhasAtuais = [], cols
 
 // menu lateral em grupos, como no app de campo (Agricultura, Pecuária...)
 const MENU = [
+  { item: ["view", "indic", "📊 Indicadores"] },
   { item: ["rel", "chuva", "🌧️ Chuva"] },
   { grupo: "🌱 Agricultura", itens: [["view", "safra", "Safras"], ["view", "plan", "Planejamento"], ["rel", "aplicacoes", "Aplicações"], ["rel", "receituarios", "Receituários"], ["rel", "monitoramento", "Monitoramento"], ["rel", "preparo", "Preparo de solo"]] },
   { grupo: "🐂 Pecuária", itens: [["view", "repro", "Reprodução (IATF)"], ["rel", "movimentacoes", "Movimentações"], ["rel", "pesagens", "Pesagens e GMD"], ["rel", "sanitario", "Sanitário"], ["rel", "mortalidade", "Mortalidade"], ["rel", "suplementacao", "Suplementação"], ["rel", "reforma", "Reforma de pasto"]] },
@@ -742,6 +750,7 @@ async function atualizar(){
   if(visao === "plan") return carregarPlan();
   if(visao === "safra") return carregarSafra();
   if(visao === "repro") return carregarRepro();
+  if(visao === "indic") return carregarIndic();
   return atualizarRel();
 }
 async function atualizarRel(){
@@ -943,6 +952,7 @@ onAuthStateChanged(auth, user => {
 // Visões: Relatórios / Mapas / Estoque auxiliar / Planejamento
 // =====================================================================
 const VISOES = {
+  indic:   { titulo: "Indicadores", desc: "Painel de indicadores (Google), o mesmo do app de campo." },
   repro:   { titulo: "Reprodução", desc: "Estação de monta: IATF, repasse com touro, diagnóstico de gestação e nascimentos previstos." },
   safra:   { titulo: "Safras", desc: "Acompanhamento de cada talhão na safra: plantio, chuva, monitoramento, aplicações, NDVI e colheita." },
   mapa:    { titulo: "Mapas", desc: "Talhões da fazenda com o que aconteceu no período. Clique num talhão para ver o histórico." },
@@ -959,9 +969,10 @@ const avisoTodas = el => { $(el).innerHTML = "<div class='vazio'>Escolha uma faz
 function irVisao(v){
   visao = v;
   if(v !== "safra") fecharFicha?.();
-  ["rel", "mapa", "estoque", "plan", "safra", "repro"].forEach(k => $("view-" + k).style.display = k === v ? "" : "none");
+  ["rel", "mapa", "estoque", "plan", "safra", "repro", "indic"].forEach(k => $("view-" + k).style.display = k === v ? "" : "none");
   marcarMenu();
   $("boxPeriodo").style.display = (v === "rel" || v === "mapa") ? "contents" : "none";
+  document.querySelector(".filtros").style.display = v === "indic" ? "none" : "";
   $("boxSafra").style.display = (v === "plan" || v === "safra") ? "" : "none";
   if(v !== "rel"){
     $("boxLocal").style.display = "none";
@@ -1688,6 +1699,8 @@ $("btnReExcel").onclick = () => {
   XLSX.utils.book_append_sheet(wb, ws, "Lançamentos"); XLSX.utils.book_append_sheet(wb, ws2, "Nascimentos previstos");
   XLSX.writeFile(wb, `Reprodução ${d.fid.toUpperCase()} ${est ? est.nome : ""}.xlsx`.replace(/[\/\\:*?"<>|]/g, "-"));
 };
+const URL_INDICADORES = "https://script.google.com/macros/s/AKfycbzmjHNIw00FP27Cucf3YIdITlWgnv-Tsxz8_x-nprUVW9Zc2MOXuRPj6RMzHC1mwDifog/exec";
+function carregarIndic(){ if(!$("indicFrame").src) $("indicFrame").src = URL_INDICADORES; }
 opcoesSafra();
 </script>
 </body>
