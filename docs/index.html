@@ -257,7 +257,7 @@
       <div class="module-card" data-open="screenLancar"><span class="ic">🌧️</span><b>Chuva</b></div>
       <div class="module-card" data-open="screenMapaTalhoes"><span class="ic">🗺️</span><b>Mapa de Talhões</b></div>
       <div class="module-card" data-open="screenGps"><span class="ic">📍</span><b>GPS</b></div>
-      <div class="module-card" data-mod="agricultura" data-open="screenReceituario"><span class="ic">📄</span><b>Receituário</b></div>
+      <div class="module-card" data-mod="receituario" data-open="screenReceituario"><span class="ic">📄</span><b>Receituário</b></div>
       <div class="module-card" data-mod="agricultura" data-open="screenAgricultura"><span class="ic">🌱</span><b>Agricultura</b></div>
       <div class="module-card" data-mod="pecuaria" data-open="screenPecuariaMenu"><span class="ic">🐂</span><b>Pecuária</b></div>
       <div class="module-card" data-mod="agricultura" data-open="screenClima"><span class="ic">🌤️</span><b>Pulverização</b></div>
@@ -1677,10 +1677,11 @@ onAuthStateChanged(auth, async (user) => {
   $("homeCardAdmin").style.display = isAdminUser ? "flex" : "none";
   document.querySelectorAll(".so-admin-geral").forEach(el => el.style.display = isAdminGeral ? "" : "none");
   // módulos liberados (usuário de campo)
-  const mods = perfilUsuario?.perfil === "campo" ? (perfilUsuario.modulos || []) : [];
+  // usuário de campo: sem receituário, relatórios e escritório (são dos gestores); e só os módulos liberados
+  const campo = perfilUsuario?.perfil === "campo", mods = campo ? (perfilUsuario.modulos || []) : [];
   document.querySelectorAll("#homeGrid [data-mod]").forEach(el => {
     const m = el.dataset.mod;
-    el.classList.toggle("oculto-mod", !!mods.length && (m === "gestao" || !mods.includes(m)));
+    el.classList.toggle("oculto-mod", campo && (m === "gestao" || m === "receituario" || (mods.length > 0 && !mods.includes(m))));
   });
   atualizarTituloFazenda();
   $("inpData").value = todayStr();

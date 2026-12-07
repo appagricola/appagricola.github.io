@@ -217,6 +217,18 @@
     <div id="view-rel">
     <div class="kpis" id="kpis"></div>
     <div class="painel" id="painelGrafico"><h3 id="grafTitulo"></h3><div class="grafico"><canvas id="grafico"></canvas></div></div>
+    <div id="chuvaExtra" style="display:none">
+      <div class="painel"><h3>Chuva por pluviômetro no período (mm)</h3><div class="grafico" style="height:260px"><canvas id="grafPluv"></canvas></div></div>
+      <div class="painel">
+        <div class="tab-topo"><h3 style="margin:0">Comparativo entre anos</h3>
+          <div class="acoes"><select id="cmpModo"><option value="civil">Ano (jan–dez)</option><option value="safra">Safra (jul–jun)</option></select>
+          <select id="cmpTipo"><option value="mes">Por mês</option><option value="acum">Acumulado</option></select></div></div>
+        <div id="cmpAnos" class="presets" style="flex-wrap:wrap;margin-bottom:10px"></div>
+        <div class="grafico" style="height:300px"><canvas id="grafCmp"></canvas></div>
+        <div id="cmpTotais" class="chips" style="margin-top:10px"></div>
+        <div class="mudo" style="margin-top:6px">Usa todas as leituras da fazenda (não só o período acima). Meses sem leitura diária usam o histórico das planilhas, quando houver.</div>
+      </div>
+    </div>
     <div class="painel">
       <div class="tab-topo">
         <h3 style="margin:0" id="tabTitulo">Lançamentos</h3>
@@ -830,7 +842,7 @@ document.querySelectorAll(".presets button").forEach(b => b.onclick = () => { pr
 ["fFazenda", "fDe", "fAte"].forEach(id => $(id).onchange = () => { $("fLocal").value = ""; ordem = null; atualizar(); });
 $("fLocal").onchange = () => desenhar();
 $("fBusca").oninput = () => desenharTabela();
-$("btnAtualizar").onclick = () => { Object.keys(cacheDados).forEach(k => delete cacheDados[k]); Object.keys(cacheGeo).forEach(k => delete cacheGeo[k]); catalogo = null; atualizar(); };
+$("btnAtualizar").onclick = () => { Object.keys(cacheDados).forEach(k => delete cacheDados[k]); Object.keys(cacheLeitTodas).forEach(k => delete cacheLeitTodas[k]); Object.keys(cacheGeo).forEach(k => delete cacheGeo[k]); catalogo = null; atualizar(); };
 
 let todasLinhas = [];
 async function atualizar(){
@@ -900,6 +912,7 @@ function desenhar(){
     $("painelGrafico").style.display = g ? "" : "none";
     if(g){ try{ desenharGrafico(g); }catch(e){ $("painelGrafico").style.display = "none"; } }
   }
+  desenharChuvaExtra(linhasAtuais);
   $("tabTitulo").textContent = `Lançamentos (${linhasAtuais.length})`;
   desenharTabela();
 }
@@ -2024,6 +2037,53 @@ $("btnMsTrocar").onclick = async () => {
   try{ await updatePassword(auth.currentUser, s); $("msNova").value = ""; $("msErr2").innerHTML = "<span style='color:var(--accent-2)'>Senha alterada.</span>"; }
   catch(e){ $("msErr2").textContent = e.code === "auth/requires-recent-login" ? "Por segurança, saia e entre de novo antes de trocar a senha." : msgErro(e); }
 };
+// ---------- Chuva: gráficos extras (por pluviômetro e comparativo entre anos) ----------
+let grafPluv = null, grafCmp = null, cmpSel = null;
+const cacheLeitTodas = {}, cacheHistChuva = {};
+async function desenharChuvaExtra(rows){
+  const box = $("chuvaExtra");
+  if(relAtual.id !== "chuva"){ box.style.display = "none"; return; }
+  box.style.display = "";
+  // por pluviômetro no período
+  const porP = agrupar(rows, r => r.pluviometroNome, r => r.mm), ks = Object.keys(porP).sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true }));
+  if(grafPluv){ grafPluv.destroy(); grafPluv = null; }
+  try{ grafPluv = new Chart($("grafPluv"), { type: "bar", data: { labels: ks, datasets: [{ data: ks.map(k => +porP[k].toFixed(1)), backgroundColor: "#0369A1", borderRadius: 4, maxBarThickness: 46 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } } }); }catch(e){}
+  // comparativo entre anos: uma fazenda por vez
+  const fid = fidAtual();
+  if(!fid){ $("cmpAnos").innerHTML = "<span class='mudo'>Escolha uma fazenda para comparar os anos.</span>"; $("cmpTotais").innerHTML = ""; if(grafCmp){ grafCmp.destroy(); grafCmp = null; } return; }
+  if(!cacheLeitTodas[fid]) cacheLeitTodas[fid] = await ler(fid, "leituras").catch(() => []);
+  if(!cacheHistChuva[fid]){ try{ const r = await fetch(`Dados/${fid.toUpperCase()}_Chuva_Historica.json`); cacheHistChuva[fid] = r.ok ? ((await r.json()).meses || {}) : {}; }catch(e){ cacheHistChuva[fid] = {}; } }
+  desenharComparativo(fid);
+}
+function desenharComparativo(fid){
+  const safra = $("cmpModo").value === "safra", acum = $("cmpTipo").value === "acum";
+  const anoDe = d => { const y = +d.slice(0, 4), m = +d.slice(5, 7); return String(safra ? (m >= 7 ? y : y - 1) : y); };
+  const rot = a => safra ? `${a}/${String(+a + 1).slice(2)}` : a;
+  const ordem = safra ? [7,8,9,10,11,12,1,2,3,4,5,6] : [1,2,3,4,5,6,7,8,9,10,11,12];
+  // média dos pluviômetros por dia, somada por mês
+  const porDia = {}; cacheLeitTodas[fid].forEach(r => (porDia[r.data] ||= []).push(Number(r.mm) || 0));
+  const tot = {}, doHist = {};
+  Object.entries(porDia).forEach(([d, v]) => { const a = anoDe(d), m = +d.slice(5, 7); (tot[a] ||= {})[m] = (tot[a][m] || 0) + v.reduce((x, y) => x + y, 0) / v.length; });
+  Object.entries(cacheHistChuva[fid]).forEach(([ym, mm]) => { const a = anoDe(ym + "-01"), m = +ym.slice(5, 7);
+    if(tot[a]?.[m] == null || doHist[a]?.[m]){ (tot[a] ||= {})[m] = mm; (doHist[a] ||= {})[m] = true; } });
+  const anos = Object.keys(tot).sort().reverse();
+  if(!cmpSel || cmpSel.fid !== fid || cmpSel.safra !== safra || !cmpSel.anos.every(a => anos.includes(a))) cmpSel = { fid, safra, anos: anos.slice(0, Math.min(3, anos.length)) };
+  $("cmpAnos").innerHTML = anos.length ? anos.map(a => `<button data-a="${a}" style="${cmpSel.anos.includes(a) ? "background:var(--rain);color:#fff" : ""}">${rot(a)}</button>`).join("") : "<span class='mudo'>Sem dados de chuva.</span>";
+  $("cmpAnos").querySelectorAll("button").forEach(b => b.onclick = () => { const a = b.dataset.a;
+    cmpSel.anos = cmpSel.anos.includes(a) ? (cmpSel.anos.length > 1 ? cmpSel.anos.filter(x => x !== a) : cmpSel.anos) : [...cmpSel.anos, a].slice(-4); desenharComparativo(fid); });
+  const sel = cmpSel.anos.slice().sort(), CORC = ["#0369A1", "#F59E0B", "#16A34A", "#7C3AED"];
+  const datasets = sel.map((a, i) => { let s = 0; const ult = Math.max(-1, ...ordem.map((m, j) => tot[a]?.[m] != null ? j : -1));
+    return { label: rot(a), backgroundColor: CORC[i], borderColor: CORC[i], borderWidth: acum ? 2 : 0, pointRadius: acum ? 3 : 0, tension: .25,
+      data: ordem.map((m, j) => { const v = tot[a]?.[m]; if(acum){ if(j > ult) return null; s += v || 0; return +s.toFixed(1); } return v != null ? +v.toFixed(1) : 0; }) }; });
+  if(grafCmp){ grafCmp.destroy(); grafCmp = null; }
+  try{ grafCmp = new Chart($("grafCmp"), { type: acum ? "line" : "bar", data: { labels: ordem.map(m => NOMES_MES[m - 1]), datasets },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${fmtN(c.parsed.y, 1)} mm` } } },
+      scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } } }); }catch(e){}
+  $("cmpTotais").innerHTML = sel.map((a, i) => `<span><b style="color:${CORC[i]}">${rot(a)}</b> ${fmtN(Object.values(tot[a] || {}).reduce((x, y) => x + y, 0), 0)} mm${doHist[a] ? " (histórico)" : ""}</span>`).join("");
+}
+$("cmpModo").onchange = () => { const f = fidAtual(); if(f) desenharComparativo(f); };
+$("cmpTipo").onchange = () => { const f = fidAtual(); if(f) desenharComparativo(f); };
 opcoesSafra();
 </script>
 </body>
