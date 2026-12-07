@@ -96,8 +96,9 @@
   .info-tit{font-family:var(--font-display);font-weight:600;font-size:16px}
   .info-b{margin-top:10px;border-top:1px solid var(--border);padding-top:8px}
   .info-b div{padding:2px 0;color:var(--text-soft)}
-  .rotulo-talhao{background:transparent;border:none;box-shadow:none;color:#fff;font-weight:600;font-size:11px;text-shadow:0 0 3px #000,0 0 2px #000}
-  .rotulo-talhao::before{display:none}
+  .leaflet-tooltip.rotulo-talhao{background:transparent;border:none;box-shadow:none;padding:0;color:#fff;font-weight:700;font-size:12px;font-family:var(--font-body);
+    text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 4px rgba(0,0,0,.8)}
+  .leaflet-tooltip.rotulo-talhao::before{display:none}
   .sem-rotulos .rotulo-talhao{display:none}
   .dois{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   .form-g{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
