@@ -1768,7 +1768,7 @@ async function voltarTelaInterna(){
 async function carregarTela(id){
   if(id === "screenHistorico") await loadHistorico(farmAtivo);
   else if(id === "screenDashboard") await loadDashboard(farmAtivo);
-  else if(id === "screenAdmin"){ await loadAdminPluviometros(); await loadAdminTalhoes(); if(isAdminGeral){ await loadAdminProfissionais(); await loadAdminUsuarios(); } $("cardMinhaSenha").style.display = perfilUsuario ? "" : "none"; document.querySelectorAll("#cardMinhaSenha").forEach(c => c.previousElementSibling.style.display = perfilUsuario ? "" : "none"); }
+  else if(id === "screenAdmin"){ await loadAdminPluviometros(); await loadAdminTalhoes(); if(isAdminGeral){ await loadAdminProfissionais(); await loadAdminUsuarios(); } const podeTrocar = !!perfilUsuario || currentFid === "admin"; $("cardMinhaSenha").style.display = podeTrocar ? "" : "none"; $("cardMinhaSenha").previousElementSibling.style.display = podeTrocar ? "" : "none"; }
   else if(id === "screenReceituario") await loadReceituario(farmAtivo);
   else if(id === "screenLancar") await loadPluviometros(farmAtivo);
   else if(id === "screenAgro") await loadAgro(farmAtivo);
