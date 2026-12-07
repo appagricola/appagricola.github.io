@@ -5317,7 +5317,7 @@ $("btnUsAdd").onclick = async () => {
     document.querySelectorAll("#usFazendas input, [data-mod-us]").forEach(i => i.checked = false);
     loadAdminUsuarios();
   }catch(e){
-    $("usErr").textContent = e.code === "auth/email-already-in-use" ? "Já existe um usuário com esse nome." :
+    $("usErr").textContent = e.code === "auth/email-already-in-use" ? "Já existe um usuário com esse nome. Se você acabou de excluir esse usuário, a conta antiga ainda está sendo apagada pelo robô (até 1 hora): tente de novo depois." :
       e.code === "auth/weak-password" ? "Senha fraca: use pelo menos 6 caracteres." :
       e.code === "permission-denied" ? "Conta criada, mas sem permissão para salvar o perfil: publique as regras novas do Firestore e edite o usuário." : "Erro: " + (e.code || e.message);
   }finally{ $("btnUsAdd").disabled = false; $("btnUsAdd").textContent = "Criar usuário"; }
