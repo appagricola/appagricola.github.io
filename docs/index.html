@@ -247,6 +247,8 @@
     <select id="selFarmAtivo">
       <option value="fal">Fazenda Alvorada</option>
       <option value="fcl">Fazenda Córrego Limpo</option>
+      <option value="fng">Fazenda Nova Grécia</option>
+      <option value="fsj">Fazenda São João</option>
       <option value="fcr">Fazenda Cristal</option>
       <option value="fdm">Fazenda da Mata</option>
       <option value="ffi">Fazenda Firme</option>
@@ -1559,6 +1561,8 @@ const FAZENDAS = {
   fcr: { nome: "Fazenda Cristal", municipio: "" },
   ffi: { nome: "Fazenda Firme", municipio: "Corumbá, MS" },
   fcl: { nome: "Fazenda Córrego Limpo", municipio: "Terenos, MS" },
+  fng: { nome: "Fazenda Nova Grécia", municipio: "Terenos, MS" },
+  fsj: { nome: "Fazenda São João", municipio: "Terenos, MS" },
   fsm: { nome: "Fazenda Santa Maria", municipio: "" },
   fdm: { nome: "Fazenda da Mata", municipio: "" },
   fal: { nome: "Fazenda Alvorada", municipio: "" }
@@ -2732,7 +2736,7 @@ async function loadReceituariosHistorico(fid){
 }
 
 // Layout do receituário por empresa: IBIS (Ibis Agrária) ou FSO (Santa Otília)
-const FAZENDAS_IBIS = ["fcl", "fsm", "fdm", "fal"];
+const FAZENDAS_IBIS = ["fcl", "fng", "fsj", "fsm", "fdm", "fal"];
 const LAYOUT_RECEITUARIO = {
   fso:  { logo: "assets/logo-santa-otilia.jpg", titulo: [0,0,0],    rotulo: [0,0,0],    texto: [0,0,0],    faixa: [235,235,235], linha: 180 },
   ibis: { logo: "assets/logo-ibis.png",         titulo: [64,64,64], rotulo: [90,90,90], texto: [70,70,70], faixa: [228,228,228], linha: 170 }
@@ -4158,7 +4162,7 @@ $("btnRelPdf").onclick = async () => {
 
 // ---------- Clima: janela de pulverização (Open-Meteo, grátis e sem chave) ----------
 const COORD_PADRAO = {
-  fsd: [-21.13, -56.52], fcr: [-22.55, -50.05], ffi: [-19.01, -57.65], fcl: [-20.44, -54.86]
+  fsd: [-21.13, -56.52], fcr: [-22.55, -50.05], ffi: [-19.01, -57.65], fcl: [-20.44, -54.86], fng: [-20.44, -54.86], fsj: [-20.44, -54.86]
 };
 let climaCoordManual = null;
 async function coordFazenda(fid){
