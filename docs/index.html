@@ -163,6 +163,7 @@
   .kpi-card .kpi-value{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--rain);line-height:1.1;}
   .kpi-card.kpi-acc .kpi-value{color:var(--accent-2);}
   .kpi-card .kpi-sub{font-size:10.5px;color:var(--text-mute);margin-top:2px;overflow-wrap:break-word;}
+  .btn-sec{width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:12px;padding:11px;font-weight:600;font-size:14px;cursor:pointer}
   .san-filtros{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:10px}
   .san-filtros select{padding:8px 6px;font-size:12.5px}
   #homeGrid .module-card.oculto-mod{display:none !important}
@@ -5275,12 +5276,16 @@ async function loadAdminUsuarios(){
   const card = $("cardAdminUsuarios");
   try{
     const s = await getDocs(collection(db, "usuarios"));
-    const us = []; s.forEach(d => us.push({ id: d.id, ...d.data() }));
+    const us = []; s.forEach(d => { const v = d.data(); if(!v.excluido) us.push({ id: d.id, ...v }); });
     us.sort((a, b) => (a.nome || "").localeCompare(b.nome || ""));
+    const pend = {};
+    try{ const ps = await getDocs(query(collection(db, "pedidosUsuarios"), where("status", "in", ["pendente", "erro"])));
+      ps.forEach(d => { const v = d.data(); (pend[v.uid] ||= []).push(v); }); }catch(e){}
     const rot = { admin: "Administração geral", gestor: "Gestor", campo: "Campo" };
     card.innerHTML = us.length ? us.map(u => `<div class="list-item" data-uid="${u.id}">
       <div class="li-main"><b>${escAttr(u.nome || u.usuario)}</b><small>usuário: ${escAttr(u.usuario)} · ${rot[u.perfil] || u.perfil}${u.ativo === false ? " · <b style='color:var(--danger)'>desativado</b>" : ""}<br>
-      ${u.perfil === "admin" ? "Todas as fazendas" : nomesFazendas(u.fazendas)}${u.perfil === "campo" && u.modulos?.length ? " · " + u.modulos.map(m => MODULOS[m] || m).join(", ") : ""}</small></div>
+      ${u.perfil === "admin" ? "Todas as fazendas" : nomesFazendas(u.fazendas)}${u.perfil === "campo" && u.modulos?.length ? " · " + u.modulos.map(m => MODULOS[m] || m).join(", ") : ""}
+      ${(pend[u.id] || []).map(p => p.status === "erro" ? `<br><b style="color:var(--danger)">Erro na troca de senha: ${escAttr(p.erro || "")}</b>` : "<br>⏳ troca de senha pendente (até 1 h)").join("")}</small></div>
       <button class="iconbtn" data-us-edit="${u.id}" title="Editar">✏️</button></div>`).join("") : "<div class='empty'>Nenhum usuário pessoal ainda.</div>";
     card.querySelectorAll("[data-us-edit]").forEach(b => b.onclick = () => editarUsuario(us.find(u => u.id === b.dataset.usEdit)));
   }catch(e){ card.innerHTML = "<div class='empty'>" + (e.code === "permission-denied" ? "Sem permissão: publique as regras novas do Firestore." : "Não foi possível carregar.") + "</div>"; }
@@ -5326,9 +5331,34 @@ function editarUsuario(u){
     <label>Fazendas</label><div class="chk-fazendas" id="eu_faz">${chkFazendasHtml("eu", u.fazendas || [])}</div>
     <label>Módulos (só perfil Campo; nenhum = todos)</label><div class="chk-fazendas">${Object.entries(MODULOS).map(([k,t]) => `<label class="edit-check"><input type="checkbox" data-eumod="${k}" ${(u.modulos||[]).includes(k)?"checked":""}> ${t}</label>`).join("")}</div>
     <label class="edit-check"><input type="checkbox" id="eu_ativo" ${u.ativo !== false ? "checked" : ""}> Usuário ativo (desmarque para bloquear o acesso)</label>
-    <div class="gps-dica">A senha de outra pessoa não pode ser trocada por aqui: ela mesma troca em Administração › Minha senha. Se esqueceu, desative este usuário e crie outro.</div>`;
+    <div style="border-top:1px solid var(--border);margin-top:16px;padding-top:12px">
+      <label style="margin-top:0">Nova senha para este usuário</label>
+      <div style="display:flex;gap:8px"><input id="eu_senha" type="text" placeholder="Mínimo 6 caracteres" style="flex:1"><button type="button" class="btn-sec" id="eu_btnSenha" style="width:auto;padding:0 14px">Trocar senha</button></div>
+      <div class="gps-dica">A troca é feita pelo robô do sistema em até 1 hora (das 6h às 22h). Até lá vale a senha antiga.</div>
+      <button type="button" class="btn-sec" id="eu_btnExcluir" style="margin-top:14px;color:var(--danger);border-color:var(--danger)">🗑️ Excluir usuário</button>
+      <div class="gps-dica">Excluir bloqueia o acesso na hora; a conta de login é apagada pelo robô em até 1 hora.</div>
+    </div>`;
+  $("eu_btnSenha").onclick = () => pedirTrocaSenha(u);
+  $("eu_btnExcluir").onclick = () => excluirUsuario(u);
   $("editModal").classList.add("aberto");
   history.pushState({ modal: true }, "");
+}
+async function pedidoUsuario(u, tipo, extra = {}){
+  await addDoc(collection(db, "pedidosUsuarios"), { tipo, uid: u.id, usuario: u.usuario, status: "pendente", ...extra, criadoPor: currentFid, criadoEm: serverTimestamp() });
+}
+async function pedirTrocaSenha(u){
+  const s = $("eu_senha").value.trim(); $("editErr").textContent = "";
+  if(s.length < 6){ $("editErr").textContent = "A nova senha precisa ter pelo menos 6 caracteres."; return; }
+  try{ await pedidoUsuario(u, "senha", { novaSenha: s }); toast(`Troca de senha de ${u.usuario} pedida. Vale em até 1 hora.`); history.back(); loadAdminUsuarios(); }
+  catch(e){ $("editErr").textContent = e.code === "permission-denied" ? "Sem permissão: publique as regras novas do Firestore." : "Erro ao pedir a troca."; }
+}
+async function excluirUsuario(u){
+  if(!confirm(`Excluir o usuário ${u.usuario}? O acesso é bloqueado na hora.`)) return;
+  try{
+    await pedidoUsuario(u, "excluir");
+    await updateDoc(doc(db, "usuarios", u.id), { ativo: false, excluido: true, editadoPor: currentFid, editadoEm: serverTimestamp() });
+    toast(`Usuário ${u.usuario} excluído.`); history.back(); loadAdminUsuarios();
+  }catch(e){ $("editErr").textContent = e.code === "permission-denied" ? "Sem permissão: publique as regras novas do Firestore." : "Erro ao excluir."; }
 }
 async function salvarUsuarioEditado(){
   const u = edicaoAtual.usuario, perfil = $("eu_perfil").value;

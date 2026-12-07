@@ -35,6 +35,10 @@ service cloud.firestore {
       allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
       allow write: if isAdmin();
     }
+    // Pedidos de troca de senha e exclusão de usuários (aplicados pelo robô com a conta de serviço).
+    match /pedidosUsuarios/{id} {
+      allow read, write: if isAdmin();
+    }
 
     // Catálogo de produtos (insumos) — compartilhado entre todas as fazendas.
     // Qualquer usuário logado (fazenda ou admin) pode ler; só admin cadastra/edita.
