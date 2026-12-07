@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APP-AGRO · Escritório</title>
+<meta name="theme-color" content="#0369A1">
+<link rel="manifest" href="escritorio.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F3F5F9;--surface:#FFFFFF;--surface-2:#EBEFF5;--border:rgba(15,23,42,.10);
+    --border-strong:rgba(15,23,42,.22);--rain:#0369A1;--accent-2:#15803D;--danger:#B91C1C;
+    --text:#0F172A;--text-soft:#3F4C63;--text-mute:#64748B;
+    --font-display:'Sora',sans-serif;--font-body:'Inter',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:14px;-webkit-font-smoothing:antialiased}
+  h1,h2,h3{font-family:var(--font-display);font-weight:600}
+  button{font-family:inherit;cursor:pointer}
+  select,input{font-family:inherit;font-size:13.5px;background:var(--surface);border:1px solid var(--border-strong);
+    color:var(--text);border-radius:8px;padding:8px 10px;outline:none}
+  select:focus,input:focus{border-color:var(--rain)}
+  label{font-size:12px;color:var(--text-soft);display:block;margin-bottom:4px}
+
+  /* login */
+  #login{min-height:100vh;display:none;align-items:center;justify-content:center}
+  #login.on{display:flex}
+  .login-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:32px;width:360px}
+  .login-box h1{font-size:22px;margin-bottom:4px}
+  .login-box p{color:var(--text-mute);margin-bottom:20px}
+  .login-box select,.login-box input{width:100%;margin-bottom:14px;padding:11px 12px;font-size:14.5px}
+  .btn{background:var(--rain);color:#fff;border:none;border-radius:8px;padding:9px 16px;font-weight:600;font-size:13.5px}
+  .btn:disabled{opacity:.6}
+  .btn.sec{background:var(--surface);color:var(--text);border:1px solid var(--border-strong);font-weight:500}
+  .btn.verde{background:var(--accent-2)}
+  .err{color:var(--danger);font-size:13px;min-height:18px}
+
+  /* casco */
+  #shell{display:none;min-height:100vh}
+  #shell.on{display:grid;grid-template-columns:232px 1fr}
+  aside{background:#0B2540;color:#DCE6F2;padding:20px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+  aside .marca{font-family:var(--font-display);font-weight:700;font-size:17px;color:#fff;padding:0 8px 2px}
+  aside .sub{font-size:12px;color:#8FA6C1;padding:0 8px 18px}
+  aside .grupo{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:#6F88A6;padding:14px 8px 6px}
+  aside button{white-space:nowrap;background:none;border:none;color:inherit;text-align:left;padding:8px 10px;border-radius:8px;font-size:13.5px;display:flex;gap:8px;align-items:center}
+  aside button:hover{background:rgba(255,255,255,.06)}
+  aside button.ativo{background:rgba(56,189,248,.16);color:#fff;font-weight:600}
+  aside button.breve{opacity:.45;cursor:default}
+  aside button.breve::after{content:"em breve";font-size:9.5px;margin-left:auto;border:1px solid #6F88A6;border-radius:99px;padding:1px 6px}
+  aside .rodape{margin-top:auto;font-size:12px;color:#8FA6C1;padding:8px}
+  aside .rodape a{color:#8FA6C1}
+  main{padding:22px 28px 40px;min-width:0}
+  .topo{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+  .topo h2{font-size:22px}
+  .topo .desc{color:var(--text-mute);margin-top:2px}
+  .filtros{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px}
+  .filtros .campo{display:flex;flex-direction:column}
+  .presets{display:flex;gap:6px}
+  .presets button{background:var(--surface-2);border:none;border-radius:99px;padding:6px 10px;font-size:12px;color:var(--text-soft)}
+  .presets button:hover{background:#dde4ee}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+  .kpi{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+  .kpi .l{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-mute)}
+  .kpi .v{font-family:var(--font-display);font-size:24px;font-weight:600;margin-top:4px}
+  .kpi .s{font-size:12px;color:var(--text-mute);margin-top:2px}
+  .painel{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:16px}
+  .painel h3{font-size:14.5px;margin-bottom:10px}
+  .grafico{height:300px;position:relative}
+  .tab-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+  .tab-topo .acoes{display:flex;gap:8px;align-items:center}
+  .tab-wrap{overflow:auto;max-height:62vh;border:1px solid var(--border);border-radius:10px}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th{position:sticky;top:0;background:var(--surface-2);text-align:left;font-weight:600;color:var(--text-soft);padding:8px 10px;white-space:nowrap;cursor:pointer;user-select:none;border-bottom:1px solid var(--border-strong)}
+  th.num,td.num{text-align:right}
+  th .seta{color:var(--rain);margin-left:4px}
+  td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+  tr:hover td{background:#F7F9FC}
+  tfoot td{font-weight:600;background:var(--surface-2);position:sticky;bottom:0}
+  td a{color:var(--rain)}
+  .vazio{color:var(--text-mute);padding:30px;text-align:center}
+  .tag{display:inline-block;border-radius:99px;padding:1px 8px;font-size:11.5px;font-weight:600}
+  .tag.ok{background:#DCFCE7;color:#166534}.tag.pend{background:#FEF3C7;color:#92400E}.tag.atr{background:#FEE2E2;color:#991B1B}
+  .aviso{background:#EFF6FF;border:1px solid #BFDBFE;color:#1E3A8A;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:16px}
+  #carregando{position:fixed;top:14px;right:18px;background:var(--text);color:#fff;border-radius:99px;padding:6px 14px;font-size:12.5px;display:none}
+  @media (max-width:900px){ #shell.on{grid-template-columns:1fr} aside{position:static;height:auto} }
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="login-box">
+    <h1>APP-AGRO · Escritório</h1>
+    <p>Relatórios e gestão das fazendas</p>
+    <label>Acesso</label>
+    <select id="loginFazenda">
+      <option value="admin">Administração (todas as fazendas)</option>
+      <option value="fal">Fazenda Alvorada</option>
+      <option value="fcl">Fazenda Córrego Limpo</option>
+      <option value="fcr">Fazenda Cristal</option>
+      <option value="fdm">Fazenda da Mata</option>
+      <option value="ffi">Fazenda Firme</option>
+      <option value="fsd">Fazenda São Domingos</option>
+      <option value="fsm">Fazenda Santa Maria</option>
+      <option value="fso">Fazenda Santa Otília</option>
+    </select>
+    <label>Senha</label>
+    <input type="password" id="loginSenha" autocomplete="current-password">
+    <div class="err" id="loginErr"></div>
+    <button class="btn" id="btnLogin" style="width:100%;padding:12px">Entrar</button>
+  </div>
+</div>
+
+<div id="shell">
+  <aside>
+    <div class="marca">APP-AGRO</div>
+    <div class="sub" id="quemEntrou">Escritório</div>
+    <div class="grupo">Relatórios</div>
+    <div id="menuRel"></div>
+    <div class="grupo">Próximas etapas</div>
+    <button class="breve">🗺️ Mapas</button>
+    <button class="breve">📦 Estoque auxiliar</button>
+    <button class="breve">📅 Planejamento</button>
+    <div class="rodape">
+      <a href="index.html">Abrir o app de campo</a><br><br>
+      <a href="#" id="btnSair">Sair</a>
+    </div>
+  </aside>
+
+  <main>
+    <div class="topo">
+      <div><h2 id="relTitulo">Relatório</h2><div class="desc" id="relDesc"></div></div>
+    </div>
+
+    <div class="filtros">
+      <div class="campo"><label>Fazenda</label><select id="fFazenda"></select></div>
+      <div class="campo"><label>De</label><input type="date" id="fDe"></div>
+      <div class="campo"><label>Até</label><input type="date" id="fAte"></div>
+      <div class="campo"><label>&nbsp;</label>
+        <div class="presets">
+          <button data-p="mes">Este mês</button><button data-p="mesant">Mês passado</button>
+          <button data-p="30">30 dias</button><button data-p="ano">Este ano</button><button data-p="12m">12 meses</button>
+        </div>
+      </div>
+      <div class="campo" id="boxLocal"><label id="lblLocal">Talhão</label><select id="fLocal"><option value="">Todos</option></select></div>
+      <div class="campo" style="margin-left:auto"><label>&nbsp;</label><button class="btn sec" id="btnAtualizar" title="Buscar de novo no banco">↻</button></div>
+    </div>
+
+    <div id="avisoRel"></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="painel" id="painelGrafico"><h3 id="grafTitulo"></h3><div class="grafico"><canvas id="grafico"></canvas></div></div>
+    <div class="painel">
+      <div class="tab-topo">
+        <h3 style="margin:0" id="tabTitulo">Lançamentos</h3>
+        <div class="acoes">
+          <input id="fBusca" placeholder="Buscar na tabela..." style="width:220px">
+          <button class="btn verde" id="btnExcel">Excel</button>
+          <button class="btn sec" id="btnPdf">PDF</button>
+        </div>
+      </div>
+      <div class="tab-wrap" id="tabela"></div>
+    </div>
+  </main>
+</div>
+<div id="carregando">Carregando...</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, getDocs, query, where }
+  from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAD0_jKv7U77IPD2kWczCgXDjCaxxwTgx0",
+  authDomain: "app-agro-7de6c.firebaseapp.com",
+  projectId: "app-agro-7de6c",
+  storageBucket: "app-agro-7de6c.firebasestorage.app",
+  messagingSenderId: "597590809210",
+  appId: "1:597590809210:web:98354df89849b58ed3b9c3"
+};
+const EMAIL_DOMAIN = "@appagro.fazenda";
+const FAZENDAS = {
+  fal: "Fazenda Alvorada", fcl: "Fazenda Córrego Limpo", fcr: "Fazenda Cristal", fdm: "Fazenda da Mata",
+  ffi: "Fazenda Firme", fsd: "Fazenda São Domingos", fsm: "Fazenda Santa Maria", fso: "Fazenda Santa Otília"
+};
+const FAZENDAS_IBIS = ["fcl", "fsm", "fdm", "fal"];
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+// ---------- utilidades ----------
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const fmtData = s => s ? s.slice(0, 10).split("-").reverse().join("/") : "";
+const fmtN = (n, d = 2) => (n == null || n === "" || !Number.isFinite(Number(n))) ? "" : Number(n).toLocaleString("pt-BR", { maximumFractionDigits: d });
+const nums = v => Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : null;
+const somar = (rows, f) => rows.reduce((s, r) => s + (Number(f(r)) || 0), 0);
+const contar = (rows, f) => { const m = {}; rows.forEach(r => { const k = f(r) || "—"; m[k] = (m[k] || 0) + 1; }); return m; };
+const agrupar = (rows, kf, vf) => { const m = {}; rows.forEach(r => { const k = kf(r) || "—"; m[k] = (m[k] || 0) + (Number(vf(r)) || 0); }); return m; };
+const topo = (m, n = 12) => Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, n);
+const mesDe = s => s ? s.slice(0, 7) : "";
+const NOMES_MES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const rotMes = ym => { const [y, m] = ym.split("-"); return NOMES_MES[+m - 1] + "/" + y.slice(2); };
+const diasEntre = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 86400000);
+const hoje = () => iso(new Date());
+
+// ---------- relatórios ----------
+// cada relatório: coleção, campo de data, filtro local (talhão/lote), colunas, KPIs e gráfico
+const RELS = [
+  { id: "chuva", icone: "🌧️", nome: "Chuva", col: "leituras", desc: "Leituras dos pluviômetros no período.",
+    local: { rot: "Pluviômetro", f: r => r.pluviometroNome },
+    cols: [["Data", r => r.data, "data"], ["Pluviômetro", r => r.pluviometroNome], ["Chuva (mm)", r => nums(r.mm), "num", 1]],
+    kpis: rows => {
+      const porPluv = agrupar(rows, r => r.pluviometroNome, r => r.mm);
+      const qtd = Object.keys(porPluv).length;
+      const media = qtd ? Object.values(porPluv).reduce((a, b) => a + b, 0) / qtd : 0;
+      const dias = new Set(rows.filter(r => r.mm > 0).map(r => r.data)).size;
+      const maior = rows.reduce((m, r) => (r.mm || 0) > (m?.mm || 0) ? r : m, null);
+      return [["Acumulado médio", fmtN(media, 1) + " mm", `média de ${qtd} pluviômetro(s)`], ["Dias com chuva", dias, "ao menos um pluviômetro"],
+              ["Maior chuva", maior ? fmtN(maior.mm, 1) + " mm" : "—", maior ? fmtData(maior.data) + " · " + maior.pluviometroNome : ""], ["Leituras", rows.length, ""]];
+    },
+    grafico: (rows, de, ate) => {
+      const mensal = diasEntre(de, ate) > 62;
+      const chave = r => mensal ? mesDe(r.data) : r.data;
+      // média entre pluviômetros em cada dia, depois soma no mês
+      const porDia = {}; rows.forEach(r => { (porDia[r.data] ||= []).push(Number(r.mm) || 0); });
+      const m = {}; Object.entries(porDia).forEach(([d, v]) => { const k = mensal ? mesDe(d) : d; m[k] = (m[k] || 0) + v.reduce((a, b) => a + b, 0) / v.length; });
+      const ks = Object.keys(m).sort();
+      return { titulo: mensal ? "Chuva por mês (média dos pluviômetros, mm)" : "Chuva por dia (média dos pluviômetros, mm)", tipo: "bar",
+        labels: ks.map(k => mensal ? rotMes(k) : fmtData(k).slice(0, 5)), dados: ks.map(k => +m[k].toFixed(1)) };
+    },
+    extraExcel: rows => {
+      const pluvs = [...new Set(rows.map(r => r.pluviometroNome))].sort();
+      const meses = [...new Set(rows.map(r => mesDe(r.data)))].sort();
+      const tab = [["Mês", ...pluvs, "Média"]];
+      meses.forEach(m => {
+        const vals = pluvs.map(p => +somar(rows.filter(r => mesDe(r.data) === m && r.pluviometroNome === p), r => r.mm).toFixed(1));
+        tab.push([rotMes(m), ...vals, +(vals.reduce((a, b) => a + b, 0) / (vals.length || 1)).toFixed(1)]);
+      });
+      return [["Por mês e pluviômetro", tab]];
+    } },
+
+  { id: "insumos", icone: "🧾", nome: "Insumos utilizados", desc: "Tudo o que foi aplicado ou fornecido no período, somado por produto. Base para dar baixa no Datasul.",
+    carregar: async (fid, de, ate) => {
+      const [apl, ref, sup] = await Promise.all([ler(fid, "aplicacoes", de, ate), ler(fid, "reformasPasto", de, ate), ler(fid, "suplementacoes", de, ate)]);
+      const l = [];
+      apl.forEach(r => l.push({ ...base(r), origem: "Tratos culturais", produto: r.produtoNome, unidade: r.unidade || "", qtd: Number(r.qtdTotal) || 0 }));
+      ref.forEach(r => {
+        if(r.semente) l.push({ ...base(r), origem: "Reforma de pasto", produto: "Semente: " + r.semente, unidade: "kg", qtd: Number(r.qtdSementeKg) || 0 });
+        if(r.qtdCalcario != null) l.push({ ...base(r), origem: "Reforma de pasto", produto: "Calcário", unidade: "t", qtd: Number(r.qtdCalcario) || 0 });
+        if(r.outrosInsumos) l.push({ ...base(r), origem: "Reforma de pasto", produto: r.outrosInsumos, unidade: "", qtd: null });
+      });
+      sup.forEach(r => l.push({ ...base(r), origem: "Suplementação", produto: r.tipo, unidade: "kg", qtd: Number(r.quantidadeKg) || 0 }));
+      return l;
+      function base(r){ return { data: r.data, talhaoNome: r.talhaoNome || "—", _fid: r._fid }; }
+    },
+    local: { rot: "Talhão / invernada", f: r => r.talhaoNome },
+    cols: [["Data", r => r.data, "data"], ["Origem", r => r.origem], ["Talhão / invernada", r => r.talhaoNome], ["Produto", r => r.produto],
+           ["Quantidade", r => r.qtd, "num", 2], ["Unidade", r => r.unidade]],
+    resumo: rows => {
+      const m = {};
+      rows.forEach(r => {
+        const k = (r.produto || "").trim().toUpperCase() + "|" + r.unidade + (r._fid ? "|" + r._fid : "");
+        (m[k] ||= { fazenda: FAZENDAS[r._fid] || "", produto: r.produto, unidade: r.unidade, qtd: 0, n: 0 });
+        m[k].qtd += Number(r.qtd) || 0; m[k].n++;
+      });
+      return Object.values(m).sort((a, b) => a.fazenda.localeCompare(b.fazenda) || a.produto.localeCompare(b.produto));
+    },
+    kpis: rows => [["Produtos diferentes", new Set(rows.map(r => (r.produto || "").toUpperCase())).size, ""], ["Lançamentos", rows.length, ""],
+                   ["Talhões / invernadas", new Set(rows.map(r => r.talhaoNome)).size, ""]] },
+
+  { id: "aplicacoes", icone: "🧪", nome: "Aplicações", col: "aplicacoes", desc: "Tratos culturais lançados pelo campo.",
+    local: { rot: "Talhão", f: r => r.talhaoNome },
+    cols: [["Data", r => r.data, "data"], ["Talhão", r => r.talhaoNome], ["Produto", r => r.produtoNome], ["Ingrediente ativo", r => r.ingredienteAtivo],
+           ["Dose/ha", r => nums(r.doseHa), "num", 3], ["Unidade", r => r.unidade], ["Área (ha)", r => nums(r.areaHa), "num", 2],
+           ["Quantidade total", r => nums(r.qtdTotal), "num", 2], ["Carência (dias)", r => nums(r.carenciaDias), "num", 0], ["Horas trabalhadas", r => nums(r.horasTrabalhadas), "num", 1]],
+    kpis: rows => [["Aplicações", rows.length, ""], ["Área tratada", fmtN(somar(rows, r => r.areaHa), 1) + " ha", "soma das aplicações"],
+                   ["Produtos", new Set(rows.map(r => r.produtoNome)).size, ""], ["Horas de trator", fmtN(somar(rows, r => r.horasTrabalhadas), 1) + " h", ""]],
+    grafico: rows => { const t = topo(contar(rows, r => r.talhaoNome), 20); return { titulo: "Aplicações por talhão", tipo: "barH", labels: t.map(x => x[0]), dados: t.map(x => x[1]) }; } },
+
+  { id: "receituarios", icone: "📄", nome: "Receituários", col: "receituarios", data: "dataEmissao", desc: "Receituários emitidos pelos agrônomos.",
+    local: { rot: "Talhão", f: r => r.talhaoNome, contem: true },
+    cols: [["Nº", r => r.numero], ["Emissão", r => r.dataEmissao, "data"], ["Talhões", r => r.talhaoNome], ["Cultura", r => r.cultura],
+           ["Área (ha)", r => nums(r.areaHa), "num", 2], ["Alvos", r => r.alvo], ["Agrônomo", r => r.agronomoNome],
+           ["Produtos", r => (r.produtos || []).map(p => `${p.produtoNome} ${fmtN(p.doseHa, 3)} ${p.unidade || ""}/ha`).join("; ")]],
+    kpis: rows => [["Receituários", rows.length, ""], ["Área receitada", fmtN(somar(rows, r => r.areaHa), 1) + " ha", ""],
+                   ["Agrônomos", new Set(rows.map(r => r.agronomoNome)).size, ""]],
+    grafico: rows => { const m = contar(rows, r => mesDe(r.dataEmissao)); const ks = Object.keys(m).sort(); return { titulo: "Receituários por mês", tipo: "bar", labels: ks.map(rotMes), dados: ks.map(k => m[k]) }; },
+    extraExcel: rows => [["Produtos receitados", [["Nº", "Emissão", "Fazenda", "Talhões", "Produto", "Ingrediente ativo", "Dose/ha", "Unidade", "Quantidade total", "Carência (dias)"],
+      ...rows.flatMap(r => (r.produtos || []).map(p => [r.numero ?? "", fmtData(r.dataEmissao), FAZENDAS[r._fid] || "", r.talhaoNome || "", p.produtoNome, p.ingredienteAtivo || "",
+        nums(p.doseHa), p.unidade || "", nums(p.qtdTotal), nums(p.carenciaDias)]))]]] },
+
+  { id: "monitoramento", icone: "🔍", nome: "Monitoramento", col: "monitoramentos", desc: "Pragas, doenças e plantas daninhas registradas a campo.",
+    local: { rot: "Talhão", f: r => r.talhaoNome },
+    cols: [["Data", r => r.data, "data"], ["Talhão", r => r.talhaoNome], ["Tipo", r => r.tipo], ["Alvo", r => r.alvoNome],
+           ["Quantidade", r => nums(r.quantidade), "num", 2], ["Observação", r => r.observacao], ["Foto", r => r.fotoUrl, "link"]],
+    kpis: rows => { const t = topo(contar(rows, r => r.alvoNome), 1)[0]; return [["Registros", rows.length, ""], ["Talhões monitorados", new Set(rows.map(r => r.talhaoNome)).size, ""],
+                   ["Alvo mais registrado", t ? t[0] : "—", t ? t[1] + " registro(s)" : ""], ["Com foto", rows.filter(r => r.fotoUrl).length, ""]]; },
+    grafico: rows => { const t = topo(contar(rows, r => r.alvoNome), 15); return { titulo: "Registros por alvo", tipo: "barH", labels: t.map(x => x[0]), dados: t.map(x => x[1]) }; } },
+
+  { id: "preparo", icone: "🚜", nome: "Preparo de solo", col: "preparosSolo", desc: "Serviços de preparo de solo.",
+    local: { rot: "Talhão", f: r => r.talhaoNome },
+    cols: [["Data", r => r.data, "data"], ["Talhão", r => r.talhaoNome], ["Serviço", r => r.tipoServico],
+           ["Horas trabalhadas", r => nums(r.horasTrabalhadas), "num", 1], ["Observação", r => r.observacao]],
+    kpis: rows => [["Serviços", rows.length, ""], ["Horas de trator", fmtN(somar(rows, r => r.horasTrabalhadas), 1) + " h", ""], ["Talhões", new Set(rows.map(r => r.talhaoNome)).size, ""]],
+    grafico: rows => { const t = topo(agrupar(rows, r => r.tipoServico, r => r.horasTrabalhadas)); return { titulo: "Horas por serviço", tipo: "barH", labels: t.map(x => x[0]), dados: t.map(x => +x[1].toFixed(1)) }; } },
+
+  { id: "reforma", icone: "🌾", nome: "Reforma de pasto", col: "reformasPasto", desc: "Serviços e insumos da reforma de pastagens.",
+    local: { rot: "Invernada", f: r => r.talhaoNome },
+    cols: [["Data", r => r.data, "data"], ["Invernada", r => r.talhaoNome], ["Serviço", r => r.tipoServico], ["Semente", r => r.semente],
+           ["Semente (kg)", r => nums(r.qtdSementeKg), "num", 1], ["Calcário (t)", r => nums(r.qtdCalcario), "num", 2], ["Outros insumos", r => r.outrosInsumos],
+           ["Horas trabalhadas", r => nums(r.horasTrabalhadas), "num", 1], ["Observação", r => r.observacao]],
+    kpis: rows => [["Serviços", rows.length, ""], ["Semente", fmtN(somar(rows, r => r.qtdSementeKg), 0) + " kg", ""],
+                   ["Calcário", fmtN(somar(rows, r => r.qtdCalcario), 1) + " t", ""], ["Horas de trator", fmtN(somar(rows, r => r.horasTrabalhadas), 1) + " h", ""]],
+    grafico: rows => { const t = topo(contar(rows, r => r.tipoServico)); return { titulo: "Serviços por tipo", tipo: "barH", labels: t.map(x => x[0]), dados: t.map(x => x[1]) }; } },
+
+  { id: "suplementacao", icone: "🧂", nome: "Suplementação", col: "suplementacoes", desc: "Sal, proteinado e ração fornecidos.",
+    local: { rot: "Invernada", f: r => r.talhaoNome },
+    cols: [["Data", r => r.data, "data"], ["Invernada", r => r.talhaoNome], ["Tipo", r => r.tipo], ["Quantidade (kg)", r => nums(r.quantidadeKg), "num", 1], ["Observação", r => r.observacao]],
+    kpis: rows => { const t = agrupar(rows, r => r.tipo, r => r.quantidadeKg); return [["Total fornecido", fmtN(somar(rows, r => r.quantidadeKg), 0) + " kg", ""],
+      ...topo(t, 3).map(([k, v]) => [k, fmtN(v, 0) + " kg", ""])]; },
+    grafico: rows => { const m = agrupar(rows, r => mesDe(r.data), r => r.quantidadeKg); const ks = Object.keys(m).sort(); return { titulo: "kg fornecidos por mês", tipo: "bar", labels: ks.map(rotMes), dados: ks.map(k => +m[k].toFixed(0)) }; } },
+
+  { id: "movimentacoes", icone: "🐂", nome: "Movimentações", col: "movimentacoes", desc: "Entradas, saídas e trocas de pasto dos lotes.",
+    local: { rot: "Lote", f: r => r.loteNome },
+    cols: [["Data", r => r.data, "data"], ["Lote", r => r.loteNome], ["Tipo", r => r.tipo], ["Cabeças", r => nums(r.quantidade), "num", 0], ["Observação", r => r.obs]],
+    kpis: rows => [["Movimentações", rows.length, ""], ...topo(agrupar(rows, r => r.tipo, r => r.quantidade), 3).map(([k, v]) => [k, fmtN(v, 0) + " cab.", ""])],
+    grafico: rows => { const t = topo(agrupar(rows, r => r.tipo, r => r.quantidade)); return { titulo: "Cabeças por tipo de movimentação", tipo: "barH", labels: t.map(x => x[0]), dados: t.map(x => x[1]) }; } },
+
+  { id: "pesagens", icone: "⚖️", nome: "Pesagens e GMD", col: "pesagens", desc: "Peso médio dos lotes e ganho médio diário desde a pesagem anterior.",
+    carregar: async (fid, de, ate) => {
+      const todas = await ler(fid, "pesagens"); // sem filtro: o GMD precisa da pesagem anterior
+      todas.sort((a, b) => a.data.localeCompare(b.data));
+      const ant = {};
+      todas.forEach(r => { const k = r._fid + "|" + r.loteId, a = ant[k]; if(a){ const d = diasEntre(a.data, r.data); if(d > 0){ r.dias = d; r.gmd = (r.pesoMedio - a.pesoMedio) / d; } } ant[k] = r; });
+      return todas.filter(r => r.data >= de && r.data <= ate);
+    },
+    local: { rot: "Lote", f: r => r.loteNome },
+    cols: [["Data", r => r.data, "data"], ["Lote", r => r.loteNome], ["Animais pesados", r => nums(r.qtdAnimais), "num", 0], ["Peso médio (kg)", r => nums(r.pesoMedio), "num", 1],
+           ["Dias desde a anterior", r => nums(r.dias), "num", 0], ["GMD (kg/dia)", r => nums(r.gmd), "num", 3], ["Observação", r => r.observacao]],
+    kpis: rows => { const g = rows.filter(r => r.gmd != null); return [["Pesagens", rows.length, ""], ["Animais pesados", fmtN(somar(rows, r => r.qtdAnimais), 0), ""],
+                   ["GMD médio", g.length ? fmtN(somar(g, r => r.gmd) / g.length, 3) + " kg/dia" : "—", "média das pesagens com anterior"]]; },
+    grafico: rows => { const lotes = [...new Set(rows.map(r => r.loteNome))].slice(0, 8), datas = [...new Set(rows.map(r => r.data))].sort();
+      return { titulo: "Peso médio por lote (kg)", tipo: "line", labels: datas.map(fmtData),
+        series: lotes.map(l => ({ label: l, data: datas.map(d => rows.find(r => r.loteNome === l && r.data === d)?.pesoMedio ?? null) })) }; } },
+
+  { id: "mortalidade", icone: "✝️", nome: "Mortalidade", col: "mortes", desc: "Mortes registradas pela fazenda.",
+    local: { rot: "Lote", f: r => r.loteNome },
+    cols: [["Data", r => r.data, "data"], ["Cabeças", r => nums(r.quantidade), "num", 0], ["Causa", r => r.causa], ["Categoria", r => r.categoria], ["Lote", r => r.loteNome],
+           ["Invernada", r => r.talhaoNome], ["Brinco", r => r.brinco], ["Observação", r => r.observacao], ["Foto", r => r.fotoUrl, "link"]],
+    kpis: rows => { const t = topo(agrupar(rows, r => r.causa, r => r.quantidade), 1)[0]; return [["Cabeças", fmtN(somar(rows, r => r.quantidade), 0), ""], ["Registros", rows.length, ""],
+                   ["Principal causa", t ? t[0] : "—", t ? fmtN(t[1], 0) + " cab." : ""]]; },
+    grafico: rows => { const t = topo(agrupar(rows, r => r.causa, r => r.quantidade)); return { titulo: "Cabeças por causa", tipo: "barH", labels: t.map(x => x[0]), dados: t.map(x => x[1]) }; } },
+
+  { id: "sanitario", icone: "💉", nome: "Sanitário", col: "sanitario", data: "dataPrevista", desc: "Manejos sanitários programados para o período e o que já foi feito.",
+    local: { rot: "Lote", f: r => r.loteNome },
+    cols: [["Data prevista", r => r.dataPrevista, "data"], ["Feito em", r => r.dataRealizada, "data"], ["Lote", r => r.loteNome], ["Manejo", r => r.manejo],
+           ["Produto", r => r.produto], ["Situação", r => situacao(r), "sit"], ["Observação", r => r.observacao]],
+    kpis: rows => [["Programados", rows.length, ""], ["Feitos", rows.filter(r => r.dataRealizada).length, ""],
+                   ["Atrasados", rows.filter(r => situacao(r) === "Atrasado").length, "previstos antes de hoje"]],
+    grafico: rows => { const m = contar(rows, situacao); const ks = ["Feito", "Pendente", "Atrasado"].filter(k => m[k]); return { titulo: "Situação dos manejos", tipo: "barH", labels: ks, dados: ks.map(k => m[k]) }; } }
+];
+function situacao(r){ return r.dataRealizada ? "Feito" : (r.dataPrevista < hoje() ? "Atrasado" : "Pendente"); }
+
+// ---------- leitura no Firestore ----------
+async function ler(fid, col, de, ate, campo = "data"){
+  const ref = collection(db, "fazendas", fid, col);
+  const q = de ? query(ref, where(campo, ">=", de), where(campo, "<=", ate)) : ref;
+  const snap = await getDocs(q);
+  const rows = []; snap.forEach(d => rows.push({ id: d.id, _fid: fid, ...d.data() })); return rows;
+}
+const cacheDados = {};
+async function carregarDados(rel, fids, de, ate){
+  const k = rel.id + "|" + fids.join(",") + "|" + de + "|" + ate;
+  if(cacheDados[k]) return cacheDados[k];
+  const partes = await Promise.all(fids.map(f => rel.carregar ? rel.carregar(f, de, ate) : ler(f, rel.col, de, ate, rel.data || "data")));
+  return cacheDados[k] = partes.flat();
+}
+
+// ---------- estado da tela ----------
+let usuario = null, isAdmin = false, relAtual = RELS[0], linhasAtuais = [], colsAtuais = [], ordem = null, grafico = null;
+
+function montarMenu(){
+  $("menuRel").innerHTML = RELS.map(r => `<button data-rel="${r.id}">${r.icone} ${r.nome}</button>`).join("");
+  $("menuRel").querySelectorAll("button").forEach(b => b.onclick = () => { relAtual = RELS.find(r => r.id === b.dataset.rel); ordem = null; $("fLocal").value = ""; atualizar(); });
+}
+function fidsSelecionados(){ const v = $("fFazenda").value; return v === "todas" ? Object.keys(FAZENDAS) : [v]; }
+function preset(p){
+  const h = new Date(); let de = new Date(h), ate = new Date(h);
+  if(p === "mes") de = new Date(h.getFullYear(), h.getMonth(), 1);
+  else if(p === "mesant"){ de = new Date(h.getFullYear(), h.getMonth() - 1, 1); ate = new Date(h.getFullYear(), h.getMonth(), 0); }
+  else if(p === "30") de.setDate(h.getDate() - 29);
+  else if(p === "ano") de = new Date(h.getFullYear(), 0, 1);
+  else if(p === "12m"){ de = new Date(h.getFullYear(), h.getMonth() - 11, 1); }
+  $("fDe").value = iso(de); $("fAte").value = iso(ate);
+}
+document.querySelectorAll(".presets button").forEach(b => b.onclick = () => { preset(b.dataset.p); atualizar(); });
+["fFazenda", "fDe", "fAte"].forEach(id => $(id).onchange = () => { $("fLocal").value = ""; ordem = null; atualizar(); });
+$("fLocal").onchange = () => desenhar();
+$("fBusca").oninput = () => desenharTabela();
+$("btnAtualizar").onclick = () => { Object.keys(cacheDados).forEach(k => delete cacheDados[k]); atualizar(); };
+
+let todasLinhas = [];
+async function atualizar(){
+  const de = $("fDe").value, ate = $("fAte").value;
+  document.querySelectorAll("#menuRel button").forEach(b => b.classList.toggle("ativo", b.dataset.rel === relAtual.id));
+  $("relTitulo").textContent = relAtual.nome; $("relDesc").textContent = relAtual.desc;
+  $("lblLocal").textContent = relAtual.local?.rot || "Talhão";
+  if(!de || !ate || de > ate){ $("avisoRel").innerHTML = "<div class='aviso'>Confira o período.</div>"; return; }
+  $("avisoRel").innerHTML = ""; $("carregando").style.display = "block";
+  try{
+    todasLinhas = await carregarDados(relAtual, fidsSelecionados(), de, ate);
+  }catch(e){
+    todasLinhas = [];
+    $("avisoRel").innerHTML = `<div class='aviso'>Não foi possível ler os dados (${esc(e.code || e.message || "erro")}). Confira a conexão e se as regras do Firestore estão publicadas.</div>`;
+  }finally{ $("carregando").style.display = "none"; }
+  // opções do filtro local, a partir do que veio
+  const atual = $("fLocal").value;
+  const vals = relAtual.local ? [...new Set(todasLinhas.flatMap(r => { const v = relAtual.local.f(r) || ""; return relAtual.local.contem ? v.split(",").map(s => s.trim()) : [v]; }).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true })) : [];
+  $("fLocal").innerHTML = `<option value="">Todos</option>` + vals.map(v => `<option${v === atual ? " selected" : ""}>${esc(v)}</option>`).join("");
+  $("boxLocal").style.display = relAtual.local ? "" : "none";
+  desenhar();
+}
+
+function filtrar(){
+  const loc = $("fLocal").value;
+  if(!loc || !relAtual.local) return todasLinhas;
+  return todasLinhas.filter(r => { const v = relAtual.local.f(r) || ""; return relAtual.local.contem ? v.split(",").map(s => s.trim()).includes(loc) : v === loc; });
+}
+
+function desenhar(){
+  linhasAtuais = filtrar();
+  const varias = $("fFazenda").value === "todas";
+  colsAtuais = (varias ? [["Fazenda", r => FAZENDAS[r._fid] || r._fid]] : []).concat(relAtual.cols);
+  if(!ordem){ const i = colsAtuais.findIndex(c => c[2] === "data"); ordem = { i: i < 0 ? 0 : i, asc: false }; }
+  // KPIs
+  $("kpis").innerHTML = (relAtual.kpis ? relAtual.kpis(linhasAtuais) : []).map(([l, v, s]) => `<div class="kpi"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div>${s ? `<div class="s">${esc(s)}</div>` : ""}</div>`).join("");
+  // gráfico ou resumo
+  if(grafico){ grafico.destroy(); grafico = null; }
+  if(relAtual.resumo){
+    $("painelGrafico").style.display = "";
+    $("painelGrafico").innerHTML = `<h3>Resumo por produto</h3><div class="tab-wrap" style="max-height:40vh">${tabelaResumo(relAtual.resumo(linhasAtuais), varias)}</div>`;
+  } else {
+    $("painelGrafico").innerHTML = `<h3 id="grafTitulo"></h3><div class="grafico"><canvas id="grafico"></canvas></div>`;
+    const g = relAtual.grafico && linhasAtuais.length ? relAtual.grafico(linhasAtuais, $("fDe").value, $("fAte").value) : null;
+    $("painelGrafico").style.display = g ? "" : "none";
+    if(g){ try{ desenharGrafico(g); }catch(e){ $("painelGrafico").style.display = "none"; } }
+  }
+  $("tabTitulo").textContent = `Lançamentos (${linhasAtuais.length})`;
+  desenharTabela();
+}
+
+function tabelaResumo(itens, varias){
+  if(!itens.length) return "<div class='vazio'>Nenhum insumo lançado neste período.</div>";
+  return `<table><thead><tr>${varias ? "<th>Fazenda</th>" : ""}<th>Produto</th><th class="num">Quantidade</th><th>Unidade</th><th class="num">Lançamentos</th></tr></thead><tbody>` +
+    itens.map(i => `<tr>${varias ? `<td>${esc(i.fazenda)}</td>` : ""}<td>${esc(i.produto)}</td><td class="num"><b>${i.qtd ? fmtN(i.qtd) : "—"}</b></td><td>${esc(i.unidade)}</td><td class="num">${i.n}</td></tr>`).join("") + "</tbody></table>";
+}
+
+const COR = "#0369A1", CORES = ["#0369A1","#15803D","#B45309","#7C3AED","#BE123C","#0F766E","#4D7C0F","#475569"];
+function desenharGrafico(g){
+  $("grafTitulo").textContent = g.titulo;
+  const horiz = g.tipo === "barH";
+  const datasets = g.series ? g.series.map((s, i) => ({ label: s.label, data: s.data, borderColor: CORES[i % 8], backgroundColor: CORES[i % 8], spanGaps: true, tension: .2, pointRadius: 3, borderWidth: 2 }))
+                            : [{ label: g.titulo, data: g.dados, backgroundColor: COR, borderRadius: 4, maxBarThickness: 38 }];
+  if(horiz) $("painelGrafico").querySelector(".grafico").style.height = Math.max(200, g.labels.length * 26 + 40) + "px";
+  grafico = new Chart($("grafico"), {
+    type: g.tipo === "line" ? "line" : "bar",
+    data: { labels: g.labels, datasets },
+    options: { responsive: true, maintainAspectRatio: false, indexAxis: horiz ? "y" : "x",
+      plugins: { legend: { display: !!g.series, position: "bottom" }, tooltip: { callbacks: { label: c => " " + fmtN(c.parsed[horiz ? "x" : "y"], 2) } } },
+      scales: { x: { grid: { display: horiz } }, y: { grid: { display: !horiz }, beginAtZero: g.tipo !== "line" } } }
+  });
+}
+
+function valorTexto(c, r){
+  const v = c[1](r), t = c[2];
+  if(v == null || v === "") return "";
+  if(t === "data") return fmtData(v);
+  if(t === "num") return fmtN(v, c[3] ?? 2);
+  return String(v);
+}
+function desenharTabela(){
+  const busca = $("fBusca").value.trim().toLowerCase();
+  let rows = linhasAtuais;
+  if(busca) rows = rows.filter(r => colsAtuais.some(c => valorTexto(c, r).toLowerCase().includes(busca)));
+  if(!rows.length){ $("tabela").innerHTML = "<div class='vazio'>Nenhum lançamento neste período" + ($("fLocal").value || busca ? " com esse filtro" : "") + ".</div>"; return; }
+  const c = colsAtuais[ordem.i];
+  rows = rows.slice().sort((a, b) => {
+    let x = c[1](a), y = c[1](b);
+    if(x == null || x === "") return 1; if(y == null || y === "") return -1;
+    const r = (typeof x === "number" && typeof y === "number") ? x - y : String(x).localeCompare(String(y), "pt-BR", { numeric: true });
+    return ordem.asc ? r : -r;
+  });
+  const totais = colsAtuais.map(c => c[2] === "num" && !/dose|carência|peso médio|gmd|dias desde/i.test(c[0]) ? somar(rows, r => c[1](r)) : null);
+  const temTotal = totais.some(t => t != null) && !relAtual.resumo;
+  $("tabela").innerHTML = `<table><thead><tr>${colsAtuais.map((c, i) => `<th class="${c[2] === "num" ? "num" : ""}" data-i="${i}">${esc(c[0])}${ordem.i === i ? `<span class="seta">${ordem.asc ? "▲" : "▼"}</span>` : ""}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map(r => `<tr>${colsAtuais.map(c => celula(c, r)).join("")}</tr>`).join("") + "</tbody>" +
+    (temTotal ? `<tfoot><tr>${totais.map((t, i) => `<td class="${colsAtuais[i][2] === "num" ? "num" : ""}">${i === 0 ? "Total" : t != null ? fmtN(t, colsAtuais[i][3] ?? 2) : ""}</td>`).join("")}</tr></tfoot>` : "") + "</table>";
+  $("tabela").querySelectorAll("th").forEach(th => th.onclick = () => { const i = +th.dataset.i; ordem = { i, asc: ordem.i === i ? !ordem.asc : true }; desenharTabela(); });
+}
+function celula(c, r){
+  const v = c[1](r);
+  if(c[2] === "link") return `<td>${v ? `<a href="${esc(v)}" target="_blank" rel="noopener">ver</a>` : ""}</td>`;
+  if(c[2] === "sit"){ const cls = v === "Feito" ? "ok" : v === "Atrasado" ? "atr" : "pend"; return `<td><span class="tag ${cls}">${esc(v)}</span></td>`; }
+  return `<td class="${c[2] === "num" ? "num" : ""}">${esc(valorTexto(c, r))}</td>`;
+}
+
+// ---------- exportação ----------
+function nomeArquivo(ext){
+  const f = $("fFazenda").value === "todas" ? "todas" : $("fFazenda").value;
+  return `${relAtual.nome} ${f.toUpperCase()} ${$("fDe").value} a ${$("fAte").value}.${ext}`.replace(/[\/\\:*?"<>|]/g, "-");
+}
+function linhasExport(){
+  return linhasAtuais.slice().sort((a, b) => String(colsAtuais[0][1](a) ?? "").localeCompare(String(colsAtuais[0][1](b) ?? "")) || String(relAtual.cols[0][1](a) ?? "").localeCompare(String(relAtual.cols[0][1](b) ?? "")));
+}
+function valorExcel(c, r){
+  const v = c[1](r);
+  if(v == null || v === "") return "";
+  if(c[2] === "data") return fmtData(v);
+  if(c[2] === "num") return Math.round(Number(v) * 1000) / 1000;
+  return String(v);
+}
+$("btnExcel").onclick = () => {
+  if(!linhasAtuais.length) return;
+  const wb = XLSX.utils.book_new();
+  const add = (nome, aoa) => { const ws = XLSX.utils.aoa_to_sheet(aoa); ws["!cols"] = aoa[0].map((h, i) => ({ wch: Math.min(50, Math.max(String(h).length, ...aoa.slice(1, 200).map(l => String(l[i] ?? "").length)) + 2) })); XLSX.utils.book_append_sheet(wb, ws, nome.slice(0, 31)); };
+  if(relAtual.resumo){
+    const varias = $("fFazenda").value === "todas", it = relAtual.resumo(linhasAtuais);
+    add("Resumo", [[...(varias ? ["Fazenda"] : []), "Produto", "Quantidade", "Unidade", "Lançamentos"], ...it.map(i => [...(varias ? [i.fazenda] : []), i.produto, Math.round(i.qtd * 1000) / 1000, i.unidade, i.n])]);
+  }
+  add(relAtual.resumo ? "Detalhado" : relAtual.nome, [colsAtuais.map(c => c[0]), ...linhasExport().map(r => colsAtuais.map(c => valorExcel(c, r)))]);
+  (relAtual.extraExcel ? relAtual.extraExcel(linhasAtuais) : []).forEach(([n, aoa]) => add(n, aoa));
+  XLSX.writeFile(wb, nomeArquivo("xlsx"));
+};
+async function dataUrl(url){
+  const b = await (await fetch(url)).blob();
+  return await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); });
+}
+$("btnPdf").onclick = async () => {
+  if(!linhasAtuais.length) return;
+  const { jsPDF } = window.jspdf;
+  const varias = $("fFazenda").value === "todas", fid = $("fFazenda").value;
+  const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: colsAtuais.length > 6 ? "landscape" : "portrait" });
+  const W = pdf.internal.pageSize.getWidth();
+  let x = 14;
+  if(!varias){
+    try{
+      const d = await dataUrl(FAZENDAS_IBIS.includes(fid) ? "assets/logo-ibis.png" : "assets/logo-santa-otilia.jpg");
+      const p = pdf.getImageProperties(d), h = 16; pdf.addImage(d, p.fileType, 14, 10, h * p.width / p.height, h); x = 14 + h * p.width / p.height + 6;
+    }catch(e){}
+  }
+  pdf.setFont(undefined, "bold"); pdf.setFontSize(14); pdf.text(relAtual.nome.toUpperCase(), x, 16);
+  pdf.setFont(undefined, "normal"); pdf.setFontSize(10);
+  pdf.text(`${varias ? "Todas as fazendas" : FAZENDAS[fid]} · ${fmtData($("fDe").value)} a ${fmtData($("fAte").value)}${$("fLocal").value ? " · " + $("fLocal").value : ""}`, x, 22);
+  let y = 32;
+  const kp = relAtual.kpis ? relAtual.kpis(linhasAtuais) : [];
+  if(kp.length){ pdf.setFontSize(9); pdf.text(kp.map(([l, v]) => `${l}: ${v}`).join("   ·   "), 14, y); y += 6; }
+  const estilo = { styles: { fontSize: 8, cellPadding: 1.6 }, headStyles: { fillColor: [3, 105, 161] }, margin: { left: 14, right: 14 } };
+  if(relAtual.resumo){
+    const it = relAtual.resumo(linhasAtuais);
+    pdf.autoTable({ ...estilo, startY: y, head: [[...(varias ? ["Fazenda"] : []), "Produto", "Quantidade", "Unidade", "Lançamentos"]],
+      body: it.map(i => [...(varias ? [i.fazenda] : []), i.produto, i.qtd ? fmtN(i.qtd) : "—", i.unidade, i.n]), columnStyles: { [varias ? 2 : 1]: { halign: "right", fontStyle: "bold" } } });
+    y = pdf.lastAutoTable.finalY + 8; pdf.setFontSize(11); pdf.text("Detalhado", 14, y); y += 2;
+  }
+  pdf.autoTable({ ...estilo, startY: y, head: [colsAtuais.map(c => c[0])],
+    body: linhasExport().map(r => colsAtuais.map(c => c[2] === "link" ? (c[1](r) ? "sim" : "") : valorTexto(c, r))),
+    columnStyles: Object.fromEntries(colsAtuais.map((c, i) => [i, c[2] === "num" ? { halign: "right" } : {}])),
+    didDrawPage: () => { pdf.setFontSize(8); pdf.setTextColor(120); pdf.text(`APP-AGRO · gerado em ${new Date().toLocaleString("pt-BR")}`, 14, pdf.internal.pageSize.getHeight() - 6); pdf.setTextColor(0); } });
+  pdf.save(nomeArquivo("pdf"));
+};
+
+// ---------- login ----------
+$("btnLogin").onclick = async () => {
+  const senha = $("loginSenha").value.trim();
+  $("loginErr").textContent = "";
+  if(!senha){ $("loginErr").textContent = "Digite a senha."; return; }
+  $("btnLogin").disabled = true;
+  try{ await signInWithEmailAndPassword(auth, $("loginFazenda").value + EMAIL_DOMAIN, senha); }
+  catch(e){ $("loginErr").textContent = "Acesso ou senha incorretos."; }
+  finally{ $("btnLogin").disabled = false; }
+};
+$("loginSenha").onkeydown = e => { if(e.key === "Enter") $("btnLogin").click(); };
+$("btnSair").onclick = e => { e.preventDefault(); signOut(auth); };
+
+onAuthStateChanged(auth, user => {
+  if(!user){ $("login").classList.add("on"); $("shell").classList.remove("on"); return; }
+  usuario = user.email.split("@")[0]; isAdmin = usuario === "admin";
+  $("login").classList.remove("on"); $("shell").classList.add("on");
+  $("quemEntrou").textContent = isAdmin ? "Administração" : (FAZENDAS[usuario] || usuario);
+  $("fFazenda").innerHTML = isAdmin
+    ? Object.entries(FAZENDAS).map(([k, n]) => `<option value="${k}">${n}</option>`).join("") + `<option value="todas">Todas as fazendas</option>`
+    : `<option value="${usuario}">${FAZENDAS[usuario] || usuario}</option>`;
+  if(isAdmin) $("fFazenda").value = "fso";
+  $("fFazenda").disabled = !isAdmin;
+  if(!$("fDe").value) preset("mes");
+  montarMenu(); atualizar();
+});
+</script>
+</body>
+</html>

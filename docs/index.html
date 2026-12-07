@@ -249,6 +249,7 @@
       <div class="module-card" data-open="screenPecuariaMenu"><span class="ic">🐂</span><b>Pecuária</b></div>
       <div class="module-card" data-open="screenClima"><span class="ic">🌤️</span><b>Pulverização</b></div>
       <div class="module-card" data-open="screenCalc"><span class="ic">🧮</span><b>Calculadoras</b></div>
+      <a class="module-card so-pc" href="escritorio.html" style="text-decoration:none;color:inherit"><span class="ic">🖥️</span><b>Escritório</b></a>
       <div class="module-card" data-open="screenRelatorios"><span class="ic">📑</span><b>Relatórios</b></div>
       <div class="module-card" id="homeCardIndicadores"><span class="ic">📊</span><b>Indicadores</b></div>
       <div class="module-card" id="homeCardAdmin" data-open="screenAdmin" style="display:none"><span class="ic">⚙️</span><b>Administração</b></div>
@@ -396,6 +397,8 @@
     .gps-medida div { background:var(--surface-2); border-radius:10px; padding:8px; text-align:center; }
     .gps-medida small { display:block; font-size:11px; color:var(--text-mute); text-transform:uppercase; }
     .gps-medida b { font-size:17px; }
+  .so-pc{display:none !important}
+  @media (min-width:900px) and (hover:hover){ .so-pc{display:flex !important} }
   .calc-g{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
   .calc-g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 8px}
   .calc-sub{font-weight:600;font-size:14px;margin:18px 0 2px;color:var(--text)}

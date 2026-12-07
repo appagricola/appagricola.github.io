@@ -2,7 +2,7 @@
 // offline. Os dados em si (Firestore) têm o próprio cache/fila offline do SDK,
 // isso aqui não mexe nisso.
 const CACHE = "appagro-shell-v1";
-const SHELL = ["./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
+const SHELL = ["./index.html", "./escritorio.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));

@@ -1,0 +1,15 @@
+{
+  "id": "./escritorio.html",
+  "name": "APP-AGRO Escritório",
+  "short_name": "AGRO Escritório",
+  "description": "Relatórios e gestão das fazendas no computador",
+  "start_url": "./escritorio.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F3F5F9",
+  "theme_color": "#0B2540",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
