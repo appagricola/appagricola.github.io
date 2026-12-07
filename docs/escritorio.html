@@ -147,6 +147,14 @@
   .tl:last-child{border-bottom:none}
   .tl-d{font-size:12.5px;color:var(--text-soft)}
   .tl-i{font-size:16px}
+  .abas{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+  .abas button{background:var(--surface);border:1px solid var(--border-strong);border-radius:99px;padding:7px 14px;font-size:13px;color:var(--text-soft)}
+  .abas button.ativo{background:var(--rain);border-color:var(--rain);color:#fff;font-weight:600}
+  .chk-grade{display:grid;grid-template-columns:repeat(3,1fr);gap:0 12px}
+  .modal{position:fixed;inset:0;background:rgba(15,23,42,.4);z-index:3000;display:none;align-items:center;justify-content:center}
+  .modal.on{display:flex}
+  .modal-caixa{background:var(--surface);border-radius:14px;padding:20px 22px;width:min(640px,94vw);max-height:90vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .modal-caixa h3{margin-bottom:12px}
   #carregando{position:fixed;top:14px;right:18px;background:var(--text);color:#fff;border-radius:99px;padding:6px 14px;font-size:12.5px;display:none}
   @media (max-width:900px){ #shell.on{grid-template-columns:1fr} aside{position:static;height:auto} }
 </style>
@@ -468,6 +476,87 @@
       </div>
       <div class="mudo">Se o painel não aparecer acima, <a href="https://script.google.com/macros/s/AKfycbzmjHNIw00FP27Cucf3YIdITlWgnv-Tsxz8_x-nprUVW9Zc2MOXuRPj6RMzHC1mwDifog/exec" target="_blank" rel="noopener">abra os indicadores em outra aba</a>.</div>
     </div>
+    <!-- ===== Administração ===== -->
+    <div id="view-adm" style="display:none">
+      <div class="abas" id="admAbas">
+        <button data-aba="usuarios" class="so-geral">👤 Usuários</button>
+        <button data-aba="prof" class="so-geral">🩺 Agrônomos e veterinários</button>
+        <button data-aba="pluv">🌧️ Pluviômetros</button>
+        <button data-aba="talhoes">🗺️ Talhões</button>
+        <button data-aba="senha">🔑 Minha senha</button>
+      </div>
+      <div class="aba" data-aba="usuarios">
+        <div class="dois">
+          <div class="painel"><div class="tab-topo"><h3 style="margin:0">Usuários</h3><input id="admUsBusca" placeholder="Buscar..." style="width:180px"></div><div class="tab-wrap" id="admUsLista"></div>
+            <div class="mudo" style="margin-top:8px">Troca de senha e exclusão de conta são aplicadas pelo robô do sistema em até 1 hora (06h–22h). Excluir bloqueia o acesso na hora.</div></div>
+          <div class="painel"><h3>Novo usuário</h3>
+            <div class="form-g">
+              <div><label>Nome</label><input id="nuNome" placeholder="Nome da pessoa"></div>
+              <div><label>Usuário (para entrar)</label><input id="nuLogin" placeholder="Ex: fsd.pecuaria"></div>
+              <div><label>Senha inicial</label><input id="nuSenha" placeholder="Mínimo 6 caracteres"></div>
+              <div><label>Perfil</label><select id="nuPerfil"><option value="admin">Administração geral</option><option value="gestor">Gestor</option><option value="campo">Campo</option></select></div>
+              <div class="larga" id="nuBoxFaz"><label>Fazendas</label><div class="chk-grade" id="nuFaz"></div></div>
+              <div class="larga" id="nuBoxMod"><label>Módulos (só Campo; nenhum = todos)</label><div class="chk-grade"><label class="chk"><input type="checkbox" data-nm="agricultura"> Agricultura</label><label class="chk"><input type="checkbox" data-nm="pecuaria"> Pecuária</label></div></div>
+            </div>
+            <button class="btn" id="btnNuCriar" style="margin-top:12px">Criar usuário</button> <span class="err" id="nuErr"></span>
+            <div class="mudo" style="margin-top:10px"><b>Administração geral:</b> tudo, todas as fazendas. <b>Gestor:</b> tudo nas fazendas marcadas. <b>Campo:</b> só lança, nas fazendas e módulos marcados, sem acesso ao escritório.</div>
+          </div>
+        </div>
+      </div>
+      <div class="aba" data-aba="prof">
+        <div class="dois">
+          <div class="painel"><h3>Agrônomos e veterinários</h3><div class="tab-wrap" id="admProfLista"></div></div>
+          <div class="painel"><h3>Novo profissional</h3>
+            <div class="form-g">
+              <div class="larga"><label>Nome completo</label><input id="npNome"></div>
+              <div><label>Tipo</label><select id="npTipo"><option value="agronomo">Agrônomo</option><option value="veterinario">Veterinário</option></select></div>
+              <div><label>Registro (CREA/CRMV)</label><input id="npRegistro"></div>
+              <div><label>Telefone</label><input id="npTelefone"></div>
+              <div class="larga"><label>Aparece como responsável nas fazendas (nenhuma = todas)</label><div class="chk-grade" id="npFaz"></div></div>
+            </div>
+            <button class="btn" id="btnNpCriar" style="margin-top:12px">Adicionar</button> <span class="err" id="npErr"></span>
+          </div>
+        </div>
+      </div>
+      <div class="aba" data-aba="pluv">
+        <div class="dois">
+          <div class="painel"><h3 id="admPluvTit">Pluviômetros</h3><div class="tab-wrap" id="admPluvLista"></div></div>
+          <div class="painel"><h3>Novo pluviômetro</h3>
+            <div class="form-g">
+              <div class="larga"><label>Nome</label><input id="nplNome" placeholder="Ex: Sede"></div>
+              <div><label>Latitude</label><input id="nplLat" placeholder="-20.4412"></div>
+              <div><label>Longitude</label><input id="nplLng" placeholder="-54.8611"></div>
+            </div>
+            <button class="btn" id="btnNplCriar" style="margin-top:12px">Adicionar</button> <span class="err" id="nplErr"></span>
+          </div>
+        </div>
+      </div>
+      <div class="aba" data-aba="talhoes">
+        <div class="dois">
+          <div class="painel"><h3 id="admTalTit">Talhões</h3><div class="tab-wrap" id="admTalLista"></div></div>
+          <div class="painel"><h3>Novo talhão</h3>
+            <div class="form-g">
+              <div class="larga"><label>Nome</label><input id="ntNome"></div>
+              <div><label>Área (ha)</label><input id="ntArea"></div>
+              <div><label>Cultura atual</label><input id="ntCultura" list="listaCulturas"></div>
+            </div>
+            <button class="btn" id="btnNtCriar" style="margin-top:12px">Adicionar</button> <span class="err" id="ntErr"></span>
+          </div>
+        </div>
+      </div>
+      <div class="aba" data-aba="senha">
+        <div class="painel" style="max-width:420px"><h3>Trocar minha senha</h3>
+          <label>Nova senha</label><input id="msNova" type="password" style="width:100%" autocomplete="new-password">
+          <button class="btn" id="btnMsTrocar" style="margin-top:12px">Trocar senha</button> <span class="err" id="msErr2"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- janela de edição -->
+    <div id="modal" class="modal"><div class="modal-caixa"><h3 id="mdTit"></h3><div id="mdCorpo" class="form-g"></div>
+      <div id="mdExtra"></div>
+      <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end"><span class="err" id="mdErr" style="margin-right:auto"></span><button class="btn sec" id="mdCancelar">Cancelar</button><button class="btn" id="mdSalvar">Salvar</button></div>
+    </div></div>
     <datalist id="listaProdutos"></datalist>
     <datalist id="listaCulturas"><option>Soja</option><option>Milho</option><option>Milho safrinha</option><option>Sorgo</option><option>Milheto</option><option>Trigo</option><option>Feijão</option><option>Algodão</option><option>Pastagem</option><option>Integração lavoura-pecuária</option><option>Eucalipto</option></datalist>
   </main>
@@ -483,7 +572,7 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword, updatePassword } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, getDocs, query, where,
   addDoc, deleteDoc, doc, setDoc, updateDoc, getDoc, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
@@ -710,7 +799,8 @@ const MENU = [
   { grupo: "🌱 Agricultura", itens: [["view", "safra", "Safras"], ["view", "plan", "Planejamento"], ["rel", "aplicacoes", "Aplicações"], ["rel", "receituarios", "Receituários"], ["rel", "monitoramento", "Monitoramento"], ["rel", "preparo", "Preparo de solo"]] },
   { grupo: "🐂 Pecuária", itens: [["view", "repro", "Reprodução (IATF)"], ["rel", "movimentacoes", "Movimentações"], ["rel", "pesagens", "Pesagens e GMD"], ["rel", "sanitario", "Sanitário"], ["rel", "mortalidade", "Mortalidade"], ["rel", "suplementacao", "Suplementação"], ["rel", "reforma", "Reforma de pasto"]] },
   { grupo: "📦 Insumos", itens: [["rel", "insumos", "Insumos utilizados"], ["view", "estoque", "Estoque auxiliar"]] },
-  { item: ["view", "mapa", "🗺️ Mapas"] }
+  { item: ["view", "mapa", "🗺️ Mapas"] },
+  { item: ["view", "adm", "⚙️ Administração"] }
 ];
 const botaoMenu = ([t, id, nome], sub) => `<button class="${sub ? "sub-item" : ""}" ${t === "rel" ? `data-rel="${id}"` : `data-view="${id}"`}>${nome}</button>`;
 function montarMenu(){
@@ -749,6 +839,7 @@ async function atualizar(){
   if(visao === "safra") return carregarSafra();
   if(visao === "repro") return carregarRepro();
   if(visao === "indic") return carregarIndic();
+  if(visao === "adm") return carregarAdm();
   return atualizarRel();
 }
 async function atualizarRel(){
@@ -984,6 +1075,7 @@ onAuthStateChanged(auth, async user => {
 // Visões: Relatórios / Mapas / Estoque auxiliar / Planejamento
 // =====================================================================
 const VISOES = {
+  adm:     { titulo: "Administração", desc: "Usuários, agrônomos e veterinários, pluviômetros e talhões." },
   indic:   { titulo: "Indicadores", desc: "Painel de indicadores (Google), o mesmo do app de campo." },
   repro:   { titulo: "Reprodução", desc: "Estação de monta: IATF, repasse com touro, diagnóstico de gestação e nascimentos previstos." },
   safra:   { titulo: "Safras", desc: "Acompanhamento de cada talhão na safra: plantio, chuva, monitoramento, aplicações, NDVI e colheita." },
@@ -1001,10 +1093,11 @@ const avisoTodas = el => { $(el).innerHTML = "<div class='vazio'>Escolha uma faz
 function irVisao(v){
   visao = v;
   if(v !== "safra") fecharFicha?.();
-  ["rel", "mapa", "estoque", "plan", "safra", "repro", "indic"].forEach(k => $("view-" + k).style.display = k === v ? "" : "none");
+  ["rel", "mapa", "estoque", "plan", "safra", "repro", "indic", "adm"].forEach(k => $("view-" + k).style.display = k === v ? "" : "none");
   marcarMenu();
   $("boxPeriodo").style.display = (v === "rel" || v === "mapa") ? "contents" : "none";
   document.querySelector(".filtros").style.display = v === "indic" ? "none" : "";
+  if(v === "adm"){ $("boxPeriodo").style.display = "none"; }
   $("boxSafra").style.display = (v === "plan" || v === "safra") ? "" : "none";
   if(v !== "rel" || !relAtual.extras) $("boxExtras").innerHTML = "";
   if(v !== "rel"){
@@ -1734,6 +1827,202 @@ $("btnReExcel").onclick = () => {
 };
 const URL_INDICADORES = "https://script.google.com/macros/s/AKfycbzmjHNIw00FP27Cucf3YIdITlWgnv-Tsxz8_x-nprUVW9Zc2MOXuRPj6RMzHC1mwDifog/exec";
 function carregarIndic(){ if(!$("indicFrame").src) $("indicFrame").src = URL_INDICADORES; }
+// ---------------------------------------------------------------- ADMINISTRAÇÃO (igual à do app, em tela grande)
+let abaAdm = null, appSec = null;
+const MOD_NOMES = { agricultura: "Agricultura", pecuaria: "Pecuária" };
+const nomeFaz = f => (FAZENDAS[f] || f).replace("Fazenda ", "");
+const chkFaz = (pref, marc = []) => Object.keys(FAZENDAS).map(k => `<label class="chk"><input type="checkbox" data-${pref}="${k}" ${marc.includes(k) ? "checked" : ""}> ${nomeFaz(k)}</label>`).join("");
+const marcados = (sel, attr) => [...document.querySelectorAll(sel + " input:checked")].map(i => i.dataset[attr]);
+const msgErro = e => e.code === "permission-denied" ? "Sem permissão (publique as regras novas do Firestore)." : (e.code || e.message || "erro");
+function abrirModal(titulo, camposHtml, aoSalvar, extraHtml = ""){
+  $("mdTit").textContent = titulo; $("mdCorpo").innerHTML = camposHtml; $("mdExtra").innerHTML = extraHtml; $("mdErr").textContent = "";
+  $("modal").classList.add("on");
+  $("mdSalvar").onclick = async () => { $("mdSalvar").disabled = true; try{ await aoSalvar(); fecharModal(); }catch(e){ $("mdErr").textContent = typeof e === "string" ? e : msgErro(e); } finally{ $("mdSalvar").disabled = false; } };
+}
+function fecharModal(){ $("modal").classList.remove("on"); }
+$("mdCancelar").onclick = fecharModal;
+$("modal").onclick = e => { if(e.target === $("modal")) fecharModal(); };
+
+function carregarAdm(){
+  const geral = isAdmin;
+  document.querySelectorAll("#admAbas .so-geral").forEach(b => b.style.display = geral ? "" : "none");
+  if(!abaAdm || (!geral && (abaAdm === "usuarios" || abaAdm === "prof"))) abaAdm = geral ? "usuarios" : "pluv";
+  document.querySelector(".filtros").style.display = (abaAdm === "pluv" || abaAdm === "talhoes") ? "" : "none";
+  document.querySelectorAll("#admAbas button").forEach(b => b.classList.toggle("ativo", b.dataset.aba === abaAdm));
+  document.querySelectorAll("#view-adm .aba").forEach(a => a.style.display = a.dataset.aba === abaAdm ? "" : "none");
+  if(abaAdm === "usuarios") admUsuarios();
+  if(abaAdm === "prof") admProfissionais();
+  if(abaAdm === "pluv") admPluviometros();
+  if(abaAdm === "talhoes") admTalhoes();
+}
+document.querySelectorAll("#admAbas button").forEach(b => b.onclick = () => { abaAdm = b.dataset.aba; carregarAdm(); });
+
+// --- usuários
+let admUs = [];
+async function admUsuarios(){
+  if(!$("nuFaz").innerHTML) $("nuFaz").innerHTML = chkFaz("nf");
+  nuAtualizar();
+  try{
+    const s = await getDocs(collection(db, "usuarios")); admUs = []; s.forEach(d => { const v = d.data(); if(!v.excluido) admUs.push({ id: d.id, ...v }); });
+    const pend = {}; try{ const ps = await getDocs(query(collection(db, "pedidosUsuarios"), where("status", "in", ["pendente", "erro"]))); ps.forEach(d => { const v = d.data(); (pend[v.uid] ||= []).push(v); }); }catch(e){}
+    admUs.forEach(u => u._pend = pend[u.id] || []);
+    admUs.sort((a, b) => (a.nome || "").localeCompare(b.nome || ""));
+  }catch(e){ $("admUsLista").innerHTML = `<div class='vazio'>${esc(msgErro(e))}</div>`; return; }
+  desenharUsuarios();
+}
+function desenharUsuarios(){
+  const b = $("admUsBusca").value.trim().toLowerCase(), rot = { admin: "Administração geral", gestor: "Gestor", campo: "Campo" };
+  const us = admUs.filter(u => !b || [u.nome, u.usuario].join(" ").toLowerCase().includes(b));
+  $("admUsLista").innerHTML = !us.length ? "<div class='vazio'>Nenhum usuário.</div>" :
+    `<table class="clicavel"><thead><tr><th>Nome</th><th>Usuário</th><th>Perfil</th><th>Fazendas</th><th>Situação</th></tr></thead><tbody>` +
+    us.map(u => `<tr data-id="${u.id}"><td><b>${esc(u.nome || "")}</b></td><td>${esc(u.usuario)}</td><td>${rot[u.perfil] || esc(u.perfil)}${u.perfil === "campo" && u.modulos?.length ? `<br><span class="mudo">${u.modulos.map(m => MOD_NOMES[m]).join(", ")}</span>` : ""}</td>
+      <td>${u.perfil === "admin" ? "Todas" : esc((u.fazendas || []).map(nomeFaz).join(", "))}</td>
+      <td>${u.ativo === false ? "<span class='tag atr'>Desativado</span>" : "<span class='tag ok'>Ativo</span>"}${u._pend.map(p => p.status === "erro" ? ` <span class="tag atr" title="${esc(p.erro || "")}">erro na senha</span>` : " <span class='tag pend'>senha pendente</span>").join("")}</td></tr>`).join("") + "</tbody></table>";
+  $("admUsLista").querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => editarUsuarioPc(admUs.find(u => u.id === tr.dataset.id)));
+}
+$("admUsBusca").oninput = desenharUsuarios;
+function nuAtualizar(){ const p = $("nuPerfil").value; $("nuBoxFaz").style.display = p === "admin" ? "none" : ""; $("nuBoxMod").style.display = p === "campo" ? "" : "none"; }
+$("nuPerfil").onchange = nuAtualizar;
+$("btnNuCriar").onclick = async () => {
+  const nome = $("nuNome").value.trim(), usuarioNovo = normUsuario($("nuLogin").value), senha = $("nuSenha").value, perfil = $("nuPerfil").value;
+  const fazendas = perfil === "admin" ? [] : marcados("#nuFaz", "nf"), modulos = perfil === "campo" ? [...document.querySelectorAll("[data-nm]:checked")].map(i => i.dataset.nm) : [];
+  $("nuErr").textContent = "";
+  if(!nome || !usuarioNovo){ $("nuErr").textContent = "Informe nome e usuário."; return; }
+  if(usuarioNovo === "admin" || FAZENDAS[usuarioNovo]){ $("nuErr").textContent = "Esse usuário é reservado."; return; }
+  if(senha.length < 6){ $("nuErr").textContent = "Senha com pelo menos 6 caracteres."; return; }
+  if(perfil !== "admin" && !fazendas.length){ $("nuErr").textContent = "Marque ao menos uma fazenda."; return; }
+  $("btnNuCriar").disabled = true;
+  try{
+    appSec ||= initializeApp(firebaseConfig, "cadastroUsuarios");
+    const authSec = getAuth(appSec);
+    const cred = await createUserWithEmailAndPassword(authSec, usuarioNovo + EMAIL_DOMAIN, senha);
+    await setDoc(doc(db, "usuarios", cred.user.uid), { nome, usuario: usuarioNovo, perfil, fazendas, modulos, ativo: true, criadoPor: usuario, criadoEm: serverTimestamp() });
+    await signOut(authSec);
+    ["nuNome", "nuLogin", "nuSenha"].forEach(id => $(id).value = ""); document.querySelectorAll("#nuFaz input, [data-nm]").forEach(i => i.checked = false);
+    $("nuErr").innerHTML = `<span style="color:var(--accent-2)">Usuário ${esc(usuarioNovo)} criado.</span>`;
+    admUsuarios();
+  }catch(e){
+    $("nuErr").textContent = e.code === "auth/email-already-in-use" ? "Já existe esse usuário (se acabou de excluir, aguarde o robô apagar a conta antiga)." : e.code === "auth/weak-password" ? "Senha fraca." : msgErro(e);
+  }finally{ $("btnNuCriar").disabled = false; }
+};
+function editarUsuarioPc(u){
+  abrirModal("Editar usuário " + u.usuario, `
+    <div class="larga"><label>Nome</label><input id="mu_nome" value="${esc(u.nome || "")}"></div>
+    <div><label>Perfil</label><select id="mu_perfil">${[["admin", "Administração geral"], ["gestor", "Gestor"], ["campo", "Campo"]].map(([v, t]) => `<option value="${v}" ${u.perfil === v ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+    <div><label class="chk" style="margin-top:22px"><input type="checkbox" id="mu_ativo" ${u.ativo !== false ? "checked" : ""}> Usuário ativo</label></div>
+    <div class="larga"><label>Fazendas</label><div class="chk-grade" id="mu_faz">${chkFaz("mf", u.fazendas || [])}</div></div>
+    <div class="larga"><label>Módulos (só Campo; nenhum = todos)</label><div class="chk-grade">${Object.entries(MOD_NOMES).map(([k, t]) => `<label class="chk"><input type="checkbox" data-mm="${k}" ${(u.modulos || []).includes(k) ? "checked" : ""}> ${t}</label>`).join("")}</div></div>`,
+    async () => {
+      const perfil = $("mu_perfil").value, fazendas = perfil === "admin" ? [] : marcados("#mu_faz", "mf");
+      if(perfil !== "admin" && !fazendas.length) throw "Marque ao menos uma fazenda.";
+      await updateDoc(doc(db, "usuarios", u.id), { nome: $("mu_nome").value.trim() || u.nome, perfil, ativo: $("mu_ativo").checked, fazendas,
+        modulos: perfil === "campo" ? [...document.querySelectorAll("[data-mm]:checked")].map(i => i.dataset.mm) : [], editadoPor: usuario, editadoEm: serverTimestamp() });
+      admUsuarios();
+    },
+    `<div style="border-top:1px solid var(--border);margin-top:14px;padding-top:12px;display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+       <div><label>Nova senha</label><input id="mu_senha" placeholder="Mínimo 6 caracteres"></div><button class="btn sec" id="mu_btnSenha">Trocar senha</button>
+       <button class="btn sec" id="mu_btnExcluir" style="margin-left:auto;color:var(--danger);border-color:var(--danger)">🗑️ Excluir usuário</button></div>`);
+  const pedido = (tipo, extra = {}) => addDoc(collection(db, "pedidosUsuarios"), { tipo, uid: u.id, usuario: u.usuario, status: "pendente", ...extra, criadoPor: usuario, criadoEm: serverTimestamp() });
+  $("mu_btnSenha").onclick = async () => {
+    const s = $("mu_senha").value.trim(); if(s.length < 6){ $("mdErr").textContent = "Senha com pelo menos 6 caracteres."; return; }
+    try{ await pedido("senha", { novaSenha: s }); fecharModal(); admUsuarios(); }catch(e){ $("mdErr").textContent = msgErro(e); }
+  };
+  $("mu_btnExcluir").onclick = async () => {
+    if(!confirm(`Excluir o usuário ${u.usuario}? O acesso é bloqueado na hora.`)) return;
+    try{ await pedido("excluir"); await updateDoc(doc(db, "usuarios", u.id), { ativo: false, excluido: true, editadoPor: usuario, editadoEm: serverTimestamp() }); fecharModal(); admUsuarios(); }
+    catch(e){ $("mdErr").textContent = msgErro(e); }
+  };
+}
+
+// --- profissionais
+let admProf = [];
+async function admProfissionais(){
+  if(!$("npFaz").innerHTML) $("npFaz").innerHTML = chkFaz("pfz");
+  try{ const s = await getDocs(collection(db, "profissionais")); admProf = []; s.forEach(d => admProf.push({ id: d.id, ...d.data() })); admProf.sort((a, b) => (a.nome || "").localeCompare(b.nome || "")); }
+  catch(e){ $("admProfLista").innerHTML = `<div class='vazio'>${esc(msgErro(e))}</div>`; return; }
+  $("admProfLista").innerHTML = !admProf.length ? "<div class='vazio'>Nenhum profissional.</div>" :
+    `<table class="clicavel"><thead><tr><th>Nome</th><th>Tipo</th><th>Registro</th><th>Telefone</th><th>Fazendas</th><th>Situação</th></tr></thead><tbody>` +
+    admProf.map(p => `<tr data-id="${p.id}"><td><b>${esc(p.nome)}</b></td><td>${p.tipo === "veterinario" ? "Veterinário" : "Agrônomo"}</td><td>${esc(p.registro || "")}</td><td>${esc(p.telefone || "")}</td>
+      <td>${p.fazendas?.length ? esc(p.fazendas.map(nomeFaz).join(", ")) : "Todas"}</td><td>${p.ativo === false ? "<span class='tag atr'>Inativo</span>" : "<span class='tag ok'>Ativo</span>"}</td></tr>`).join("") + "</tbody></table>";
+  $("admProfLista").querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => {
+    const p = admProf.find(x => x.id === tr.dataset.id);
+    abrirModal("Editar " + p.nome, `
+      <div class="larga"><label>Nome completo</label><input id="mp_nome" value="${esc(p.nome)}"></div>
+      <div><label>Tipo</label><select id="mp_tipo"><option value="agronomo" ${p.tipo !== "veterinario" ? "selected" : ""}>Agrônomo</option><option value="veterinario" ${p.tipo === "veterinario" ? "selected" : ""}>Veterinário</option></select></div>
+      <div><label>Registro</label><input id="mp_reg" value="${esc(p.registro || "")}"></div>
+      <div><label>Telefone</label><input id="mp_tel" value="${esc(p.telefone || "")}"></div>
+      <div><label class="chk" style="margin-top:22px"><input type="checkbox" id="mp_ativo" ${p.ativo !== false ? "checked" : ""}> Ativo</label></div>
+      <div class="larga"><label>Aparece como responsável nas fazendas (nenhuma = todas)</label><div class="chk-grade" id="mp_faz">${chkFaz("mpf", p.fazendas || [])}</div></div>`,
+      async () => { await updateDoc(doc(db, "profissionais", p.id), { nome: $("mp_nome").value.trim() || p.nome, tipo: $("mp_tipo").value, registro: $("mp_reg").value.trim(),
+        telefone: $("mp_tel").value.trim(), ativo: $("mp_ativo").checked, fazendas: marcados("#mp_faz", "mpf") }); admProfissionais(); },
+      `<div style="margin-top:12px"><button class="btn sec" id="mp_excluir" style="color:var(--danger);border-color:var(--danger)">🗑️ Excluir profissional</button></div>`);
+    $("mp_excluir").onclick = async () => { if(!confirm("Excluir " + p.nome + "?")) return; try{ await deleteDoc(doc(db, "profissionais", p.id)); fecharModal(); admProfissionais(); }catch(e){ $("mdErr").textContent = msgErro(e); } };
+  });
+}
+$("btnNpCriar").onclick = async () => {
+  const nome = $("npNome").value.trim(); $("npErr").textContent = "";
+  if(!nome){ $("npErr").textContent = "Informe o nome."; return; }
+  try{ await addDoc(collection(db, "profissionais"), { nome, tipo: $("npTipo").value, registro: $("npRegistro").value.trim(), telefone: $("npTelefone").value.trim(), fazendas: marcados("#npFaz", "pfz"), ativo: true });
+    ["npNome", "npRegistro", "npTelefone"].forEach(id => $(id).value = ""); document.querySelectorAll("#npFaz input").forEach(i => i.checked = false); admProfissionais(); }
+  catch(e){ $("npErr").textContent = msgErro(e); }
+};
+
+// --- pluviômetros e talhões da fazenda escolhida no filtro
+async function admPluviometros(){
+  const fid = fidAtual(); if(!fid) return;
+  $("admPluvTit").textContent = "Pluviômetros · " + FAZENDAS[fid];
+  let rows; try{ rows = await ler(fid, "pluviometros"); }catch(e){ $("admPluvLista").innerHTML = `<div class='vazio'>${esc(msgErro(e))}</div>`; return; }
+  rows.sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR", { numeric: true }));
+  $("admPluvLista").innerHTML = !rows.length ? "<div class='vazio'>Nenhum pluviômetro.</div>" :
+    `<table class="clicavel"><thead><tr><th>Nome</th><th class="num">Latitude</th><th class="num">Longitude</th><th>Situação</th></tr></thead><tbody>` +
+    rows.map(r => `<tr data-id="${r.id}"><td><b>${esc(r.nome)}</b></td><td class="num">${r.lat ?? "<span class='mudo'>—</span>"}</td><td class="num">${r.lng ?? "<span class='mudo'>—</span>"}</td><td>${r.ativo === false ? "<span class='tag atr'>Inativo</span>" : "<span class='tag ok'>Ativo</span>"}</td></tr>`).join("") + "</tbody></table>";
+  $("admPluvLista").querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => {
+    const r = rows.find(x => x.id === tr.dataset.id);
+    abrirModal("Editar pluviômetro", `<div class="larga"><label>Nome</label><input id="mpl_nome" value="${esc(r.nome)}"></div>
+      <div><label>Latitude</label><input id="mpl_lat" value="${r.lat ?? ""}"></div><div><label>Longitude</label><input id="mpl_lng" value="${r.lng ?? ""}"></div>
+      <div class="larga"><label class="chk"><input type="checkbox" id="mpl_ativo" ${r.ativo !== false ? "checked" : ""}> Ativo (desmarque para tirar das listas)</label></div>`,
+      async () => { const n = id => { const v = $(id).value.trim().replace(",", "."); if(!v) return null; const x = parseFloat(v); if(isNaN(x)) throw "Coordenada inválida."; return x; };
+        await updateDoc(doc(db, "fazendas", fid, "pluviometros", r.id), { nome: $("mpl_nome").value.trim() || r.nome, lat: n("mpl_lat"), lng: n("mpl_lng"), ativo: $("mpl_ativo").checked }); admPluviometros(); });
+  });
+}
+$("btnNplCriar").onclick = async () => {
+  const fid = fidAtual(), nome = $("nplNome").value.trim(); $("nplErr").textContent = "";
+  const n = id => { const v = $(id).value.trim().replace(",", "."); return v ? parseFloat(v) : null; };
+  if(!nome){ $("nplErr").textContent = "Informe o nome."; return; }
+  if([n("nplLat"), n("nplLng")].some(x => x !== null && isNaN(x))){ $("nplErr").textContent = "Coordenada inválida."; return; }
+  try{ await addDoc(collection(db, "fazendas", fid, "pluviometros"), { nome, lat: n("nplLat"), lng: n("nplLng"), ativo: true }); ["nplNome", "nplLat", "nplLng"].forEach(id => $(id).value = ""); admPluviometros(); }
+  catch(e){ $("nplErr").textContent = msgErro(e); }
+};
+async function admTalhoes(){
+  const fid = fidAtual(); if(!fid) return;
+  $("admTalTit").textContent = "Talhões · " + FAZENDAS[fid];
+  let rows; try{ rows = await ler(fid, "talhoes"); }catch(e){ $("admTalLista").innerHTML = `<div class='vazio'>${esc(msgErro(e))}</div>`; return; }
+  rows.sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR", { numeric: true }));
+  $("admTalLista").innerHTML = !rows.length ? "<div class='vazio'>Nenhum talhão.</div>" :
+    `<table class="clicavel"><thead><tr><th>Nome</th><th class="num">Área (ha)</th><th>Cultura atual</th><th>Situação</th></tr></thead><tbody>` +
+    rows.map(r => `<tr data-id="${r.id}"><td><b>${esc(r.nome)}</b></td><td class="num">${fmtN(r.areaHa, 2)}</td><td>${esc(r.culturaAtual || "")}</td><td>${r.ativo === false ? "<span class='tag atr'>Inativo</span>" : "<span class='tag ok'>Ativo</span>"}</td></tr>`).join("") +
+    `</tbody><tfoot><tr><td>Total (ativos)</td><td class="num">${fmtN(somar(rows.filter(r => r.ativo !== false), r => r.areaHa), 2)}</td><td></td><td></td></tr></tfoot></table>`;
+  $("admTalLista").querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => {
+    const r = rows.find(x => x.id === tr.dataset.id);
+    abrirModal("Editar talhão", `<div class="larga"><label>Nome</label><input id="mt_nome" value="${esc(r.nome)}"></div>
+      <div><label>Área (ha)</label><input id="mt_area" value="${r.areaHa ?? ""}"></div><div><label>Cultura atual</label><input id="mt_cult" list="listaCulturas" value="${esc(r.culturaAtual || "")}"></div>
+      <div class="larga"><label class="chk"><input type="checkbox" id="mt_ativo" ${r.ativo !== false ? "checked" : ""}> Ativo (desmarque para tirar das listas)</label></div>`,
+      async () => { const a = $("mt_area").value.trim().replace(",", ".");
+        await updateDoc(doc(db, "fazendas", fid, "talhoes", r.id), { nome: $("mt_nome").value.trim() || r.nome, areaHa: a ? parseFloat(a) : null, culturaAtual: $("mt_cult").value.trim() || null, ativo: $("mt_ativo").checked }); admTalhoes(); });
+  });
+}
+$("btnNtCriar").onclick = async () => {
+  const fid = fidAtual(), nome = $("ntNome").value.trim(), a = $("ntArea").value.trim().replace(",", "."); $("ntErr").textContent = "";
+  if(!nome){ $("ntErr").textContent = "Informe o nome."; return; }
+  try{ await addDoc(collection(db, "fazendas", fid, "talhoes"), { nome, areaHa: a ? parseFloat(a) : null, culturaAtual: $("ntCultura").value.trim() || null, ativo: true }); ["ntNome", "ntArea", "ntCultura"].forEach(id => $(id).value = ""); admTalhoes(); }
+  catch(e){ $("ntErr").textContent = msgErro(e); }
+};
+$("btnMsTrocar").onclick = async () => {
+  const s = $("msNova").value; $("msErr2").textContent = "";
+  if(s.length < 6){ $("msErr2").textContent = "Use pelo menos 6 caracteres."; return; }
+  try{ await updatePassword(auth.currentUser, s); $("msNova").value = ""; $("msErr2").innerHTML = "<span style='color:var(--accent-2)'>Senha alterada.</span>"; }
+  catch(e){ $("msErr2").textContent = e.code === "auth/requires-recent-login" ? "Por segurança, saia e entre de novo antes de trocar a senha." : msgErro(e); }
+};
 opcoesSafra();
 </script>
 </body>
