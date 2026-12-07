@@ -3148,6 +3148,10 @@ async function loadDashboard(fid){
     const snap = await getDocs(query(collection(db, "fazendas", fid, "leituras"), orderBy("data","asc")));
     const rows = []; snap.forEach(d=>rows.push({id:d.id, ...d.data()}));
     dashRowsCache = rows;
+    const historico = await carregarChuvaHistorica(fid);
+    if(!rows.length && Object.keys(historico).length){
+      renderComparativoAnos({ mediaDiaria: [], historico });
+    }
     if(!rows.length){
       ["kpi7","kpiMes","kpiSemChuva","kpiFraca"].forEach(id=>$(id).textContent = "—");
       if(chartDiario){ chartDiario.destroy(); chartDiario = null; }
@@ -3157,6 +3161,7 @@ async function loadDashboard(fid){
       return;
     }
     const agg = aggregarDashboard(rows);
+    agg.historico = historico;
     popularSeletoresAno(agg.anos);
     renderKpis(agg);
     renderChartDiario(agg);
@@ -5090,6 +5095,15 @@ function rpRenderLista(){
 }
 
 // =================== Chuva: comparativo entre anos ===================
+// Totais mensais antigos (planilhas) ficam em Dados/{COD}_Chuva_Historica.json e só entram
+// nos meses em que não há leitura diária lançada no app.
+const cacheHist = {};
+async function carregarChuvaHistorica(fid){
+  if(cacheHist[fid]) return cacheHist[fid];
+  try{ const r = await fetch(`Dados/${fid.toUpperCase()}_Chuva_Historica.json`); cacheHist[fid] = r.ok ? ((await r.json()).meses || {}) : {}; }
+  catch(e){ cacheHist[fid] = {}; }
+  return cacheHist[fid];
+}
 let chartComp = null, compAnosSel = null;
 function renderComparativoAnos(agg){
   const modoSafra = $("compModo").value === "safra";
@@ -5099,6 +5113,9 @@ function renderComparativoAnos(agg){
   const nomes = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
   const tot = {};
   agg.mediaDiaria.forEach(r => { const a = anoDe(r.data), m = +r.data.slice(5, 7); ((tot[a] ||= {})[m] = (tot[a][m] || 0) + r.valor); });
+  const doHist = {};
+  Object.entries(agg.historico || {}).forEach(([ym, mm]) => { const a = anoDe(ym + "-01"), m = +ym.slice(5, 7);
+    if(tot[a]?.[m] == null || doHist[a]?.[m]){ (tot[a] ||= {})[m] = mm; (doHist[a] ||= {})[m] = true; } });
   const anos = Object.keys(tot).sort().reverse();
   if(!compAnosSel || !compAnosSel.every(a => anos.includes(a))) compAnosSel = anos.slice(0, Math.min(2, anos.length));
   $("compAnos").innerHTML = anos.map(a => `<button type="button" class="chip-ano${compAnosSel.includes(a) ? " on" : ""}" data-a="${a}">${rotAno(a)}</button>`).join("");
@@ -5123,7 +5140,7 @@ function renderComparativoAnos(agg){
       tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${(c.parsed.y ?? 0).toLocaleString("pt-BR")} mm` } } },
       scales: { x: { grid: { display: false }, ticks: { color: "#5A6A85" } }, y: { beginAtZero: true, ticks: { color: "#5A6A85" }, grid: { color: "rgba(148,170,210,.1)" } } } } });
   $("compTotais").innerHTML = sel.map((a, i) => { const t = Object.values(tot[a] || {}).reduce((x, y) => x + y, 0);
-    return `<span><i style="background:${CORES[i]}"></i>${rotAno(a)}: <b>${t.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} mm</b></span>`; }).join("");
+    return `<span><i style="background:${CORES[i]}"></i>${rotAno(a)}: <b>${t.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} mm</b>${doHist[a] ? " <small>(histórico)</small>" : ""}</span>`; }).join("");
   $("compModo").onchange = () => { compAnosSel = null; renderComparativoAnos(agg); };
   $("compTipo").onchange = () => renderComparativoAnos(agg);
 }
