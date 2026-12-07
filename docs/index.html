@@ -1031,7 +1031,16 @@
       <label>Localização</label>
       <button type="button" class="btn-primary" id="btnMortGps" style="margin-top:0;background:var(--accent-2)">📍 Usar minha localização</button>
       <div id="mortGpsInfo" class="gps-dica" style="margin-top:6px"></div>
-      <label>Foto</label>
+      <label>Foto do brinco <b style="color:var(--danger)">*</b></label>
+      <input type="file" accept="image/*" capture="environment" id="mortFotoBrinco">
+      <div id="mortFotoBrincoWrap" style="display:none;margin-top:8px">
+        <img id="mortFotoBrincoPreview" style="max-width:100%;border-radius:10px;border:1px solid var(--border)">
+      </div>
+      <div id="mortBoxJust">
+        <label>Por que não tem foto do brinco? <b style="color:var(--danger)">*</b></label>
+        <textarea id="mortJustBrinco" rows="2" placeholder="Ex: animal sem brinco, brinco perdido, carcaça consumida..." style="width:100%;box-sizing:border-box;font-family:inherit;font-size:15px;padding:10px 12px;border-radius:12px;border:1px solid var(--border-strong);resize:vertical"></textarea>
+      </div>
+      <label>Foto do animal (opcional)</label>
       <input type="file" accept="image/*" capture="environment" id="mortFoto">
       <div id="mortFotoPreviewWrap" style="display:none;margin-top:8px">
         <img id="mortFotoPreview" style="max-width:100%;border-radius:10px;border:1px solid var(--border)">
@@ -3894,7 +3903,7 @@ $("btnEditSalvar").onclick = async () => {
 };
 
 // ---------- Mortalidade: registro de mortes de animais (só registro, não mexe no lote) ----------
-let mortFotoFile = null, mortPos = null, ultimasMortesFiltradas = [];
+let mortFotoFile = null, mortFotoBrincoFile = null, mortPos = null, ultimasMortesFiltradas = [];
 async function loadMortalidade(fid){
   await loadTalhoes(fid);
   $("mortSelTalhao").innerHTML = `<option value="">Não informar</option>` +
@@ -3919,6 +3928,13 @@ $("mortFoto").onchange = () => {
   if(file){ $("mortFotoPreview").src = URL.createObjectURL(file); $("mortFotoPreviewWrap").style.display = "block"; }
   else $("mortFotoPreviewWrap").style.display = "none";
 };
+$("mortFotoBrinco").onchange = () => {
+  const file = $("mortFotoBrinco").files[0];
+  mortFotoBrincoFile = file || null;
+  if(file){ $("mortFotoBrincoPreview").src = URL.createObjectURL(file); $("mortFotoBrincoWrap").style.display = "block"; }
+  else $("mortFotoBrincoWrap").style.display = "none";
+  $("mortBoxJust").style.display = file ? "none" : "";
+};
 $("btnMortGps").onclick = () => {
   if(!("geolocation" in navigator)){ toast("GPS indisponível neste aparelho."); return; }
   $("mortGpsInfo").textContent = "Buscando localização...";
@@ -3939,12 +3955,15 @@ $("btnMortSalvar").onclick = async () => {
   if(!data){ $("mortErr").textContent = "Informe a data."; return; }
   if(!qtd || qtd < 1){ $("mortErr").textContent = "Informe a quantidade de animais."; return; }
   if(!causa){ $("mortErr").textContent = "Informe a causa (pode ser \"Causa desconhecida\")."; return; }
-  if(mortFotoFile && !navigator.onLine){ $("mortErr").textContent = "Sem internet para enviar a foto. Tire a foto do registro e salve, ou espere ter sinal."; return; }
+  const justBrinco = $("mortJustBrinco").value.trim();
+  if(!mortFotoBrincoFile && !justBrinco){ $("mortErr").textContent = "Tire a foto do brinco ou explique por que não foi possível."; return; }
+  if((mortFotoFile || mortFotoBrincoFile) && !navigator.onLine){ $("mortErr").textContent = "Sem internet para enviar a foto. Tire a foto do registro e salve, ou espere ter sinal."; return; }
 
   $("btnMortSalvar").disabled = true; $("btnMortSalvar").textContent = "Salvando...";
   try{
     let fotoUrl = null;
     if(mortFotoFile) fotoUrl = await uploadFotoCloudinary(mortFotoFile);
+    const fotoBrincoUrl = mortFotoBrincoFile ? await uploadFotoCloudinary(mortFotoBrincoFile) : null;
     const reg = {
       data, quantidade: qtd, causa,
       categoria: $("mortCategoria").value.trim() || null,
@@ -3952,14 +3971,16 @@ $("btnMortSalvar").onclick = async () => {
       talhaoId: talhao?.id || null, talhaoNome: talhao?.nome || null,
       brinco: $("mortBrinco").value.trim() || null,
       lat: mortPos?.lat ?? null, lng: mortPos?.lng ?? null, precisao: mortPos?.precisao ?? null,
-      fotoUrl, observacao: $("mortObs").value.trim() || null,
+      fotoUrl, fotoBrincoUrl, justificativaSemFotoBrinco: fotoBrincoUrl ? null : justBrinco,
+      observacao: $("mortObs").value.trim() || null,
       usuario: auth.currentUser.email, criadoEm: serverTimestamp()
     };
     // sem await: offline entra na fila do Firestore e sobe quando voltar o sinal
     addDoc(collection(db, "fazendas", farmAtivo, "mortes"), reg).catch(()=>toast("Erro ao salvar o registro."));
     toast(navigator.onLine ? "Registro salvo." : "Salvo offline — sincroniza quando voltar sinal.");
-    ["mortCausa","mortCategoria","mortBrinco","mortObs"].forEach(id=>$(id).value="");
+    ["mortCausa","mortCategoria","mortBrinco","mortObs","mortJustBrinco"].forEach(id=>$(id).value="");
     $("mortQtd").value = "1"; $("mortFoto").value = ""; mortFotoFile = null; mortPos = null;
+    $("mortFotoBrinco").value = ""; mortFotoBrincoFile = null; $("mortFotoBrincoWrap").style.display = "none"; $("mortBoxJust").style.display = "";
     $("mortFotoPreviewWrap").style.display = "none"; $("mortGpsInfo").textContent = "";
     setTimeout(() => loadMortes(farmAtivo), 400);
   }catch(e){
@@ -4014,7 +4035,10 @@ function renderMortes(rows){
       <div class="li-main"><b>${escAttr(r.causa || "Causa não informada")}</b>
         <small>${fmtBR(r.data)}${r.categoria ? " · "+escAttr(r.categoria) : ""}${r.loteNome ? " · Lote "+escAttr(r.loteNome) : ""}${r.talhaoNome ? " · "+escAttr(r.talhaoNome) : ""}${r.brinco ? " · Brinco "+escAttr(r.brinco) : ""}</small>
         ${r.observacao ? `<small>${escAttr(r.observacao)}</small>` : ""}
-        <small>${r.fotoUrl ? `<a href="${r.fotoUrl}" target="_blank">📷 Ver foto</a>` : ""}${r.fotoUrl && r.lat!=null ? " · " : ""}${r.lat!=null ? `<a href="https://www.google.com/maps?q=${r.lat},${r.lng}" target="_blank">📍 Ver no mapa</a>` : ""}</small>
+        <small>${[r.fotoBrincoUrl ? `<a href="${r.fotoBrincoUrl}" target="_blank">🏷️ Foto do brinco</a>` : "",
+          r.fotoUrl ? `<a href="${r.fotoUrl}" target="_blank">📷 Foto do animal</a>` : "",
+          r.lat!=null ? `<a href="https://www.google.com/maps?q=${r.lat},${r.lng}" target="_blank">📍 Ver no mapa</a>` : ""].filter(Boolean).join(" · ")}</small>
+        ${r.justificativaSemFotoBrinco ? `<small>Sem foto do brinco: ${escAttr(r.justificativaSemFotoBrinco)}</small>` : ""}
       </div>
       <div class="li-mm">${r.quantidade || 1}</div>
     </div>`).join("");
@@ -4022,11 +4046,11 @@ function renderMortes(rows){
 $("btnMortExportarCsv").onclick = () => {
   if(!ultimasMortesFiltradas.length){ toast("Nada para exportar neste período."); return; }
   const cel = (v) => String(v ?? "").replace(/;/g, ",").replace(/\r?\n/g, " ");
-  const linhas = [["Data","Quantidade","Causa","Categoria","Lote","Invernada","Brinco","Latitude","Longitude","Foto","Observação","Usuário"].join(";")];
+  const linhas = [["Data","Quantidade","Causa","Categoria","Lote","Invernada","Brinco","Latitude","Longitude","Foto do animal","Foto do brinco","Justificativa sem foto do brinco","Observação","Usuário"].join(";")];
   ultimasMortesFiltradas.slice().reverse().forEach(r=>{
     linhas.push([fmtBR(r.data), r.quantidade||1, r.causa, r.categoria, r.loteNome, r.talhaoNome, r.brinco,
       r.lat!=null ? String(r.lat).replace(".",",") : "", r.lng!=null ? String(r.lng).replace(".",",") : "",
-      r.fotoUrl, r.observacao, r.usuario].map(cel).join(";"));
+      r.fotoUrl, r.fotoBrincoUrl, r.justificativaSemFotoBrinco, r.observacao, r.usuario].map(cel).join(";"));
   });
   const blob = new Blob(["﻿" + linhas.join("\r\n")], {type:"text/csv;charset=utf-8;"});
   const a = document.createElement("a");
