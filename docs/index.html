@@ -3157,10 +3157,15 @@ async function loadDashboard(fid){
       ["kpi7","kpiMes","kpiSemChuva","kpiFraca"].forEach(id=>$(id).textContent = "—");
       if(chartDiario){ chartDiario.destroy(); chartDiario = null; }
       if(chartPluv){ chartPluv.destroy(); chartPluv = null; }
-      box1.innerHTML = "<canvas id='chartDiario'></canvas>";
-      box2.innerHTML = "<canvas id='chartPluv'></canvas>";
+      const msg = "<div class='empty'>Nenhuma leitura diária lançada no app ainda." + (Object.keys(historico).length ? " O histórico da planilha aparece no comparativo entre anos, abaixo." : "") + "</div>";
+      box1.innerHTML = msg + "<canvas id='chartDiario' style='display:none'></canvas>";
+      box2.innerHTML = msg + "<canvas id='chartPluv' style='display:none'></canvas>";
+      ["selAnoDiario","selAnoPluv","selMesDiario","selMesPluv"].forEach(id => $(id).style.display = "none");
       return;
     }
+    ["selAnoDiario","selAnoPluv","selMesDiario","selMesPluv"].forEach(id => $(id).style.display = "");
+    if(!$("chartDiario").isConnected || $("chartDiario").style.display === "none") box1.innerHTML = "<canvas id='chartDiario'></canvas>";
+    if(!$("chartPluv").isConnected || $("chartPluv").style.display === "none") box2.innerHTML = "<canvas id='chartPluv'></canvas>";
     const agg = aggregarDashboard(rows);
     agg.historico = historico;
     popularSeletoresAno(agg.anos);
