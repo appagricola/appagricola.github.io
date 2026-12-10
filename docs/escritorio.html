@@ -263,6 +263,8 @@
         <div class="painel mapa-lado" style="margin:0">
           <h3>Colorir talhões por</h3>
           <label class="chk"><input type="radio" name="modoMapa" value="atividade" checked> Atividade</label>
+          <label class="chk" id="modoArrend" style="display:none"><input type="radio" name="modoMapa" value="arrendamento"> Arrendamento</label>
+          <label class="chk" id="modoRetiro" style="display:none"><input type="radio" name="modoMapa" value="retiro"> Retiro</label>
           <label class="chk"><input type="radio" name="modoMapa" value="aplicacoes"> Aplicações no período</label>
           <label class="chk"><input type="radio" name="modoMapa" value="monitoramento"> Monitoramento no período</label>
           <label class="chk"><input type="radio" name="modoMapa" value="pastos"> Ocupação dos pastos (hoje)</label>
@@ -1187,9 +1189,12 @@ const ESRI_KEY = "AAPTafNZBIiMb_j6u6MuokACJ_g..LEm94cJsm02MmB9skwm9UT7kAlKtuDbAz
 let mapa = null, camTalhoes = null, camPerimetro = null, camPontos = {}, dadosMapa = null, fidMapa = null;
 const corAtividade = a => {
   const t = String(a || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  if(t.includes("reserv") || t.includes("app") || t.includes("mata")) return "#15803d";
   if(t.includes("nativ")) return "#a3e635";
   if(t.startsWith("p") && t.includes("stag")) return "#3ddc84";
-  if(t.includes("reserv") || t.includes("app") || t.includes("mata")) return "#15803d";
+  if(t.includes("cordilh")) return "#0d9488";
+  if(t.includes("confin")) return "#a855f7";
+  if(t.includes("sede")) return "#94a3b8";
   if(t.includes("agric") || t.includes("lavoura")) return "#f2c200";
   return "#ffffff";
 };
@@ -1225,7 +1230,14 @@ function desenharMapa(enquadrar){
   const d = dadosMapa; if(!d) return;
   [camTalhoes, camPerimetro, ...Object.values(camPontos)].forEach(c => c && mapa.removeLayer(c));
   camPontos = {};
-  const modo = document.querySelector("input[name=modoMapa]:checked").value;
+  const feats = d.geo.talhoes?.features || [], valores = k => [...new Set(feats.map(f => f.properties[k]).filter(v => v != null && v !== ""))].sort((a, b) => String(a).localeCompare(String(b), "pt-BR", { numeric: true }));
+  const arrends = valores("Arrendamento"), retiros = valores("Retiro");
+  $("modoArrend").style.display = arrends.length > 1 ? "" : "none"; $("modoRetiro").style.display = retiros.length > 1 ? "" : "none";
+  let modoSel = document.querySelector("input[name=modoMapa]:checked");
+  if((modoSel.value === "arrendamento" && arrends.length < 2) || (modoSel.value === "retiro" && retiros.length < 2)){ document.querySelector("input[name=modoMapa][value=atividade]").checked = true; modoSel = document.querySelector("input[name=modoMapa]:checked"); }
+  const modo = modoSel.value;
+  const PAL = ["#2563eb", "#f59e0b", "#dc2626", "#16a34a", "#9333ea", "#0891b2", "#db2777", "#65a30d"];
+  const corGrupo = (lista, v) => PAL[lista.indexOf(v) % PAL.length];
   const nApl = contarPorTalhao(d.apl), nMon = contarPorTalhao(d.mon), maxA = Math.max(0, ...Object.values(nApl)), maxM = Math.max(0, ...Object.values(nMon));
   const ocup = {}; d.lotes.forEach(l => { const k = normNome(l.talhaoNome); if(k) (ocup[k] ||= []).push(l); });
   if(d.geo.perimetro) camPerimetro = L.geoJSON(d.geo.perimetro, { style: { color: "#ffffff", weight: 2.5, fill: false, dashArray: "6 4" }, interactive: false }).addTo(mapa);
@@ -1234,6 +1246,8 @@ function desenharMapa(enquadrar){
       style: f => {
         const k = normNome(nomeGeo(f.properties));
         if(modo === "atividade") return { color: corAtividade(f.properties.Atividade), weight: 2, fillOpacity: .18 };
+        if(modo === "arrendamento" || modo === "retiro"){ const v = f.properties[modo === "retiro" ? "Retiro" : "Arrendamento"], lista = modo === "retiro" ? retiros : arrends;
+          return v != null && v !== "" ? { color: "#fff", weight: 1.5, fillColor: corGrupo(lista, v), fillOpacity: .55 } : { color: "#e2e8f0", weight: 1, fillOpacity: .05 }; }
         const cor = modo === "aplicacoes" ? escala(nApl[k], maxA, AZUIS) : modo === "monitoramento" ? escala(nMon[k], maxM, LARANJAS) : (ocup[k] ? "#2563eb" : null);
         return cor ? { color: "#fff", weight: 1.5, fillColor: cor, fillOpacity: .65 } : { color: "#e2e8f0", weight: 1, fillOpacity: .05 };
       },
@@ -1263,7 +1277,11 @@ function desenharMapa(enquadrar){
   document.querySelectorAll("[data-pontos]").forEach(cb => { const g = cb.dataset.pontos; camPontos[g] = L.layerGroup(grupos[g]); if(cb.checked) camPontos[g].addTo(mapa); });
   // legenda
   const it = (cor, t) => `<span><i style="background:${cor}"></i>${t}</span>`;
-  $("mapaLegenda").innerHTML = modo === "atividade" ? it("#f2c200", "Agricultura") + it("#3ddc84", "Pastagem") + it("#a3e635", "Pastagem nativa") + it("#15803d", "Reserva")
+  const somaHa = (k, v) => feats.filter(f => f.properties[k] === v).reduce((s, f) => s + (Number(f.properties.Area) || 0), 0);
+  const atvs = new Set(feats.map(f => corAtividade(f.properties.Atividade)));
+  $("mapaLegenda").innerHTML = modo === "atividade" ? [["#f2c200", "Agricultura"], ["#3ddc84", "Pastagem"], ["#a3e635", "Pastagem nativa"], ["#15803d", "Reserva"], ["#0d9488", "Cordilheira"], ["#a855f7", "Confinamento"], ["#94a3b8", "Sede"]].filter(([c]) => atvs.has(c)).map(([c, t]) => it(c, t)).join("")
+    : modo === "arrendamento" ? arrends.map(v => it(corGrupo(arrends, v), `${esc(v)} · ${fmtN(somaHa("Arrendamento", v), 0)} ha`)).join("")
+    : modo === "retiro" ? retiros.map(v => it(corGrupo(retiros, v), `Retiro ${esc(v)} · ${fmtN(somaHa("Retiro", v), 0)} ha`)).join("")
     : modo === "aplicacoes" ? (maxA ? AZUIS.map((c, i) => it(c, i === 0 ? "poucas" : i === 3 ? `até ${maxA}` : "")).join("") : "<span class='mudo'>Nenhuma aplicação no período.</span>")
     : modo === "monitoramento" ? (maxM ? LARANJAS.map((c, i) => it(c, i === 0 ? "poucos" : i === 3 ? `até ${maxM} registros` : "")).join("") : "<span class='mudo'>Nenhum monitoramento no período.</span>")
     : it("#2563eb", "Com lote agora") + it("#e2e8f0", "Livre");
@@ -1277,7 +1295,7 @@ function infoTalhao(p){
   const bloco = (titulo, rows, linha) => rows.length ? `<div class="info-b"><b>${titulo} (${rows.length})</b>${rows.slice(0, 12).map(r => `<div>${linha(r)}</div>`).join("")}${rows.length > 12 ? `<div class="mudo">e mais ${rows.length - 12}...</div>` : ""}</div>` : "";
   const lotes = d.lotes.filter(l => normNome(l.talhaoNome) === k);
   const html = `<div class="info-tit">${esc(n || "Área sem nome")}</div>
-    <div class="mudo">${[p.Retiro && "Retiro " + esc(p.Retiro), esc(p.Atividade || ""), p.Area != null && fmtN(p.Area, 2) + " ha"].filter(Boolean).join(" · ")}</div>
+    <div class="mudo">${[p.Arrendamento && esc(p.Arrendamento), p.Retiro && "Retiro " + esc(p.Retiro), esc(p.Atividade || ""), p.Area != null && fmtN(p.Area, 2) + " ha"].filter(Boolean).join(" · ")}</div>
     ${lotes.length ? `<div class="info-b"><b>Lotes agora</b>${lotes.map(l => `<div>${esc(l.nome)} · ${fmtN(l.quantidade, 0)} cab.${l.talhaoDesde ? " desde " + fmtData(l.talhaoDesde) : ""}</div>`).join("")}</div>` : ""}
     ${bloco("Aplicações", doT(d.apl), r => `${fmtData(r.data)} · ${esc(r.produtoNome)} · ${fmtN(r.qtdTotal)} ${esc(r.unidade || "")}`)}
     ${bloco("Receituários", doT(d.rec), r => `${fmtData(r.dataEmissao)} · nº ${esc(r.numero ?? "")} · ${esc((r.produtos || []).map(x => x.produtoNome).join(", "))}`)}

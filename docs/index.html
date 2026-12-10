@@ -561,9 +561,12 @@
     // cor por atividade, tolerante a maiúscula/acento/erro de digitação ("PAstagem", "Pstagem", "reserva"...)
     const corAtividade = (a) => {
       const t = String(a || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      if(t.includes("reserv") || t.includes("app") || t.includes("mata")) return "#15803d";
       if(t.includes("nativ")) return "#a3e635";
       if(t.startsWith("p") && t.includes("stag")) return "#3ddc84";
-      if(t.includes("reserv") || t.includes("app") || t.includes("mata")) return "#15803d";
+      if(t.includes("cordilh")) return "#0d9488";
+      if(t.includes("confin")) return "#a855f7";
+      if(t.includes("sede")) return "#94a3b8";
       if(t.includes("agric") || t.includes("lavoura")) return "#f2c200";
       return "#ffffff";
     };
@@ -626,7 +629,7 @@
               const nome = window.nomeTalhao(p);
               if (nome) layer.bindTooltip(String(nome), { permanent: true, direction: "center", className: "rotulo-talhao" });
               const area = p.Area != null ? Number(p.Area).toLocaleString("pt-BR") + " ha" : "";
-              layer.bindPopup(`<b>${nome ? "Talhão " + nome : "Área sem nome"}</b>${p.Retiro ? `<br>Retiro ${p.Retiro}` : ""}<br>${p.Atividade || ""}<br>${area}`);
+              layer.bindPopup(`<b>${nome ? "Talhão " + nome : "Área sem nome"}</b>${p.Retiro ? `<br>Retiro ${p.Retiro}` : ""}${p.Arrendamento ? `<br>Arrendamento: ${p.Arrendamento}` : ""}<br>${p.Atividade || ""}<br>${area}`);
             }
           }).addTo(mapa);
         }
