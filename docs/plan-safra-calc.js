@@ -1,108 +1,135 @@
 // Planejamento de Safra: cálculos de um cenário (sem acesso ao banco, só contas).
-// Fórmulas combinadas com o usuário; mudar aqui muda o painel, o protocolo e os relatórios.
+// Culturas principais (soja, milho safrinha) têm protocolo de insumos e parâmetros próprios;
+// as demais (silagem, toplage, sorgo, pasto…) entram com produtividade, preço e custo por hectare.
+// Um talhão pode ter uma cultura na 1ª safra e outra na 2ª, na mesma área.
 
-export const CULTURAS = ["Soja", "Milho silagem", "Milho toplage", "Sorgo", "Milheto", "Capim silagem", "Pasto"];
+export const PRINCIPAIS = ["Soja", "Milho safrinha"];
+export const CULTURAS = ["Soja", "Milho safrinha", "Milho silagem", "Milho toplage", "Sorgo", "Milheto", "Capim silagem", "Pasto"];
+export const ROTACAO = CULTURAS.filter(c => !PRINCIPAIS.includes(c));
 export const CATEGORIAS = ["Fertilizantes", "Sementes", "Herbicidas", "Inseticidas", "Fungicidas", "Foliares", "Adjuvantes", "Especialidades"];
 export const DEFENSIVOS = ["Herbicidas", "Inseticidas", "Fungicidas", "Foliares", "Adjuvantes", "Especialidades"];
-export const POSICIONAMENTOS = ["PL", "DES1", "DES2", "PRÉ", "POS1", "POS2", "FUN1", "FUN2", "FUN3", "FUN4", "VEG", "DCOL", "Dessecação de colheita", "TS"];
+export const POSICIONAMENTOS = ["PL", "TS", "DES1", "DES2", "PRÉ", "POS1", "POS2", "FUN1", "FUN2", "FUN3", "FUN4", "VEG", "DCOL", "Dessecação de colheita"];
 export const UNIDADES = ["L", "kg", "t", "bag", "sc", "dose", "kit"];
 
 const n = v => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
 export const normTxt = t => String(t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, "").toUpperCase();
-const ehSoja = u => normTxt(u.cultura) === "SOJA";
+export const ehPrincipal = c => PRINCIPAIS.some(p => normTxt(p) === normTxt(c));
+const chavePrincipal = c => PRINCIPAIS.find(p => normTxt(p) === normTxt(c));
+
+export const principalVazia = () => ({ preco: 0, prod: 0, manutencao: 0, maoObra: 0, protocolo: [] });
+
+// documento no formato antigo (só soja) → formato novo; não mexe no que já está no formato novo
+export function migrar(d){
+  if(!d) return d;
+  d.principais ||= {};
+  if(!d.principais.Soja && (d.protocolo || d.params?.precoSoja != null)){
+    const p = d.params || {};
+    d.principais.Soja = { preco: n(p.precoSoja), prod: n(p.prodMeta), manutencao: n(p.manutencao), maoObra: n(p.maoObra), protocolo: d.protocolo || [] };
+    d.params = { depreciacao: n(p.depreciacao), impostosPct: p.impostosPct ?? 2.05, perdasPct: p.perdasPct ?? 3 };
+  }
+  delete d.protocolo;
+  PRINCIPAIS.forEach(c => { d.principais[c] ||= principalVazia(); d.principais[c].protocolo ||= []; });
+  d.params ||= { depreciacao: 0, impostosPct: 2.05, perdasPct: 3 };
+  d.culturas ||= {};
+  d.usos ||= [];
+  return d;
+}
 
 // custo de uma linha do protocolo em R$/ha (sementes não entram aqui: são por talhão)
 export const custoLinhaHa = l => n(l.dose) * n(l.aplicacoes) * n(l.preco);
 
-// semente usada num talhão de soja: a da variedade do talhão; sem variedade, a primeira semente do protocolo
+// semente de um talhão: a da variedade; sem variedade, a primeira semente do protocolo
 export function sementeDoTalhao(protocolo, variedade){
   const sem = protocolo.filter(l => l.categoria === "Sementes");
   return (variedade && sem.find(l => normTxt(l.produto) === normTxt(variedade))) || sem[0] || null;
 }
 
-// d = { params, culturas, usos, protocolo }
-export function calcularFazenda(d){
-  const p = d.params || {}, usos = d.usos || [], proto = d.protocolo || [];
-  const preco = n(p.precoSoja), prod = n(p.prodMeta);
-  const areaSoja = usos.filter(ehSoja).reduce((s, u) => s + n(u.areaHa), 0);
-  const areaTotal = usos.reduce((s, u) => s + n(u.areaHa), 0);
-
-  // sementes por talhão
-  const sementes = {}; // produto -> { area, qtd, valor, linha }
-  let semSemente = 0;
-  usos.filter(ehSoja).forEach(u => {
-    const l = sementeDoTalhao(proto, u.variedade);
-    if(!l){ semSemente += n(u.areaHa); return; }
-    const s = sementes[l.produto] ||= { area: 0, qtd: 0, valor: 0, linha: l };
-    s.area += n(u.areaHa); s.qtd += n(u.areaHa) * n(l.dose); s.valor += n(u.areaHa) * n(l.dose) * n(l.preco);
+// plantios de cada cultura: [{ area, variedade, talhao, safra }]
+export function plantios(usos){
+  const m = {};
+  (usos || []).forEach(u => {
+    if(u.cultura) (m[u.cultura] ||= []).push({ area: n(u.areaHa), variedade: u.variedade, talhao: u.talhao, safra: 1 });
+    if(u.cultura2) (m[u.cultura2] ||= []).push({ area: n(u.areaHa), variedade: u.variedade2, talhao: u.talhao, safra: 2 });
   });
+  return m;
+}
 
-  // linhas do protocolo com custo
+// uma cultura principal: insumos pelo protocolo, custo direto, receita, margem
+export function calcularPrincipal(P, lista){
+  P ||= principalVazia();
+  const proto = P.protocolo || [], preco = n(P.preco), prod = n(P.prod);
+  const area = (lista || []).reduce((s, x) => s + x.area, 0);
+  const sementes = {}; let semSemente = 0;
+  (lista || []).forEach(x => {
+    const l = sementeDoTalhao(proto, x.variedade);
+    if(!l){ semSemente += x.area; return; }
+    const s = sementes[l.id || l.produto] ||= { area: 0, qtd: 0, valor: 0 };
+    s.area += x.area; s.qtd += x.area * n(l.dose); s.valor += x.area * n(l.dose) * n(l.preco);
+  });
   const linhas = proto.map(l => {
-    if(l.categoria === "Sementes"){
-      const s = sementes[l.produto];
-      const total = s && s.linha === l ? s.valor : 0, area = s && s.linha === l ? s.area : 0;
-      return { ...l, area, rha: areaSoja ? total / areaSoja : 0, total, volume: s && s.linha === l ? s.qtd : 0 };
-    }
+    if(l.categoria === "Sementes"){ const s = sementes[l.id || l.produto] || { area: 0, qtd: 0, valor: 0 }; return { ...l, area: s.area, rha: area ? s.valor / area : 0, total: s.valor, volume: s.qtd }; }
     const rha = custoLinhaHa(l);
-    return { ...l, area: areaSoja, rha, total: rha * areaSoja, volume: n(l.dose) * n(l.aplicacoes) * areaSoja };
+    return { ...l, area, rha, total: rha * area, volume: n(l.dose) * n(l.aplicacoes) * area };
   });
-  const porCat = {};
-  linhas.forEach(l => { const c = porCat[l.categoria] ||= { total: 0 }; c.total += l.total; });
-  Object.values(porCat).forEach(c => { c.rha = areaSoja ? c.total / areaSoja : 0; c.sc = preco ? c.rha / preco : 0; });
   const insumos = linhas.reduce((s, l) => s + l.total, 0);
-  const defensivos = DEFENSIVOS.reduce((s, c) => s + (porCat[c]?.total || 0), 0);
-  Object.values(porCat).forEach(c => { c.pct = insumos ? c.total / insumos : 0; });
+  const porCat = {};
+  linhas.forEach(l => { (porCat[l.categoria] ||= { total: 0 }).total += l.total; });
+  Object.values(porCat).forEach(c => { c.rha = area ? c.total / area : 0; c.sc = preco ? c.rha / preco : 0; c.pct = insumos ? c.total / insumos : 0; });
   linhas.forEach(l => { l.sc = preco ? l.rha / preco : 0; l.pct = insumos ? l.total / insumos : 0; });
+  const defensivos = DEFENSIVOS.reduce((s, c) => s + (porCat[c]?.total || 0), 0);
+  const insumosHa = area ? insumos / area : 0;
+  const manutencao = n(P.manutencao) * area, maoObra = n(P.maoObra) * area;
+  const custoDireto = insumos + manutencao + maoObra;
+  const custoDiretoHa = area ? custoDireto / area : 0;
+  const producao = area * prod, receita = producao * preco;
+  return { area, preco, prod, linhas, porCat, sementes, semSemente, insumos, insumosHa, insumosSc: preco ? insumosHa / preco : 0, defensivos,
+    manutencao, maoObra, custoDireto, custoDiretoHa, producao, receita, margem: receita - custoDireto,
+    margemPct: receita ? (receita - custoDireto) / receita : 0, custoSaca: producao ? custoDireto / producao : 0,
+    pontoEquilibrio: preco ? custoDiretoHa / preco : 0 };
+}
 
-  // soja
-  const insumosHa = areaSoja ? insumos / areaSoja : 0;
-  const operacao = (n(p.manutencao) + n(p.maoObra)) * areaSoja;
-  const custoDireto = insumos + operacao;
-  const custoDiretoHa = areaSoja ? custoDireto / areaSoja : 0;
-  const producao = areaSoja * prod;
-  const receitaSoja = producao * preco;
-  const soja = {
-    area: areaSoja, insumos, insumosHa, insumosSc: preco ? insumosHa / preco : 0, defensivos,
-    manutencao: n(p.manutencao) * areaSoja, maoObra: n(p.maoObra) * areaSoja,
-    custoDireto, custoDiretoHa, producao, receita: receitaSoja, margem: receitaSoja - custoDireto,
-    margemPct: receitaSoja ? (receitaSoja - custoDireto) / receitaSoja : 0,
-    custoSaca: producao ? custoDireto / producao : 0,
-    pontoEquilibrio: preco ? custoDiretoHa / preco : 0
-  };
-
-  // outras culturas (rotação)
-  const outras = {};
-  usos.filter(u => !ehSoja(u)).forEach(u => { outras[u.cultura] = (outras[u.cultura] || 0) + n(u.areaHa); });
-  const culturas = Object.entries(outras).map(([cultura, area]) => {
+// d = { params, principais, culturas, usos }
+export function calcularFazenda(d){
+  d = migrar(d);
+  const p = d.params || {};
+  const pl = plantios(d.usos);
+  const principais = {};
+  PRINCIPAIS.forEach(c => { const k = Object.keys(pl).find(x => normTxt(x) === normTxt(c)); principais[c] = calcularPrincipal(d.principais[c], k ? pl[k] : []); });
+  const culturas = Object.entries(pl).filter(([c]) => !ehPrincipal(c)).map(([cultura, lista]) => {
+    const area = lista.reduce((s, x) => s + x.area, 0);
     const c = (d.culturas || {})[cultura] || {};
     const entra = n(c.custoHa) !== 0 || n(c.preco) !== 0;
-    const custo = entra ? area * n(c.custoHa) : 0, producaoC = area * n(c.prod), receita = entra ? producaoC * n(c.preco) : 0;
+    const custo = entra ? area * n(c.custoHa) : 0, producao = area * n(c.prod), receita = entra ? producao * n(c.preco) : 0;
     return { cultura, area, entra, unidade: c.unidade || "", prod: n(c.prod), preco: n(c.preco), custoHa: n(c.custoHa),
-      custo, producao: producaoC, receita, lucro: receita - custo, consumoInterno: entra && n(c.preco) === 0,
-      custoUnidade: n(c.prod) ? n(c.custoHa) / n(c.prod) : 0 };
+      custo, producao, receita, lucro: receita - custo, consumoInterno: entra && n(c.preco) === 0, custoUnidade: n(c.prod) ? n(c.custoHa) / n(c.prod) : 0 };
   });
+  const custoPrincipais = Object.values(principais).reduce((s, r) => s + r.custoDireto, 0);
+  const receitaPrincipais = Object.values(principais).reduce((s, r) => s + r.receita, 0);
   const custoOutras = culturas.reduce((s, c) => s + c.custo, 0);
   const receitaOutras = culturas.reduce((s, c) => s + c.receita, 0);
-
-  const receitaTotal = receitaSoja + receitaOutras;
+  const receitaTotal = receitaPrincipais + receitaOutras;
   const impostos = receitaTotal * n(p.impostosPct ?? 2.05) / 100;
   const depreciacao = n(p.depreciacao);
-  const resultado = receitaTotal - custoDireto - custoOutras - impostos - depreciacao;
-  return { areaTotal, soja, culturas, linhas, porCat, sementes, semSemente, receitaTotal, custoOutras, receitaOutras,
-    impostos, depreciacao, resultado, resultadoHa: areaTotal ? resultado / areaTotal : 0 };
+  const resultado = receitaTotal - custoPrincipais - custoOutras - impostos - depreciacao;
+  const areaTotal = (d.usos || []).reduce((s, u) => s + n(u.areaHa), 0); // área física: a 2ª safra usa a mesma área
+  const area2 = (d.usos || []).filter(u => u.cultura2).reduce((s, u) => s + n(u.areaHa), 0);
+  return { areaTotal, area2, principais, culturas, custoPrincipais, receitaPrincipais, custoOutras, receitaOutras,
+    receitaTotal, impostos, depreciacao, resultado, resultadoHa: areaTotal ? resultado / areaTotal : 0 };
 }
 
 // soma de várias fazendas (consolidado do cenário)
 export function consolidar(lista){
-  const s = k => lista.reduce((a, r) => a + (r ? k(r) : 0), 0);
-  const area = s(r => r.soja.area), producao = s(r => r.soja.producao), receita = s(r => r.soja.receita), custoDireto = s(r => r.soja.custoDireto), insumos = s(r => r.soja.insumos);
-  const preco = producao ? receita / producao : 0;
-  return {
-    soja: { area, producao, receita, custoDireto, insumos, insumosHa: area ? insumos / area : 0, insumosSc: area && preco ? insumos / area / preco : 0,
-      margem: receita - custoDireto, margemPct: receita ? (receita - custoDireto) / receita : 0,
-      custoSaca: producao ? custoDireto / producao : 0, pontoEquilibrio: area && preco ? custoDireto / area / preco : 0, preco },
-    areaTotal: s(r => r.areaTotal), receitaTotal: s(r => r.receitaTotal), custoOutras: s(r => r.custoOutras),
-    impostos: s(r => r.impostos), depreciacao: s(r => r.depreciacao), resultado: s(r => r.resultado)
-  };
+  lista = lista.filter(Boolean);
+  const s = f => lista.reduce((a, r) => a + f(r), 0);
+  const principais = {};
+  PRINCIPAIS.forEach(c => {
+    const g = k => s(r => r.principais[c][k]);
+    const area = g("area"), producao = g("producao"), receita = g("receita"), custoDireto = g("custoDireto"), insumos = g("insumos");
+    const preco = producao ? receita / producao : 0;
+    principais[c] = { area, producao, receita, custoDireto, insumos, preco, insumosHa: area ? insumos / area : 0, insumosSc: area && preco ? insumos / area / preco : 0,
+      custoDiretoHa: area ? custoDireto / area : 0, margem: receita - custoDireto, margemPct: receita ? (receita - custoDireto) / receita : 0,
+      custoSaca: producao ? custoDireto / producao : 0, pontoEquilibrio: area && preco ? custoDireto / area / preco : 0 };
+  });
+  return { principais, areaTotal: s(r => r.areaTotal), area2: s(r => r.area2), receitaTotal: s(r => r.receitaTotal), custoOutras: s(r => r.custoOutras),
+    impostos: s(r => r.impostos), depreciacao: s(r => r.depreciacao), resultado: s(r => r.resultado), culturas: [] };
 }

@@ -2,11 +2,11 @@
 // Dados: planSafras/{safra} · planSafras/{safra}/cenarios/{cenário} · .../cenarios/{cenário}/fazendas/{fazenda}
 import { collection, getDocs, doc, getDoc, setDoc, deleteDoc, writeBatch, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { CULTURAS, CATEGORIAS, DEFENSIVOS, POSICIONAMENTOS, UNIDADES, calcularFazenda, consolidar, normTxt } from "./plan-safra-calc.js";
+import { CULTURAS, PRINCIPAIS, ROTACAO, CATEGORIAS, DEFENSIVOS, POSICIONAMENTOS, UNIDADES, calcularFazenda, consolidar, normTxt, migrar, ehPrincipal, principalVazia } from "./plan-safra-calc.js?v=2";
 
 let C = null;          // contexto do escritório (db, fazendas, permissões)
 let EL = null;         // contêiner da tela
-const S = { safras: [], safraId: null, cenarios: [], cenId: null, docs: {}, aba: "painel", fid: null, catalogo: [], talhoesApp: {}, undo: [], filtroCat: "", busca: "", buscaTal: "", metrica: "resultado", ordem: null };
+const S = { safras: [], safraId: null, cenarios: [], cenId: null, docs: {}, aba: "painel", fid: null, catalogo: [], talhoesApp: {}, undo: [], filtroCat: "", busca: "", buscaTal: "", metrica: "resultado", ordem: null, cultP: "Soja", cultComp: "Soja", ver2: null };
 let grafPainel = null;
 
 // ---------- formatação ----------
@@ -17,7 +17,11 @@ const fR = v => num(v).toLocaleString("pt-BR", { style: "currency", currency: "B
 const fR0 = v => num(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const fPct = v => (num(v) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
 const fIn = v => v == null || v === "" ? "" : num(v).toLocaleString("pt-BR", { maximumFractionDigits: 4 }); // valor dentro de célula editável
-const parse = s => { s = String(s ?? "").trim().replace(/\s|R\$|%/g, ""); if(!s) return 0; if(s.includes(",")) s = s.replace(/\./g, "").replace(",", "."); const x = Number(s); return Number.isFinite(x) ? x : 0; };
+// número digitado no padrão brasileiro: "1.234,56", "0,048", "3.000" (= três mil) ou "0.048"
+const parse = s => { s = String(s ?? "").trim().replace(/\s|R\$|%/g, ""); if(!s) return 0;
+  if(s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  else if(/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+  const x = Number(s); return Number.isFinite(x) ? x : 0; };
 const novoId = () => Math.random().toString(36).slice(2, 10);
 const nomeFaz = fid => C.FAZENDAS[fid] || fid;
 const curtoFaz = fid => nomeFaz(fid).replace(/^Fazenda\s+/, "");
@@ -53,7 +57,7 @@ function antesDeMudar(cenId, fid){
 async function desfazer(){
   const u = S.undo.pop(); if(!u) return;
   const d = JSON.parse(u.json);
-  if(d){ (S.docs[u.cenId] ||= {})[u.fid] = d; agendarSalvar(u.cenId, u.fid); }
+  if(d){ (S.docs[u.cenId] ||= {})[u.fid] = migrar(d); agendarSalvar(u.cenId, u.fid); }
   else { delete S.docs[u.cenId]?.[u.fid]; try{ await deleteDoc(refFaz(S.safraId, u.cenId, u.fid)); }catch(e){ C.alertaErro(e); } }
   desenharAba();
 }
@@ -72,7 +76,7 @@ async function carregarCenarios(){
   S.cenarios.sort((a, b) => num(a.ordem) - num(b.ordem) || String(a.nome).localeCompare(String(b.nome)));
   // cada fazenda é lida sozinha: um gestor só enxerga as fazendas dele
   await Promise.all(S.cenarios.flatMap(c => C.fazendasPermitidas.map(async f => {
-    try{ const d = await getDoc(refFaz(S.safraId, c.id, f)); if(d.exists()){ const v = d.data(); delete v.atualizadoEm; (S.docs[c.id] ||= {})[f] = v; } }catch(e){}
+    try{ const d = await getDoc(refFaz(S.safraId, c.id, f)); if(d.exists()){ const v = migrar(d.data()); delete v.atualizadoEm; (S.docs[c.id] ||= {})[f] = v; } }catch(e){}
   })));
   if(!S.cenarios.find(c => c.id === S.cenId)) S.cenId = S.cenarios[0]?.id || null;
   const fids = fidsCen(); if(!fids.includes(S.fid)) S.fid = fids[0] || null;
@@ -265,104 +269,130 @@ function ligarSeletor(corpo){
   };
 }
 function docVazio(){
-  return { params: { precoSoja: 0, prodMeta: 0, manutencao: 0, maoObra: 0, depreciacao: 0, impostosPct: 2.05, perdasPct: 3 },
-    culturas: Object.fromEntries(CULTURAS.slice(1).map(c => [c, { unidade: c === "Sorgo" || c === "Milheto" ? "sc" : c === "Pasto" ? "ha" : "t", prod: 0, preco: 0, custoHa: 0 }])),
-    usos: [], protocolo: [] };
+  return migrar({ params: { depreciacao: 0, impostosPct: 2.05, perdasPct: 3 },
+    principais: Object.fromEntries(PRINCIPAIS.map(c => [c, principalVazia()])),
+    culturas: Object.fromEntries(ROTACAO.map(c => [c, { unidade: c === "Sorgo" || c === "Milheto" ? "sc" : c === "Pasto" ? "ha" : "t", prod: 0, preco: 0, custoHa: 0 }])),
+    usos: [] });
 }
 
 // ============================ PAINEL ============================
+const cultCurta = c => c === "Milho safrinha" ? "Milho safrinha" : c;
+function blocoPrincipal(c, x, mostrarNome){
+  if(!x.area) return "";
+  return `${mostrarNome ? `<div class="lin" style="border:none;padding-top:8px"><b>${esc(cultCurta(c))}</b><b>${fN(x.area)} ha</b></div>` : `<div class="lin"><span>Área de ${esc(c.toLowerCase())}</span><b>${fN(x.area)} ha</b></div>`}
+    <div class="lin"><span>Insumos</span><b>${fR(x.insumosHa)}/ha · ${fN(x.insumosSc, 1, 1)} sc/ha</b></div>
+    <div class="lin"><span>Custo direto por saca</span><b>${fR(x.custoSaca)}</b></div>
+    <div class="lin"><span>Ponto de equilíbrio</span><b>${fN(x.pontoEquilibrio, 1, 1)} sc/ha</b></div>
+    <div class="lin"><span>Margem direta</span><b class="${x.margem >= 0 ? "pos" : "neg"}">${fR0(x.margem)} (${fPct(x.margemPct)})</b></div>`;
+}
 function desenharPainel(corpo){
   const fids = fidsCen();
   if(!fids.length){ corpo.innerHTML = seletorFazendas() + "<div class='vazio'>Nenhuma fazenda neste cenário ainda.</div>"; return ligarSeletor(corpo); }
   const res = Object.fromEntries(fids.map(f => [f, calcularFazenda(docsCen()[f])]));
   const tot = consolidar(Object.values(res));
-  const preco = f => num(docsCen()[f].params?.precoSoja);
-  const card = (titulo, r, extra) => `<div class="ps-card"><h4><span>${esc(titulo)}</span><small class="mudo">${fN(r.areaTotal, 0)} ha</small></h4>
-    <div class="lin"><span>Área de soja</span><b>${fN(r.soja.area)} ha</b></div>
-    <div class="lin"><span>Insumos</span><b>${fR(r.soja.insumosHa)}/ha · ${fN(r.soja.insumosSc, 1, 1)} sc/ha</b></div>
-    <div class="lin"><span>Custo direto por saca</span><b>${fR(r.soja.custoSaca)}</b></div>
-    <div class="lin"><span>Ponto de equilíbrio</span><b>${fN(r.soja.pontoEquilibrio, 1, 1)} sc/ha</b></div>
-    <div class="lin"><span>Margem direta da soja</span><b class="${r.soja.margem >= 0 ? "pos" : "neg"}">${fR0(r.soja.margem)} (${fPct(r.soja.margemPct)})</b></div>
+  const ativas = PRINCIPAIS.filter(c => fids.some(f => res[f].principais[c].area));
+  if(!ativas.includes(S.cultComp)) S.cultComp = ativas[0] || "Soja";
+  const varias = ativas.length > 1;
+  const card = (titulo, r, extra) => `<div class="ps-card"><h4><span>${esc(titulo)}</span><small class="mudo">${fN(r.areaTotal, 0)} ha${r.area2 ? ` · ${fN(r.area2, 0)} ha na 2ª safra` : ""}</small></h4>
+    ${PRINCIPAIS.map(c => blocoPrincipal(c, r.principais[c], varias)).join("") || ""}
     ${extra || ""}
     <div class="res ${r.resultado >= 0 ? "pos" : "neg"}">${fR0(r.resultado)}</div><div class="mudo" style="font-size:12px">Resultado final (após outras culturas, impostos e depreciação)</div></div>`;
   const outrasTxt = r => r.culturas.filter(c => c.entra).map(c => `<div class="lin"><span>${esc(c.cultura)} (${fN(c.area, 0)} ha)</span><b>${c.consumoInterno ? `${fR(c.custoUnidade)}/${esc(c.unidade)}` : fR0(c.lucro)}</b></div>`).join("");
+  const metricas = [["resultado", "Resultado final (R$)"]].concat(ativas.flatMap(c => [[`margem|${c}`, `Margem direta — ${c} (R$)`], [`custoDiretoHa|${c}`, `Custo direto — ${c} (R$/ha)`], [`insumosHa|${c}`, `Insumos — ${c} (R$/ha)`], [`custoSaca|${c}`, `Custo por saca — ${c} (R$/sc)`], [`area|${c}`, `Área — ${c} (ha)`]]));
+  if(!metricas.find(m => m[0] === S.metrica)) S.metrica = "resultado";
   corpo.innerHTML = `
     <div class="ps-cards">${fids.map(f => card(nomeFaz(f), res[f], outrasTxt(res[f]))).join("")}${fids.length > 1 ? card("Consolidado", tot) : ""}</div>
     <div class="painel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
       <h3>Comparativo entre cenários</h3>
-      <select id="psMetrica">${[["resultado", "Resultado final (R$)"], ["margem", "Margem direta da soja (R$)"], ["custoHa", "Custo direto da soja (R$/ha)"], ["insumosHa", "Insumos (R$/ha)"], ["custoSaca", "Custo direto por saca (R$/sc)"], ["areaSoja", "Área de soja (ha)"]].map(([k, t]) => `<option value="${k}"${k === S.metrica ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+      <select id="psMetrica">${metricas.map(([k, t]) => `<option value="${k}"${k === S.metrica ? " selected" : ""}>${t}</option>`).join("")}</select></div>
       <div class="grafico" style="height:300px"><canvas id="psGraf"></canvas></div></div>
-    <div class="painel"><h3>Comparativo de custos de insumos — ${esc(cenAtual().nome)}</h3>${tabelaComparativo(fids, res, preco)}</div>
+    ${ativas.length ? `<div class="painel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <h3>Comparativo de custos de insumos — ${esc(S.cultComp)} · ${esc(cenAtual().nome)}</h3>
+      ${varias ? `<div class="ps-faz" style="margin:0">${ativas.map(c => `<button data-comp="${esc(c)}" class="${c === S.cultComp ? "on" : ""}">${esc(c)}</button>`).join("")}</div>` : ""}</div>
+      ${tabelaComparativo(fids.filter(f => res[f].principais[S.cultComp].area), res, S.cultComp)}</div>` : ""}
     <div class="painel"><h3>Resultado por cultura — ${esc(cenAtual().nome)}</h3>${tabelaCulturas(fids, res)}</div>`;
   corpo.querySelector("#psMetrica").onchange = e => { S.metrica = e.target.value; graficoCenarios(); };
+  corpo.querySelectorAll("[data-comp]").forEach(b => b.onclick = () => { S.cultComp = b.dataset.comp; desenharPainel(corpo); });
   graficoCenarios();
 }
 function graficoCenarios(){
   if(grafPainel){ grafPainel.destroy(); grafPainel = null; }
   const todos = [...new Set(S.cenarios.flatMap(c => fidsCen(c.id)))].sort((a, b) => nomeFaz(a).localeCompare(nomeFaz(b), "pt-BR"));
-  const met = { resultado: r => r.resultado, margem: r => r.soja.margem, custoHa: r => r.soja.custoDiretoHa ?? (r.soja.area ? r.soja.custoDireto / r.soja.area : 0),
-    insumosHa: r => r.soja.insumosHa, custoSaca: r => r.soja.custoSaca, areaSoja: r => r.soja.area }[S.metrica];
-  const somaveis = ["resultado", "margem", "areaSoja"].includes(S.metrica);
+  const [mk, mc] = S.metrica.split("|");
+  const met = r => mk === "resultado" ? r.resultado : r.principais[mc][mk];
+  const somaveis = ["resultado", "margem", "area"].includes(mk);
   const labels = todos.map(curtoFaz).concat(todos.length > 1 ? ["Total"] : []);
   const CORES = ["#0369A1", "#F59E0B", "#15803D", "#7C3AED", "#BE123C"];
   const datasets = S.cenarios.map((c, i) => {
     const rs = todos.map(f => docsCen(c.id)[f] ? calcularFazenda(docsCen(c.id)[f]) : null);
-    const tot = consolidar(rs.filter(Boolean));
-    const totV = somaveis ? rs.reduce((s, r) => s + (r ? met(r) : 0), 0) : met({ ...tot, soja: { ...tot.soja, custoDiretoHa: tot.soja.area ? tot.soja.custoDireto / tot.soja.area : 0 } });
+    const totV = somaveis ? rs.reduce((s, r) => s + (r ? met(r) : 0), 0) : met(consolidar(rs));
     return { label: c.nome, data: rs.map(r => r ? Math.round(met(r) * 100) / 100 : null).concat(todos.length > 1 ? [Math.round(totV * 100) / 100] : []), backgroundColor: CORES[i % CORES.length], borderRadius: 4, maxBarThickness: 46 };
   });
-  const moeda = !["areaSoja"].includes(S.metrica);
+  const moeda = mk !== "area";
   try{
     grafPainel = new Chart(EL.querySelector("#psGraf"), { type: "bar", data: { labels, datasets },
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${moeda ? fR(c.raw) : fN(c.raw) + " ha"}` } } },
         scales: { y: { ticks: { callback: v => moeda ? fR0(v) : fN(v, 0) } }, x: { grid: { display: false } } } } });
   }catch(e){}
 }
-function tabelaComparativo(fids, res, preco){
+function tabelaComparativo(fids, res, cult){
+  if(!fids.length) return "<div class='vazio'>Nenhuma fazenda com essa cultura neste cenário.</div>";
+  const x = f => res[f].principais[cult];
   const grupos = fids.map(f => `<th class="grp" colspan="4">${esc(curtoFaz(f))}</th>`).join("");
   const sub = fids.map(() => `<th class="num">Total (R$)</th><th class="num">R$/ha</th><th class="num">sc/ha</th><th class="num">%</th>`).join("");
-  const val = (f, total, base) => { const a = res[f].soja.area; const rha = a ? total / a : 0; return `<td class="num">${fR(total)}</td><td class="num">${fR(rha)}</td><td class="num">${fN(preco(f) ? rha / preco(f) : 0, 1, 1)}</td><td class="num">${fPct(base ? total / base : 0)}</td>`; };
-  const cat = (f, c) => res[f].porCat[c]?.total || 0;
+  const val = (f, total, base) => { const a = x(f).area, pr = x(f).preco; const rha = a ? total / a : 0; return `<td class="num">${fR(total)}</td><td class="num">${fR(rha)}</td><td class="num">${fN(pr ? rha / pr : 0, 1, 1)}</td><td class="num">${fPct(base ? total / base : 0)}</td>`; };
+  const cat = (f, c) => x(f).porCat[c]?.total || 0;
   const def = f => DEFENSIVOS.reduce((s, c) => s + cat(f, c), 0);
   const linha = (rot, fv, base, cls) => `<tr class="${cls || ""}"><td>${rot}</td>${fids.map(f => val(f, fv(f), base(f))).join("")}</tr>`;
   return `<div class="tab-wrap" style="max-height:none"><table class="ps"><thead><tr><th>Insumos</th>${grupos}</tr><tr><th></th>${sub}</tr></thead><tbody>
-    ${linha("Fertilizantes", f => cat(f, "Fertilizantes"), f => res[f].soja.insumos)}
-    ${linha("Sementes", f => cat(f, "Sementes"), f => res[f].soja.insumos)}
-    ${linha("Defensivos", def, f => res[f].soja.insumos)}
-    ${linha("Total insumos", f => res[f].soja.insumos, f => res[f].soja.insumos, "sub")}
+    ${linha("Fertilizantes", f => cat(f, "Fertilizantes"), f => x(f).insumos)}
+    ${linha("Sementes", f => cat(f, "Sementes"), f => x(f).insumos)}
+    ${linha("Defensivos", def, f => x(f).insumos)}
+    ${linha("Total insumos", f => x(f).insumos, f => x(f).insumos, "sub")}
     <tr class="cat"><td colspan="${1 + fids.length * 4}">Defensivos</td></tr>
     ${DEFENSIVOS.map(c => linha(c, f => cat(f, c), def)).join("")}
     ${linha("Total defensivos", def, def, "sub")}
-  </tbody></table></div><div class="ps-nota">R$/ha = total ÷ área de soja · sc/ha = R$/ha ÷ preço da soja da fazenda · % = participação no total de insumos (ou no total de defensivos).</div>`;
+  </tbody></table></div><div class="ps-nota">R$/ha = total ÷ área da cultura · sc/ha = R$/ha ÷ preço da cultura na fazenda · % = participação no total de insumos (ou no total de defensivos).</div>`;
 }
 function tabelaCulturas(fids, res){
   const rows = fids.map(f => {
-    const r = res[f], p = docsCen()[f].params || {};
-    const ls = [`<tr><td>${esc(curtoFaz(f))}</td><td>Soja</td><td class="num">${fN(r.soja.area)}</td><td class="num">${fN(p.prodMeta, 1, 0)} sc/ha</td><td class="num">${fR(p.precoSoja)}/sc</td><td class="num">${fR0(r.soja.receita)}</td><td class="num">${fR0(r.soja.custoDireto)}</td><td class="num ${r.soja.margem >= 0 ? "pos" : "neg"}">${fR0(r.soja.margem)}</td><td class="num">${fN(r.soja.producao, 0)} sc</td><td class="num">${fR(r.soja.custoSaca)}/sc</td></tr>`]
-      .concat(r.culturas.map(c => `<tr><td></td><td>${esc(c.cultura)}${c.entra ? "" : " <small class='mudo'>(fora da conta)</small>"}</td><td class="num">${fN(c.area)}</td><td class="num">${c.entra ? fN(c.prod, 1, 0) + " " + esc(c.unidade) + "/ha" : ""}</td><td class="num">${c.entra ? (c.preco ? fR(c.preco) + "/" + esc(c.unidade) : "consumo interno") : ""}</td><td class="num">${c.entra ? fR0(c.receita) : ""}</td><td class="num">${c.entra ? fR0(c.custo) : ""}</td><td class="num ${c.lucro >= 0 ? "pos" : "neg"}">${c.entra ? fR0(c.lucro) : ""}</td><td class="num">${c.entra ? fN(c.producao, 0) + " " + esc(c.unidade) : ""}</td><td class="num">${c.entra && c.prod ? fR(c.custoUnidade) + "/" + esc(c.unidade) : ""}</td></tr>`));
-    ls.push(`<tr class="sub"><td></td><td>Impostos (${fN(p.impostosPct ?? 2.05, 2, 0)}%) e depreciação</td><td></td><td></td><td></td><td></td><td class="num">${fR0(r.impostos + r.depreciacao)}</td><td></td><td></td><td></td></tr>`);
-    ls.push(`<tr class="sub"><td></td><td>Resultado final</td><td class="num">${fN(r.areaTotal)}</td><td></td><td></td><td class="num">${fR0(r.receitaTotal)}</td><td class="num">${fR0(r.soja.custoDireto + r.custoOutras + r.impostos + r.depreciacao)}</td><td class="num ${r.resultado >= 0 ? "pos" : "neg"}">${fR0(r.resultado)}</td><td></td><td class="num">${fR(r.resultadoHa)}/ha</td></tr>`);
+    const r = res[f], d = docsCen()[f], p = d.params || {};
+    let primeira = true; const nomeF = () => { const t = primeira ? esc(curtoFaz(f)) : ""; primeira = false; return t; };
+    const ls = PRINCIPAIS.filter(c => r.principais[c].area).map(c => { const x = r.principais[c];
+      return `<tr><td>${nomeF()}</td><td>${esc(c)}</td><td class="num">${fN(x.area)}</td><td class="num">${fN(x.prod, 1, 0)} sc/ha</td><td class="num">${fR(x.preco)}/sc</td><td class="num">${fR0(x.receita)}</td><td class="num">${fR0(x.custoDireto)}</td><td class="num ${x.margem >= 0 ? "pos" : "neg"}">${fR0(x.margem)}</td><td class="num">${fN(x.producao, 0)} sc</td><td class="num">${fR(x.custoSaca)}/sc</td></tr>`; })
+      .concat(r.culturas.map(c => `<tr><td>${nomeF()}</td><td>${esc(c.cultura)}${c.entra ? "" : " <small class='mudo'>(fora da conta)</small>"}</td><td class="num">${fN(c.area)}</td><td class="num">${c.entra ? fN(c.prod, 1, 0) + " " + esc(c.unidade) + "/ha" : ""}</td><td class="num">${c.entra ? (c.preco ? fR(c.preco) + "/" + esc(c.unidade) : "consumo interno") : ""}</td><td class="num">${c.entra ? fR0(c.receita) : ""}</td><td class="num">${c.entra ? fR0(c.custo) : ""}</td><td class="num ${c.lucro >= 0 ? "pos" : "neg"}">${c.entra ? fR0(c.lucro) : ""}</td><td class="num">${c.entra ? fN(c.producao, 0) + " " + esc(c.unidade) : ""}</td><td class="num">${c.entra && c.prod ? fR(c.custoUnidade) + "/" + esc(c.unidade) : ""}</td></tr>`));
+    ls.push(`<tr class="sub"><td>${nomeF()}</td><td>Impostos (${fN(p.impostosPct ?? 2.05, 2, 0)}%) e depreciação</td><td></td><td></td><td></td><td></td><td class="num">${fR0(r.impostos + r.depreciacao)}</td><td></td><td></td><td></td></tr>`);
+    ls.push(`<tr class="sub"><td></td><td>Resultado final</td><td class="num">${fN(r.areaTotal)}</td><td></td><td></td><td class="num">${fR0(r.receitaTotal)}</td><td class="num">${fR0(r.custoPrincipais + r.custoOutras + r.impostos + r.depreciacao)}</td><td class="num ${r.resultado >= 0 ? "pos" : "neg"}">${fR0(r.resultado)}</td><td></td><td class="num">${fR(r.resultadoHa)}/ha</td></tr>`);
     return ls.join("");
   }).join("");
   return `<div class="tab-wrap" style="max-height:none"><table class="ps"><thead><tr><th>Fazenda</th><th>Cultura</th><th class="num">Área (ha)</th><th class="num">Produtividade</th><th class="num">Preço</th><th class="num">Receita</th><th class="num">Custo</th><th class="num">Lucro</th><th class="num">Produção</th><th class="num">Custo unitário</th></tr></thead><tbody>${rows}</tbody></table></div>
-  <div class="ps-nota">Custo da soja = insumos + manutenção + mão de obra (sem depreciação). Culturas com custo e preço zerados (ex.: pasto) ficam fora da conta. Consumo interno mostra o custo por unidade produzida.</div>`;
+  <div class="ps-nota">Custo da soja e do milho safrinha = insumos + manutenção + mão de obra (sem depreciação). Culturas com custo e preço zerados (ex.: pasto) ficam fora da conta. Consumo interno mostra o custo por unidade produzida. Resultado por hectare usa a área física (a 2ª safra não soma área).</div>`;
 }
 
 // ============================ PARÂMETROS ============================
-const PARAMS = [["precoSoja", "Preço soja (R$/sc)", 2], ["prodMeta", "Produt. meta (sc/ha)", 1], ["manutencao", "Manutenção (R$/ha)", 2], ["maoObra", "Mão de obra (R$/ha)", 2], ["depreciacao", "Depreciação safra (R$)", 2], ["impostosPct", "Impostos (%)", 2], ["perdasPct", "Perdas compras (%)", 1]];
+const PARAMS = [["depreciacao", "Depreciação da safra (R$)"], ["impostosPct", "Impostos s/ receita (%)"], ["perdasPct", "Perdas nas compras (%)"]];
+const PARAMS_P = [["preco", "Preço (R$/sc)"], ["prod", "Produtividade meta (sc/ha)"], ["manutencao", "Manutenção de campo (R$/ha)"], ["maoObra", "Mão de obra (R$/ha)"]];
 function desenharParametros(corpo){
   const fids = fidsCen();
+  const ed = f => podeEditar(f) ? "" : " disabled";
   corpo.innerHTML = seletorFazendas() + (fids.length ? `
-    <div class="painel"><h3>Parâmetros por fazenda — ${esc(cenAtual().nome)}</h3><div class="tab-wrap" style="max-height:none"><table class="ps"><thead><tr><th>Fazenda</th>${PARAMS.map(([, t]) => `<th class="num">${t}</th>`).join("")}</tr></thead><tbody>
-      ${fids.map(f => `<tr><td><b>${esc(nomeFaz(f))}</b></td>${PARAMS.map(([k]) => `<td class="num"><input class="cel n" data-par="${f}|${k}" value="${fIn(docsCen()[f].params?.[k])}"${podeEditar(f) ? "" : " disabled"}></td>`).join("")}</tr>`).join("")}
-    </tbody></table></div><div class="ps-nota">Os valores são deste cenário. Para comparar cenários com parâmetros diferentes, mude aqui depois de duplicar.</div></div>
+    <div class="painel"><h3>Culturas principais — ${esc(cenAtual().nome)}</h3><div class="tab-wrap" style="max-height:none"><table class="ps"><thead><tr><th>Fazenda</th><th>Cultura</th>${PARAMS_P.map(([, t]) => `<th class="num">${t}</th>`).join("")}</tr></thead><tbody>
+      ${fids.map(f => PRINCIPAIS.map((c, i) => `<tr><td>${i ? "" : `<b>${esc(nomeFaz(f))}</b>`}</td><td>${esc(c)}</td>${PARAMS_P.map(([k]) => `<td class="num"><input class="cel n" data-pp="${f}|${c}|${k}" value="${fIn(docsCen()[f].principais[c]?.[k])}"${ed(f)}></td>`).join("")}</tr>`).join("")).join("")}
+    </tbody></table></div><div class="ps-nota">Cada cultura principal tem o próprio protocolo de insumos (aba Protocolo). O milho safrinha entra como 2ª safra do talhão, na aba Talhões e uso.</div></div>
+    <div class="painel"><h3>Parâmetros gerais por fazenda — ${esc(cenAtual().nome)}</h3><div class="tab-wrap" style="max-height:none"><table class="ps"><thead><tr><th>Fazenda</th>${PARAMS.map(([, t]) => `<th class="num">${t}</th>`).join("")}</tr></thead><tbody>
+      ${fids.map(f => `<tr><td><b>${esc(nomeFaz(f))}</b></td>${PARAMS.map(([k]) => `<td class="num"><input class="cel n" style="width:120px" data-par="${f}|${k}" value="${fIn(docsCen()[f].params?.[k])}"${ed(f)}></td>`).join("")}</tr>`).join("")}
+    </tbody></table></div><div class="ps-nota">Valores deste cenário. Para comparar cenários com parâmetros diferentes, mude aqui depois de duplicar.</div></div>
     <div class="painel"><h3>Culturas de rotação — ${esc(curtoFaz(S.fid))}</h3><div class="tab-wrap" style="max-height:none"><table class="ps"><thead><tr><th>Cultura</th><th>Unidade</th><th class="num">Produtividade/ha</th><th class="num">Preço (R$/un.)</th><th class="num">Custo direto (R$/ha)</th><th>Situação</th></tr></thead><tbody>
-      ${CULTURAS.slice(1).map(c => { const v = dadoAtual().culturas?.[c] || {}; const ed = podeEditar(S.fid) ? "" : " disabled";
-        return `<tr><td><b>${c}</b></td><td><select class="cel" data-cul="${c}|unidade"${ed}>${["sc", "t", "ha"].map(u => `<option${u === (v.unidade || "t") ? " selected" : ""}>${u}</option>`).join("")}</select></td>
-          <td class="num"><input class="cel n" data-cul="${c}|prod" value="${fIn(v.prod)}"${ed}></td><td class="num"><input class="cel n" data-cul="${c}|preco" value="${fIn(v.preco)}"${ed}></td>
-          <td class="num"><input class="cel n" data-cul="${c}|custoHa" value="${fIn(v.custoHa)}"${ed}></td><td data-sit="${c}">${situacaoCultura(v)}</td></tr>`; }).join("")}
+      ${ROTACAO.map(c => { const v = dadoAtual().culturas?.[c] || {}; const e = ed(S.fid);
+        return `<tr><td><b>${c}</b></td><td><select class="cel un" data-cul="${c}|unidade"${e}>${["sc", "t", "ha"].map(u => `<option${u === (v.unidade || "t") ? " selected" : ""}>${u}</option>`).join("")}</select></td>
+          <td class="num"><input class="cel n" data-cul="${c}|prod" value="${fIn(v.prod)}"${e}></td><td class="num"><input class="cel n" data-cul="${c}|preco" value="${fIn(v.preco)}"${e}></td>
+          <td class="num"><input class="cel n" data-cul="${c}|custoHa" value="${fIn(v.custoHa)}"${e}></td><td data-sit="${c}">${situacaoCultura(v)}</td></tr>`; }).join("")}
     </tbody></table></div><div class="ps-nota">Preço 0 = consumo interno (entra só o custo). Custo e preço 0 = fica fora da conta (ex.: pasto).</div></div>` : "<div class='vazio'>Nenhuma fazenda neste cenário ainda.</div>");
   ligarSeletor(corpo);
+  corpo.querySelectorAll("[data-pp]").forEach(i => i.onchange = () => {
+    const [f, c, k] = i.dataset.pp.split("|"); antesDeMudar(S.cenId, f);
+    const P = docsCen()[f].principais[c] ||= principalVazia(); P[k] = parse(i.value); i.value = fIn(P[k]); agendarSalvar(S.cenId, f);
+  });
   corpo.querySelectorAll("[data-par]").forEach(i => i.onchange = () => {
     const [f, k] = i.dataset.par.split("|"); antesDeMudar(S.cenId, f);
     (docsCen()[f].params ||= {})[k] = parse(i.value); i.value = fIn(docsCen()[f].params[k]); agendarSalvar(S.cenId, f);
@@ -377,29 +407,36 @@ function desenharParametros(corpo){
 const situacaoCultura = v => !num(v.custoHa) && !num(v.preco) ? "<span class='tag'>fora da conta</span>" : !num(v.preco) ? "<span class='tag pend'>consumo interno</span>" : "<span class='tag ok'>venda</span>";
 
 // ============================ TALHÕES E USO ============================
+const sementesDe = (cid, f, cultura) => ehPrincipal(cultura) ? (docsCen(cid)[f].principais[PRINCIPAIS.find(p => normTxt(p) === normTxt(cultura))]?.protocolo || []).filter(l => l.categoria === "Sementes").map(l => l.produto) : [];
+function selVariedade(cid, f, u, campoCult, campoVar, ed){
+  const cult = u[campoCult], princ = ehPrincipal(cult), sem = sementesDe(cid, f, cult);
+  return `<select class="cel var" data-uso="${cid}|${u.id}|${campoVar}"${princ && ed ? "" : " disabled"}><option value="">${princ ? "(1ª semente)" : "—"}</option>${sem.map(x => `<option${normTxt(x) === normTxt(u[campoVar]) ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
+}
 async function desenharTalhoes(corpo){
   const fids = fidsCen();
   if(!fids.length){ corpo.innerHTML = seletorFazendas() + "<div class='vazio'>Nenhuma fazenda neste cenário ainda.</div>"; return ligarSeletor(corpo); }
   const f = S.fid, ed = podeEditar(f);
   if(!S.talhoesApp[f]){ try{ S.talhoesApp[f] = await C.listaTalhoes(f); }catch(e){ S.talhoesApp[f] = []; } }
-  // linhas = talhão + ordem dentro do talhão (um talhão dividido aparece em mais de uma linha)
   const cens = S.cenarios.filter(c => docsCen(c.id)[f]);
+  const ver2 = S.ver2 ?? cens.some(c => docsCen(c.id)[f].usos.some(u => u.cultura2));
+  // linhas = talhão + ordem dentro do talhão (um talhão dividido aparece em mais de uma linha)
   const chaves = []; const porCen = {};
   cens.forEach(c => {
     const cont = {}; porCen[c.id] = {};
-    (docsCen(c.id)[f].usos || []).forEach(u => { const k = normTxt(u.talhao) + "#" + (cont[normTxt(u.talhao)] = (cont[normTxt(u.talhao)] || 0) + 1); porCen[c.id][k] = u; if(!chaves.find(x => x.k === k)) chaves.push({ k, talhao: u.talhao }); });
+    (docsCen(c.id)[f].usos || []).forEach(u => { const t = normTxt(u.talhao); const k = t + "#" + (cont[t] = (cont[t] || 0) + 1); porCen[c.id][k] = u; if(!chaves.find(x => x.k === k)) chaves.push({ k, talhao: u.talhao }); });
   });
   const q = normTxt(S.buscaTal);
-  let lista = chaves.filter(x => !q || normTxt(x.talhao).includes(q));
-  lista.sort((a, b) => String(a.talhao).localeCompare(String(b.talhao), "pt-BR", { numeric: true }) || a.k.localeCompare(b.k));
-  const sementes = c => (docsCen(c.id)[f].protocolo || []).filter(l => l.categoria === "Sementes").map(l => l.produto);
+  const lista = chaves.filter(x => !q || normTxt(x.talhao).includes(q))
+    .sort((a, b) => String(a.talhao).localeCompare(String(b.talhao), "pt-BR", { numeric: true }) || a.k.localeCompare(b.k));
+  const nCol = ver2 ? 5 : 3;
   const celulas = (c, x) => {
     const u = porCen[c.id][x.k]; const dis = ed ? "" : " disabled";
-    if(!u) return `<td colspan="3" class="mudo" style="text-align:center"><button class="icone" data-poe="${c.id}|${esc(x.talhao)}" title="Incluir neste cenário">＋</button></td>`;
-    const soja = normTxt(u.cultura) === "SOJA";
+    if(!u) return `<td colspan="${nCol}" class="mudo" style="text-align:center">${ed ? `<button class="icone" data-poe="${c.id}|${esc(x.talhao)}" title="Incluir neste cenário">＋</button>` : ""}</td>`;
     return `<td class="num"><input class="cel n" style="width:72px" data-uso="${c.id}|${u.id}|areaHa" value="${fIn(u.areaHa)}"${dis}></td>
       <td><select class="cel" data-uso="${c.id}|${u.id}|cultura"${dis}>${CULTURAS.map(k => `<option${k === u.cultura ? " selected" : ""}>${k}</option>`).join("")}</select></td>
-      <td><select class="cel var" data-uso="${c.id}|${u.id}|variedade"${soja && ed ? "" : " disabled"}><option value="">${soja ? "(1ª semente)" : "—"}</option>${sementes(c).map(s => `<option${normTxt(s) === normTxt(u.variedade) ? " selected" : ""}>${esc(s)}</option>`).join("")}</select></td>`;
+      <td>${selVariedade(c.id, f, u, "cultura", "variedade", ed)}</td>
+      ${ver2 ? `<td><select class="cel" data-uso="${c.id}|${u.id}|cultura2"${dis}><option value="">—</option>${CULTURAS.filter(k => k !== "Soja").map(k => `<option${k === u.cultura2 ? " selected" : ""}>${k}</option>`).join("")}</select></td>
+      <td>${selVariedade(c.id, f, u, "cultura2", "variedade2", ed)}</td>` : ""}`;
   };
   corpo.innerHTML = seletorFazendas() + `
     <div class="ps-lado"><div>
@@ -407,31 +444,38 @@ async function desenharTalhoes(corpo){
         <input id="psBuscaTal" placeholder="Buscar talhão…" value="${esc(S.buscaTal)}" style="width:200px">
         ${ed ? `<input id="psNovoTal" list="psListaTal" placeholder="Talhão para incluir" style="width:200px"><datalist id="psListaTal">${S.talhoesApp[f].map(t => `<option value="${esc(t.nome)}">${t.areaHa ? fN(t.areaHa) + " ha" : ""}</option>`).join("")}</datalist>
         <button class="btn sec" id="psAddTal">+ Incluir talhão</button>` : ""}
+        <label style="margin:0 0 0 8px;display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="psVer2"${ver2 ? " checked" : ""}> Mostrar 2ª safra</label>
       </div>
       <div class="tab-wrap" style="max-height:66vh"><table class="ps" id="psTabTal"><thead>
-        <tr><th rowspan="2">Talhão</th>${cens.map(c => `<th class="grp" colspan="3">${esc(c.nome)}</th>`).join("")}<th rowspan="2"></th></tr>
-        <tr>${cens.map(() => `<th class="num">Área (ha)</th><th>Cultura</th><th>Variedade (soja)</th>`).join("")}</tr></thead>
-        <tbody>${lista.map(x => `<tr><td><b>${esc(x.talhao)}</b>${/#[2-9]/.test(x.k) ? ` <small class="mudo">(parte ${x.k.split("#")[1]})</small>` : ""}${porCen[cens[0]?.id]?.[x.k]?.avulso ? ` <small class="mudo">· só no planejamento</small>` : ""}</td>${cens.map(c => celulas(c, x)).join("")}
-          <td>${ed ? `<button class="icone" data-div="${esc(x.talhao)}" title="Dividir o talhão em duas culturas">⫽</button><button class="icone" data-del="${x.k}" title="Tirar do planejamento">🗑️</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="${2 + cens.length * 3}" class="vazio">Nenhum talhão no planejamento.</td></tr>`}</tbody>
-        <tfoot><tr><td>Total</td>${cens.map(c => `<td class="num" data-totc="${c.id}"></td><td colspan="2"></td>`).join("")}<td></td></tr></tfoot></table></div>
-      <div class="ps-nota">Mude a área, a cultura ou a variedade direto na tabela. “⫽” divide o talhão quando ele tem duas culturas no mesmo cenário (ajuste a área de cada parte). Variedade vazia usa a primeira semente do protocolo.</div>
+        <tr><th rowspan="2">Talhão</th>${cens.map(c => `<th class="grp" colspan="${nCol}">${esc(c.nome)}</th>`).join("")}<th rowspan="2"></th></tr>
+        <tr>${cens.map(() => `<th class="num">Área (ha)</th><th>${ver2 ? "1ª safra" : "Cultura"}</th><th>Variedade</th>${ver2 ? "<th>2ª safra</th><th>Variedade</th>" : ""}`).join("")}</tr></thead>
+        <tbody>${lista.map(x => `<tr><td><b>${esc(x.talhao)}</b>${/#[2-9]/.test(x.k) ? ` <small class="mudo">(parte ${x.k.split("#")[1]})</small>` : ""}${Object.values(porCen).some(m => m[x.k]?.avulso) ? ` <small class="mudo">· só no planejamento</small>` : ""}</td>${cens.map(c => celulas(c, x)).join("")}
+          <td>${ed ? `<button class="icone" data-div="${esc(x.talhao)}" title="Dividir o talhão em duas culturas">⫽</button><button class="icone" data-del="${x.k}" title="Tirar do planejamento">🗑️</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="${2 + cens.length * nCol}" class="vazio">Nenhum talhão no planejamento.</td></tr>`}</tbody>
+        <tfoot><tr><td>Total</td>${cens.map(c => `<td class="num" data-totc="${c.id}"></td><td colspan="${nCol - 1}"></td>`).join("")}<td></td></tr></tfoot></table></div>
+      <div class="ps-nota">Mude área, cultura e variedade direto na tabela. A 2ª safra (ex.: milho safrinha depois da soja) usa a mesma área do talhão. “⫽” divide o talhão quando ele tem duas culturas lado a lado no mesmo cenário. Variedade vazia usa a primeira semente do protocolo da cultura.</div>
     </div><div id="psResumoTal"></div></div>`;
   ligarSeletor(corpo);
   resumoTalhoes(cens, f);
+  corpo.querySelector("#psVer2").onchange = e => { S.ver2 = e.target.checked; desenharTalhoes(corpo); };
   corpo.querySelector("#psBuscaTal").oninput = e => { S.buscaTal = e.target.value; const pos = e.target.selectionStart; desenharTalhoes(corpo).then(() => { const i = corpo.querySelector("#psBuscaTal"); i.focus(); i.setSelectionRange(pos, pos); }); };
-  corpo.querySelectorAll("[data-uso]").forEach(i => i.onchange = () => {
+  const ligarUso = i => i.onchange = () => {
     const [cid, id, k] = i.dataset.uso.split("|"); const u = docsCen(cid)[f].usos.find(x => x.id === id); if(!u) return;
     antesDeMudar(cid, f);
     u[k] = k === "areaHa" ? parse(i.value) : (i.value || null);
     if(k === "areaHa") i.value = fIn(u.areaHa);
-    if(k === "cultura"){ const v = i.closest("td").nextElementSibling.querySelector("select"); const soja = normTxt(u.cultura) === "SOJA"; v.disabled = !soja; if(!soja){ u.variedade = null; v.value = ""; } v.options[0].textContent = soja ? "(1ª semente)" : "—"; }
+    if(k === "cultura" || k === "cultura2"){
+      const kv = k === "cultura" ? "variedade" : "variedade2";
+      if(!sementesDe(cid, f, u[k]).some(x => normTxt(x) === normTxt(u[kv]))) u[kv] = null;
+      const td = i.closest("td").nextElementSibling; td.innerHTML = selVariedade(cid, f, u, k, kv, ed); ligarUso(td.querySelector("select"));
+    }
     agendarSalvar(cid, f); resumoTalhoes(cens, f);
-  });
+  };
+  corpo.querySelectorAll("[data-uso]").forEach(ligarUso);
   const addTal = corpo.querySelector("#psAddTal");
   if(addTal) addTal.onclick = () => {
     const nome = corpo.querySelector("#psNovoTal").value.trim(); if(!nome) return;
     const t = S.talhoesApp[f].find(x => normTxt(x.nome) === normTxt(nome));
-    cens.forEach(c => { antesDeMudar(c.id, f); (docsCen(c.id)[f].usos ||= []).push({ id: novoId(), talhao: t?.nome || nome, areaHa: num(t?.areaHa), cultura: "Soja", variedade: null, ...(t ? {} : { avulso: true }) }); agendarSalvar(c.id, f); });
+    cens.forEach(c => { antesDeMudar(c.id, f); docsCen(c.id)[f].usos.push({ id: novoId(), talhao: t?.nome || nome, areaHa: num(t?.areaHa), cultura: "Soja", variedade: null, ...(t ? {} : { avulso: true }) }); agendarSalvar(c.id, f); });
     desenharTalhoes(corpo);
   };
   corpo.querySelectorAll("[data-poe]").forEach(b => b.onclick = () => {
@@ -446,7 +490,7 @@ async function desenharTalhoes(corpo){
   });
   corpo.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
     const k = b.dataset.del, tal = chaves.find(x => x.k === k)?.talhao;
-    if(!confirm(`Tirar o talhão ${tal}${/#[2-9]/.test(k) ? " (parte " + k.split("#")[1] + ")" : ""} do planejamento, em todos os cenários?`)) return;
+    if(!confirm(`Tirar o talhão ${tal}${/#[2-9]/.test(k) ? " (parte " + k.split("#")[1] + ")" : ""} do planejamento, em todos os cenários? Dá para voltar com “Desfazer”.`)) return;
     cens.forEach(c => { const u = porCen[c.id][k]; if(!u) return; antesDeMudar(c.id, f); docsCen(c.id)[f].usos = docsCen(c.id)[f].usos.filter(x => x !== u); agendarSalvar(c.id, f); });
     desenharTalhoes(corpo);
   });
@@ -455,10 +499,12 @@ function resumoTalhoes(cens, f){
   const box = EL.querySelector("#psResumoTal"); if(!box) return;
   box.innerHTML = cens.map(c => {
     const usos = docsCen(c.id)[f].usos || [], tot = usos.reduce((s, u) => s + num(u.areaHa), 0);
-    const por = {}; usos.forEach(u => por[u.cultura] = (por[u.cultura] || 0) + num(u.areaHa));
+    const por = {}, por2 = {};
+    usos.forEach(u => { por[u.cultura] = (por[u.cultura] || 0) + num(u.areaHa); if(u.cultura2) por2[u.cultura2] = (por2[u.cultura2] || 0) + num(u.areaHa); });
     const td = EL.querySelector(`[data-totc="${c.id}"]`); if(td) td.textContent = fN(tot);
     return `<div class="painel" style="padding:12px 14px"><h3 style="font-size:14px;margin-bottom:8px">${esc(c.nome)}</h3><table class="ps"><tbody>${CULTURAS.filter(k => por[k]).map(k => `<tr><td>${k}</td><td class="num">${fN(por[k])} ha</td><td class="num">${fPct(tot ? por[k] / tot : 0)}</td></tr>`).join("")}
-      <tr class="sub"><td>Total</td><td class="num">${fN(tot)} ha</td><td class="num">100%</td></tr></tbody></table></div>`;
+      <tr class="sub"><td>Total</td><td class="num">${fN(tot)} ha</td><td class="num">100%</td></tr>
+      ${Object.keys(por2).length ? `<tr><td colspan="3" class="mudo" style="padding-top:8px">2ª safra</td></tr>` + CULTURAS.filter(k => por2[k]).map(k => `<tr><td>${k}</td><td class="num">${fN(por2[k])} ha</td><td class="num">${fPct(tot ? por2[k] / tot : 0)}</td></tr>`).join("") : ""}</tbody></table></div>`;
   }).join("");
 }
 
@@ -467,9 +513,10 @@ const COLS_PROTO = [["posicionamento", "Posicion."], ["funcao", "Função"], ["p
 function desenharProtocolo(corpo){
   const fids = fidsCen();
   if(!fids.length){ corpo.innerHTML = seletorFazendas() + "<div class='vazio'>Nenhuma fazenda neste cenário ainda.</div>"; return ligarSeletor(corpo); }
-  const f = S.fid, d = dadoAtual(), ed = podeEditar(f);
+  const f = S.fid, d = dadoAtual(), ed = podeEditar(f), P = protoAtual();
   const outros = S.cenarios.filter(c => c.id !== S.cenId);
   corpo.innerHTML = seletorFazendas() + `
+    <div class="ps-faz">${PRINCIPAIS.map(c => `<button data-cp="${esc(c)}" class="${c === S.cultP ? "on" : ""}" style="border-radius:8px">${c === "Soja" ? "🌱" : "🌽"} ${esc(c)}</button>`).join("")}</div>
     <div class="ps-acoes">
       <select id="psFiltroCat"><option value="">Todas as categorias</option>${CATEGORIAS.map(c => `<option${c === S.filtroCat ? " selected" : ""}>${c}</option>`).join("")}</select>
       <input id="psBusca" placeholder="Buscar produto ou posicionamento…" value="${esc(S.busca)}" style="width:240px">
@@ -483,33 +530,36 @@ function desenharProtocolo(corpo){
     <datalist id="psListaPos">${POSICIONAMENTOS.map(p => `<option value="${esc(p)}">`).join("")}</datalist>
     <div class="ps-nota">Custo da linha (R$/ha) = dose × nº de aplicações × preço. Nº de aplicações aceita fração (0,6 = 60% da área); com 0 o produto fica como opção, sem custo. Sementes: área de cada talhão × dose da variedade × preço (dose em embalagem/ha, ex.: 240 mil sementes ÷ 5 milhões por bag = 0,048).</div>`;
   ligarSeletor(corpo);
+  corpo.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => { S.cultP = b.dataset.cp; S.ordem = null; desenharProtocolo(corpo); });
   corpo.querySelector("#psFiltroCat").onchange = e => { S.filtroCat = e.target.value; linhasProtocolo(corpo); };
   corpo.querySelector("#psBusca").oninput = e => { S.busca = e.target.value; linhasProtocolo(corpo); };
   corpo.querySelectorAll("[data-ord]").forEach(th => th.onclick = () => { const k = th.dataset.ord; S.ordem = S.ordem?.k === k ? (S.ordem.asc ? { k, asc: false } : null) : { k, asc: true }; desenharProtocolo(corpo); });
   if(ed){
-    corpo.querySelector("#psAddLinha").onclick = () => { antesDeMudar(S.cenId, f); (d.protocolo ||= []).push({ id: novoId(), categoria: S.filtroCat || "Herbicidas", posicionamento: "", funcao: "", produto: "", unidade: "L", dose: 0, aplicacoes: 1, preco: 0 }); agendarSalvar(S.cenId, f); S.busca = ""; corpo.querySelector("#psBusca").value = ""; linhasProtocolo(corpo, true); };
+    corpo.querySelector("#psAddLinha").onclick = () => { antesDeMudar(S.cenId, f); P.protocolo.push({ id: novoId(), categoria: S.filtroCat || "Herbicidas", posicionamento: "", funcao: "", produto: "", unidade: "L", dose: 0, aplicacoes: 1, preco: 0 }); agendarSalvar(S.cenId, f); S.busca = ""; corpo.querySelector("#psBusca").value = ""; linhasProtocolo(corpo, true); };
     corpo.querySelector("#psCopiarDe").onchange = e => {
       const de = e.target.value; e.target.value = ""; if(!de) return;
-      if(!confirm(`Substituir o protocolo de ${curtoFaz(f)} (${cenAtual().nome}) pelo de ${curtoFaz(de)}? Dá para voltar com “Desfazer”.`)) return;
-      antesDeMudar(S.cenId, f); d.protocolo = JSON.parse(JSON.stringify(docsCen()[de].protocolo || [])).map(l => ({ ...l, id: novoId() })); agendarSalvar(S.cenId, f); linhasProtocolo(corpo);
+      if(!confirm(`Substituir o protocolo de ${S.cultP.toLowerCase()} de ${curtoFaz(f)} (${cenAtual().nome}) pelo de ${curtoFaz(de)}? Dá para voltar com “Desfazer”.`)) return;
+      antesDeMudar(S.cenId, f); P.protocolo = JSON.parse(JSON.stringify(docsCen()[de].principais[S.cultP]?.protocolo || [])).map(l => ({ ...l, id: novoId() })); agendarSalvar(S.cenId, f); linhasProtocolo(corpo);
     };
     const para = corpo.querySelector("#psCopiarPara");
     if(para) para.onchange = e => {
       const cid = e.target.value; e.target.value = ""; if(!cid) return; const cn = S.cenarios.find(c => c.id === cid);
-      if(!confirm(`Copiar este protocolo para ${curtoFaz(f)} no ${cn.nome}? O protocolo de lá será substituído.`)) return;
-      if(!docsCen(cid)[f]){ antesDeMudar(cid, f); (S.docs[cid] ||= {})[f] = { ...JSON.parse(JSON.stringify(d)), protocolo: [] }; }
-      else antesDeMudar(cid, f);
-      docsCen(cid)[f].protocolo = JSON.parse(JSON.stringify(d.protocolo || [])).map(l => ({ ...l, id: novoId() })); agendarSalvar(cid, f);
+      if(!confirm(`Copiar este protocolo de ${S.cultP.toLowerCase()} para ${curtoFaz(f)} no ${cn.nome}? O protocolo de lá será substituído.`)) return;
+      antesDeMudar(cid, f);
+      if(!docsCen(cid)[f]) (S.docs[cid] ||= {})[f] = migrar(JSON.parse(JSON.stringify(d)));
+      (docsCen(cid)[f].principais[S.cultP] ||= principalVazia()).protocolo = JSON.parse(JSON.stringify(P.protocolo)).map(l => ({ ...l, id: novoId() })); agendarSalvar(cid, f);
       marcarSalvo(`Protocolo copiado para o ${cn.nome}.`);
     };
   }
   linhasProtocolo(corpo);
 }
+const protoAtual = () => { const d = dadoAtual(); return d.principais[S.cultP] ||= principalVazia(); };
+const calcAtual = () => calcularFazenda(dadoAtual()).principais[S.cultP];
 function linhasProtocolo(corpo, focarUltima){
-  const f = S.fid, d = dadoAtual(), ed = podeEditar(f), dis = ed ? "" : " disabled";
-  const r = calcularFazenda(d), preco = num(d.params?.precoSoja);
+  const f = S.fid, d = protoAtual(), ed = podeEditar(f), dis = ed ? "" : " disabled";
+  const x = calcAtual(), r = { linhas: x.linhas, porCat: x.porCat, semSemente: x.semSemente, soja: x };
   const porId = Object.fromEntries(r.linhas.map(l => [l.id, l]));
-  corpo.querySelector("#psAreaSoja").innerHTML = `Área de soja: <b>${fN(r.soja.area)} ha</b> · preço ${fR(preco)}/sc`;
+  corpo.querySelector("#psAreaSoja").innerHTML = `Área de ${esc(S.cultP.toLowerCase())}: <b>${fN(x.area)} ha</b> · preço ${fR(x.preco)}/sc${!x.area ? " · <span class='tag pend'>nenhum talhão com esta cultura neste cenário</span>" : ""}`;
   const q = normTxt(S.busca);
   const visiveis = (d.protocolo || []).filter(l => (!S.filtroCat || l.categoria === S.filtroCat) && (!q || normTxt(l.produto + l.posicionamento + l.funcao).includes(q)));
   const ordenar = arr => !S.ordem ? arr : arr.slice().sort((a, b) => { const va = porId[a.id]?.[S.ordem.k] ?? a[S.ordem.k], vb = porId[b.id]?.[S.ordem.k] ?? b[S.ordem.k];
@@ -528,12 +578,12 @@ function linhasProtocolo(corpo, focarUltima){
     return `<tr class="cat"><td colspan="${COLS_PROTO.length + 2}">${esc(c)}</td></tr>` + ordenar(visiveis.filter(l => l.categoria === c)).map(linha).join("") +
       `<tr class="sub" data-subcat="${esc(c)}"><td colspan="8">Subtotal ${esc(c)}</td><td class="num">${fR(pc.rha)}</td><td class="num">${fN(pc.sc, 2)}</td><td class="num">${fPct(pc.pct)}</td><td class="num">${fR(pc.total)}</td><td></td></tr>`;
   }).join("") || `<tr><td colspan="${COLS_PROTO.length + 2}" class="vazio">Nenhuma linha${S.filtroCat || S.busca ? " com esse filtro" : " no protocolo"}.</td></tr>`;
-  corpo.querySelector("#psTabProto tfoot").innerHTML = `<tr><td colspan="8">Total de insumos${r.semSemente ? ` <small>(⚠ ${fN(r.semSemente)} ha de soja sem semente no protocolo)</small>` : ""}</td><td class="num">${fR(r.soja.insumosHa)}</td><td class="num">${fN(r.soja.insumosSc, 2)}</td><td class="num">100%</td><td class="num">${fR(r.soja.insumos)}</td><td></td></tr>`;
+  corpo.querySelector("#psTabProto tfoot").innerHTML = `<tr><td colspan="8">Total de insumos${r.semSemente ? ` <small>(⚠ ${fN(r.semSemente)} ha sem semente no protocolo)</small>` : ""}</td><td class="num">${fR(r.soja.insumosHa)}</td><td class="num">${fN(r.soja.insumosSc, 2)}</td><td class="num">100%</td><td class="num">${fR(r.soja.insumos)}</td><td></td></tr>`;
   ligarLinhas(corpo);
   if(focarUltima){ const ult = corpo.querySelector("#psTabProto tbody tr[data-row]:last-of-type") || [...corpo.querySelectorAll("#psTabProto tbody tr[data-row]")].pop(); ult?.querySelector("[data-pl$='|produto']")?.focus(); }
 }
 function ligarLinhas(corpo){
-  const f = S.fid, d = dadoAtual();
+  const f = S.fid, d = protoAtual();
   corpo.querySelectorAll("[data-pl]").forEach(i => i.onchange = () => {
     const [id, k] = i.dataset.pl.split("|"); const l = d.protocolo.find(x => x.id === id); if(!l) return;
     antesDeMudar(S.cenId, f);
@@ -558,7 +608,7 @@ function ligarLinhas(corpo){
 }
 // recalcula só os números (sem redesenhar a tabela, para não perder o foco ao digitar)
 function atualizarNumeros(corpo){
-  const r = calcularFazenda(dadoAtual());
+  const x = calcAtual(), r = { linhas: x.linhas, porCat: x.porCat, soja: x };
   r.linhas.forEach(l => { const tr = corpo.querySelector(`tr[data-row="${l.id}"]`); if(!tr) return;
     tr.querySelector("[data-c=rha]").textContent = fR(l.rha); tr.querySelector("[data-c=sc]").textContent = fN(l.sc, 2);
     tr.querySelector("[data-c=pct]").textContent = fPct(l.pct); tr.querySelector("[data-c=total]").textContent = fR(l.total); });

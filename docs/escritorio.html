@@ -1388,7 +1388,7 @@ function desenharEstoque(){
 // Planejamento de Safra: módulo carregado só quando é aberto
 async function carregarPss(){
   try{
-    const m = await import("./plan-safra.js?v=1");
+    const m = await import("./plan-safra.js?v=2");
     await m.abrir($("view-pss"), { db, FAZENDAS, fazendasPermitidas: fazendasPermitidas.filter(f => ["fsd", "fso", "fcr", "ffi", "fcl", "fng", "fsj", "fsm", "fdm", "fal"].includes(f)), isAdmin, usuario, listaTalhoes, alertaErro });
   }catch(e){ $("view-pss").innerHTML = `<div class="aviso">Não foi possível abrir o planejamento (${esc(e.message || e)}).</div>`; }
 }
