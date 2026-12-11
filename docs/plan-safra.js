@@ -6,7 +6,7 @@ import { CULTURAS, PRINCIPAIS, ROTACAO, CATEGORIAS, DEFENSIVOS, POSICIONAMENTOS,
 
 let C = null;          // contexto do escritório (db, fazendas, permissões)
 let EL = null;         // contêiner da tela
-const S = { safras: [], safraId: null, cenarios: [], cenId: null, docs: {}, aba: "painel", fid: null, catalogo: [], talhoesApp: {}, undo: [], filtroCat: "", busca: "", buscaTal: "", metrica: "resultado", ordem: null, cultP: "Soja", cultComp: "Soja", ver2: null };
+const S = { safras: [], safraId: null, cenarios: [], cenId: null, docs: {}, aba: "painel", fid: null, catalogo: [], talhoesApp: {}, undo: [], filtroCat: "", busca: "", buscaTal: "", metrica: "resultado", ordem: null, filtroFaz: "todas", buscaPr: "", catPr: "", todosCen: false, cultP: "Soja", cultComp: "Soja", ver2: null };
 let grafPainel = null;
 
 // ---------- formatação ----------
@@ -163,7 +163,7 @@ function desenharCasca(){
       <span class="ps-status" id="psStatus"></span>
     </div>
     ${cen?.descricao ? `<div class="ps-desc">${esc(cen.descricao)}</div>` : ""}
-    <div class="ps-abas">${[["painel", "📊 Painel da Safra"], ["param", "⚙️ Parâmetros"], ["talhoes", "🗺️ Talhões e uso"], ["protocolo", "🧪 Protocolo de insumos"]].map(([k, t]) => `<button data-aba="${k}" class="${S.aba === k ? "on" : ""}">${t}</button>`).join("")}</div>
+    <div class="ps-abas">${[["painel", "📊 Painel da Safra"], ["param", "⚙️ Parâmetros"], ["talhoes", "🗺️ Talhões e uso"], ["protocolo", "🧪 Protocolo de insumos"], ["precos", "💲 Preços"], ["necessidade", "📦 Necessidade de insumos"]].map(([k, t]) => `<button data-aba="${k}" class="${S.aba === k ? "on" : ""}">${t}</button>`).join("")}</div>
     <div id="psCorpo"></div>`;
   EL.querySelector("#psSafra").onchange = async e => { S.safraId = e.target.value; S.undo = []; EL.querySelector("#psCorpo").innerHTML = "<div class='vazio'>Carregando…</div>"; await carregarCenarios(); desenharCasca(); };
   EL.querySelector("#psCen").onchange = e => { S.cenId = e.target.value; const f = fidsCen(); if(!f.includes(S.fid)) S.fid = f[0] || null; desenharCasca(); };
@@ -187,6 +187,8 @@ function desenharAba(){
   if(S.aba === "param") return desenharParametros(corpo);
   if(S.aba === "talhoes") return desenharTalhoes(corpo);
   if(S.aba === "protocolo") return desenharProtocolo(corpo);
+  if(S.aba === "precos") return desenharPrecos(corpo);
+  if(S.aba === "necessidade") return desenharNecessidade(corpo);
 }
 
 // ---------- formulários (modal) ----------
@@ -616,4 +618,143 @@ function atualizarNumeros(corpo){
     td[1].textContent = fR(pc.rha); td[2].textContent = fN(pc.sc, 2); td[3].textContent = fPct(pc.pct); td[4].textContent = fR(pc.total); });
   const ft = corpo.querySelectorAll("#psTabProto tfoot td");
   if(ft.length > 4){ ft[1].textContent = fR(r.soja.insumosHa); ft[2].textContent = fN(r.soja.insumosSc, 2); ft[4].textContent = fR(r.soja.insumos); }
+}
+
+// ============================ PREÇOS ============================
+// um produto aparece em várias fazendas e culturas: o preço é lançado uma vez e vale para todas as linhas
+function produtosDoCenario(cid, fids){
+  const m = {};
+  (fids || fidsCen(cid)).forEach(f => {
+    const d = docsCen(cid)[f], r = calcularFazenda(d);
+    PRINCIPAIS.forEach(c => (d.principais[c]?.protocolo || []).forEach(l => {
+      if(!l.produto) return;
+      const k = normTxt(l.produto) + "|" + (l.unidade || "");
+      const x = m[k] ||= { k, produto: l.produto, unidade: l.unidade || "", categoria: l.categoria, linhas: [], precos: new Set(), usos: new Set(), volume: 0, valor: 0, porFaz: {} };
+      const calc = r.principais[c].linhas.find(z => z.id === l.id) || {};
+      x.linhas.push({ f, c, l }); x.precos.add(num(l.preco)); x.usos.add(`${curtoFaz(f)} · ${c}`);
+      x.volume += num(calc.volume); x.valor += num(calc.total);
+      const pf = x.porFaz[f] ||= { volume: 0, valor: 0 }; pf.volume += num(calc.volume); pf.valor += num(calc.total);
+    }));
+  });
+  return Object.values(m).sort((a, b) => CATEGORIAS.indexOf(a.categoria) - CATEGORIAS.indexOf(b.categoria) || a.produto.localeCompare(b.produto, "pt-BR"));
+}
+function filtrosLista(idCat, idBusca, valCat, valBusca, extra){
+  return `<div class="ps-acoes"><select id="${idCat}"><option value="">Todas as categorias</option>${CATEGORIAS.map(c => `<option${c === valCat ? " selected" : ""}>${c}</option>`).join("")}</select>
+    <input id="${idBusca}" placeholder="Buscar produto…" value="${esc(valBusca)}" style="width:220px">${extra || ""}</div>`;
+}
+function desenharPrecos(corpo){
+  const fids = fidsCen();
+  if(!fids.length){ corpo.innerHTML = "<div class='vazio'>Nenhuma fazenda neste cenário ainda.</div>"; return; }
+  const outros = S.cenarios.filter(c => c.id !== S.cenId);
+  corpo.innerHTML = filtrosLista("psCatPr", "psBuscaPr", S.catPr, S.buscaPr,
+    outros.length ? `<label style="margin:0 0 0 8px;display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="psTodosCen"${S.todosCen ? " checked" : ""}> Aplicar também nos outros cenários da safra</label>` : "") +
+    `<div class="tab-wrap" style="max-height:70vh"><table class="ps" id="psTabPr"><thead><tr><th>Categoria</th><th>Produto</th><th>Un.</th><th class="num">Preço unitário (R$)</th><th>Usado em</th><th class="num">Quantidade no cenário</th><th class="num">Valor no cenário</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+    <div class="ps-nota">Mudar o preço aqui atualiza todas as linhas do protocolo com esse produto (todas as fazendas e culturas deste cenário${outros.length ? ", e dos outros cenários se a opção estiver marcada" : ""}). Preços diferentes entre fazendas aparecem como “vários” até você lançar um preço único. Só muda as fazendas que você pode editar.</div>`;
+  corpo.querySelector("#psCatPr").onchange = e => { S.catPr = e.target.value; linhasPrecos(corpo); };
+  corpo.querySelector("#psBuscaPr").oninput = e => { S.buscaPr = e.target.value; linhasPrecos(corpo); };
+  const tc = corpo.querySelector("#psTodosCen"); if(tc) tc.onchange = e => { S.todosCen = e.target.checked; };
+  linhasPrecos(corpo);
+}
+function linhasPrecos(corpo){
+  const q = normTxt(S.buscaPr);
+  const itens = produtosDoCenario(S.cenId).filter(x => (!S.catPr || x.categoria === S.catPr) && (!q || normTxt(x.produto).includes(q)));
+  const semPreco = itens.filter(x => [...x.precos].every(p => !p) && x.volume).length;
+  corpo.querySelector("#psTabPr tbody").innerHTML = itens.map(x => {
+    const ps = [...x.precos], unico = ps.length === 1;
+    return `<tr><td>${esc(x.categoria)}</td><td><b>${esc(x.produto)}</b></td><td>${esc(x.unidade)}</td>
+      <td class="num"><input class="cel n" style="width:110px${!unico ? ";border-color:#F59E0B" : ""}" data-pr="${esc(x.k)}" value="${unico ? fIn(ps[0]) : ""}" placeholder="${unico ? "" : "vários (" + fN(Math.min(...ps), 2, 0) + "–" + fN(Math.max(...ps), 2, 0) + ")"}"></td>
+      <td class="mudo" style="white-space:normal;max-width:320px">${[...x.usos].map(esc).join(", ")}</td>
+      <td class="num">${fN(x.volume, 2, 0)} ${esc(x.unidade)}</td><td class="num">${fR(x.valor)}</td></tr>`;
+  }).join("") || "<tr><td colspan='7' class='vazio'>Nenhum produto.</td></tr>";
+  corpo.querySelector("#psTabPr tfoot").innerHTML = `<tr><td colspan="6">${itens.length} produto(s)${semPreco ? ` · ⚠ ${semPreco} com quantidade e sem preço` : ""}</td><td class="num">${fR(itens.reduce((s, x) => s + x.valor, 0))}</td></tr>`;
+  corpo.querySelectorAll("[data-pr]").forEach(i => i.onchange = () => {
+    if(!i.value.trim()) return;
+    const v = parse(i.value), [prodN, un] = i.dataset.pr.split("|");
+    const cens = S.todosCen ? S.cenarios.map(c => c.id) : [S.cenId];
+    let n = 0;
+    cens.forEach(cid => fidsCen(cid).filter(podeEditar).forEach(f => {
+      const d = docsCen(cid)[f]; let mudou = false;
+      PRINCIPAIS.forEach(c => (d.principais[c]?.protocolo || []).forEach(l => {
+        if(normTxt(l.produto) === prodN && (l.unidade || "") === un && num(l.preco) !== v){ if(!mudou){ antesDeMudar(cid, f); mudou = true; } l.preco = v; n++; }
+      }));
+      if(mudou) agendarSalvar(cid, f);
+    }));
+    marcarSalvo(n ? `Preço atualizado em ${n} linha(s)…` : "Nada a mudar.");
+    linhasPrecos(corpo);
+  });
+}
+
+// ============================ NECESSIDADE DE INSUMOS ============================
+// quantidade = área × dose × aplicações (semente: área de cada variedade × dose) + perdas, arredondada para a embalagem
+const embalagens = () => S.safras.find(x => x.id === S.safraId)?.embalagens || {};
+async function salvarEmbalagem(k, v){
+  const sf = S.safras.find(x => x.id === S.safraId); if(!sf) return;
+  sf.embalagens = { ...(sf.embalagens || {}), [k]: v };
+  try{ await setDoc(refSafra(S.safraId), { embalagens: { [k]: v } }, { merge: true }); marcarSalvo("Tudo salvo ✓"); }catch(e){ C.alertaErro(e); }
+}
+function itensNecessidade(){
+  const fids = S.filtroFaz === "todas" ? fidsCen() : [S.filtroFaz].filter(f => docsCen()[f]);
+  const emb = embalagens();
+  return produtosDoCenario(S.cenId, fids).filter(x => x.volume > 0).map(x => {
+    // perdas: a da fazenda (média ponderada pelo volume, quando são várias)
+    const perdas = Object.entries(x.porFaz).reduce((s, [f, v]) => s + v.volume * num(docsCen()[f].params?.perdasPct ?? 3), 0) / (x.volume || 1);
+    const comPerdas = x.volume * (1 + perdas / 100);
+    const e = num(emb[x.k]);
+    const nEmb = e ? Math.ceil(comPerdas / e - 1e-9) : null;
+    const comprar = e ? nEmb * e : comPerdas;
+    const precos = [...x.precos].filter(Boolean), preco = x.valor && x.volume ? x.valor / x.volume : (precos[0] || 0);
+    return { ...x, perdas, comPerdas, emb: e, nEmb, comprar, preco, valorCompra: comprar * preco };
+  });
+}
+function desenharNecessidade(corpo){
+  const fids = fidsCen();
+  if(!fids.length){ corpo.innerHTML = "<div class='vazio'>Nenhuma fazenda neste cenário ainda.</div>"; return; }
+  if(S.filtroFaz !== "todas" && !fids.includes(S.filtroFaz)) S.filtroFaz = "todas";
+  corpo.innerHTML = filtrosLista("psCatNe", "psBuscaNe", S.catPr, S.buscaPr,
+    `<select id="psFazNe"><option value="todas">Todas as fazendas (consolidado)</option>${fids.map(f => `<option value="${f}"${f === S.filtroFaz ? " selected" : ""}>${esc(nomeFaz(f))}</option>`).join("")}</select>
+     <button class="btn sec" id="psExpNe">⬇️ Excel</button>`) +
+    `<div class="tab-wrap" style="max-height:70vh"><table class="ps" id="psTabNe"><thead><tr><th>Categoria</th><th>Produto</th><th>Un.</th><th class="num">Necessidade</th><th class="num">Perdas</th><th class="num">Com perdas</th><th class="num">Embalagem</th><th class="num">Nº embalagens</th><th class="num">Quantidade a comprar</th><th class="num">Preço unit.</th><th class="num">Valor</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+    <div class="ps-nota">Necessidade = área × dose × nº de aplicações (sementes: área de cada variedade × dose). Soma a margem de perdas da fazenda (aba Parâmetros) e arredonda para a embalagem (ex.: 20 para galão de 20 L). Sem embalagem, a quantidade não é arredondada. O estoque e as compras ficam no Datasul: esta lista é a necessidade do planejamento.</div>`;
+  corpo.querySelector("#psCatNe").onchange = e => { S.catPr = e.target.value; linhasNecessidade(corpo); };
+  corpo.querySelector("#psBuscaNe").oninput = e => { S.buscaPr = e.target.value; linhasNecessidade(corpo); };
+  corpo.querySelector("#psFazNe").onchange = e => { S.filtroFaz = e.target.value; linhasNecessidade(corpo); };
+  corpo.querySelector("#psExpNe").onclick = exportarNecessidade;
+  linhasNecessidade(corpo);
+}
+function linhasNecessidade(corpo){
+  const q = normTxt(S.buscaPr);
+  const itens = itensNecessidade().filter(x => (!S.catPr || x.categoria === S.catPr) && (!q || normTxt(x.produto).includes(q)));
+  const cats = CATEGORIAS.filter(c => itens.some(x => x.categoria === c));
+  const linha = x => `<tr><td>${esc(x.categoria)}</td><td><b>${esc(x.produto)}</b></td><td>${esc(x.unidade)}</td>
+    <td class="num">${fN(x.volume, 2, 0)}</td><td class="num">${fN(x.perdas, 1, 0)}%</td><td class="num">${fN(x.comPerdas, 2, 0)}</td>
+    <td class="num"><input class="cel n" style="width:80px" data-emb="${esc(x.k)}" value="${x.emb ? fIn(x.emb) : ""}" placeholder="—"></td>
+    <td class="num">${x.nEmb != null ? fN(x.nEmb, 0) : ""}</td><td class="num"><b>${fN(x.comprar, 2, 0)} ${esc(x.unidade)}</b></td>
+    <td class="num">${x.preco ? fR(x.preco) : "<span class='tag pend'>sem preço</span>"}</td><td class="num">${fR(x.valorCompra)}</td></tr>`;
+  corpo.querySelector("#psTabNe tbody").innerHTML = cats.map(c => {
+    const xs = itens.filter(x => x.categoria === c);
+    return `<tr class="cat"><td colspan="11">${esc(c)}</td></tr>` + xs.map(linha).join("") +
+      `<tr class="sub"><td colspan="10">Subtotal ${esc(c)}</td><td class="num">${fR(xs.reduce((s, x) => s + x.valorCompra, 0))}</td></tr>`;
+  }).join("") || "<tr><td colspan='11' class='vazio'>Nenhum insumo com quantidade neste cenário.</td></tr>";
+  corpo.querySelector("#psTabNe tfoot").innerHTML = `<tr><td colspan="10">Total (${itens.length} produtos)</td><td class="num">${fR(itens.reduce((s, x) => s + x.valorCompra, 0))}</td></tr>`;
+  corpo.querySelectorAll("[data-emb]").forEach(i => i.onchange = async () => { await salvarEmbalagem(i.dataset.emb, parse(i.value) || null); linhasNecessidade(corpo); });
+}
+function exportarNecessidade(){
+  if(typeof XLSX === "undefined") return alert("A biblioteca do Excel não carregou. Recarregue a página.");
+  const fids = S.filtroFaz === "todas" ? fidsCen() : [S.filtroFaz];
+  const r2 = v => Math.round(v * 100) / 100;
+  const wb = XLSX.utils.book_new();
+  const folha = (nome, itens) => {
+    const aoa = [["Categoria", "Produto", "Unidade", "Necessidade", "Perdas (%)", "Com Perdas", "Embalagem", "Nº de Embalagens", "Quantidade a Comprar", "Preço Unitário (R$)", "Valor (R$)"]]
+      .concat(itens.map(x => [x.categoria, x.produto, x.unidade, r2(x.volume), r2(x.perdas), r2(x.comPerdas), x.emb || "", x.nEmb ?? "", r2(x.comprar), r2(x.preco), r2(x.valorCompra)]));
+    aoa.push(["Total", "", "", "", "", "", "", "", "", "", r2(itens.reduce((s, x) => s + x.valorCompra, 0))]);
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws["!cols"] = aoa[0].map((h, i) => ({ wch: Math.min(40, Math.max(String(h).length, ...aoa.slice(1).map(l => String(l[i] ?? "").length)) + 2) }));
+    XLSX.utils.book_append_sheet(wb, ws, nome.slice(0, 31));
+  };
+  const atual = S.filtroFaz;
+  folha(atual === "todas" ? "Consolidado" : curtoFaz(atual), itensNecessidade());
+  if(atual === "todas" && fids.length > 1) fids.forEach(f => { S.filtroFaz = f; folha(curtoFaz(f), itensNecessidade()); });
+  S.filtroFaz = atual;
+  const sf = S.safras.find(x => x.id === S.safraId);
+  XLSX.writeFile(wb, `Necessidade de Insumos ${(sf?.nome || "").replace("/", "-")} ${cenAtual().nome}.xlsx`);
 }
