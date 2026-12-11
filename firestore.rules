@@ -49,6 +49,22 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // Planejamento de Safra: safra e cenários são de todos os gestores; cada fazenda do cenário
+    // só é lida e editada pela Administração geral e pelos gestores daquela fazenda.
+    function isGestor() {
+      return perfilAtivo() && perfil().perfil == 'gestor';
+    }
+    match /planSafras/{safraId} {
+      allow read, write: if isAdmin() || isGestor();
+      match /cenarios/{cenarioId} {
+        allow read, create, update: if isAdmin() || isGestor();
+        allow delete: if isAdmin();
+        match /fazendas/{fazendaId} {
+          allow read, write: if isAdminDe(fazendaId);
+        }
+      }
+    }
+
     // Catálogo de produtos (insumos) — compartilhado entre todas as fazendas.
     // Qualquer usuário logado (fazenda ou admin) pode ler; só admin cadastra/edita.
     match /produtos/{produtoId} {

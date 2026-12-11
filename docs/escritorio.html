@@ -332,6 +332,9 @@
       </div>
     </div>
 
+    <!-- ===== Planejamento de Safra (módulo à parte: plan-safra.js) ===== -->
+    <div id="view-pss" style="display:none"></div>
+
     <!-- ===== Planejamento ===== -->
     <div id="view-plan" style="display:none">
       <div class="kpis" id="plKpis"></div>
@@ -832,7 +835,7 @@ let usuario = null, isAdmin = false, relAtual = RELS[0], linhasAtuais = [], cols
 const MENU = [
   { item: ["view", "indic", "📈 Mercado"] },
   { item: ["rel", "chuva", "🌧️ Chuva"] },
-  { grupo: "🌱 Agricultura", itens: [["view", "safra", "Safras"], ["view", "plan", "Planejamento"], ["rel", "aplicacoes", "Aplicações"], ["rel", "receituarios", "Receituários"], ["rel", "monitoramento", "Monitoramento"], ["rel", "preparo", "Preparo de solo"]] },
+  { grupo: "🌱 Agricultura", itens: [["view", "safra", "Safras"], ["view", "pss", "Planejamento de Safra"], ["view", "plan", "Planejamento operacional"], ["rel", "aplicacoes", "Aplicações"], ["rel", "receituarios", "Receituários"], ["rel", "monitoramento", "Monitoramento"], ["rel", "preparo", "Preparo de solo"]] },
   { grupo: "🐂 Pecuária", itens: [["view", "repro", "Reprodução (IATF)"], ["rel", "movimentacoes", "Movimentações"], ["rel", "pesagens", "Pesagens e GMD"], ["rel", "sanitario", "Sanitário"], ["rel", "mortalidade", "Mortalidade"], ["rel", "suplementacao", "Suplementação"], ["rel", "reforma", "Reforma de pasto"]] },
   { grupo: "📦 Insumos", itens: [["rel", "insumos", "Insumos utilizados"], ["view", "estoque", "Estoque auxiliar"]] },
   { item: ["view", "mapa", "🗺️ Mapas"] },
@@ -879,6 +882,7 @@ async function atualizar(){
   if(visao === "repro") return carregarRepro();
   if(visao === "indic") return carregarIndic();
   if(visao === "adm") return carregarAdm();
+  if(visao === "pss") return carregarPss();
   return atualizarRel();
 }
 async function atualizarRel(){
@@ -1123,7 +1127,8 @@ const VISOES = {
   safra:   { titulo: "Safras", desc: "Acompanhamento de cada talhão na safra: plantio, chuva, monitoramento, aplicações, NDVI e colheita." },
   mapa:    { titulo: "Mapas", desc: "Talhões da fazenda com o que aconteceu no período. Clique num talhão para ver o histórico." },
   estoque: { titulo: "Estoque auxiliar", desc: "Saldo de apoio por fazenda: entradas lançadas aqui, saídas vindas do app de campo." },
-  plan:    { titulo: "Planejamento", desc: "Operações previstas por talhão na safra, comparadas com o que o campo lançou." }
+  plan:    { titulo: "Planejamento operacional", desc: "Operações previstas por talhão na safra, comparadas com o que o campo lançou." },
+  pss:     { titulo: "Planejamento de Safra", desc: "Cenários, uso das áreas, protocolo de insumos e resultado esperado por fazenda." }
 };
 let visao = "rel";
 const normNome = t => String(t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, "").toUpperCase();
@@ -1135,10 +1140,10 @@ const avisoTodas = el => { $(el).innerHTML = "<div class='vazio'>Escolha uma faz
 function irVisao(v){
   visao = v;
   if(v !== "safra") fecharFicha?.();
-  ["rel", "mapa", "estoque", "plan", "safra", "repro", "indic", "adm"].forEach(k => $("view-" + k).style.display = k === v ? "" : "none");
+  ["rel", "mapa", "estoque", "plan", "safra", "repro", "indic", "adm", "pss"].forEach(k => $("view-" + k).style.display = k === v ? "" : "none");
   marcarMenu();
   $("boxPeriodo").style.display = (v === "rel" || v === "mapa") ? "contents" : "none";
-  document.querySelector(".filtros").style.display = v === "indic" ? "none" : "";
+  document.querySelector(".filtros").style.display = v === "indic" || v === "pss" ? "none" : "";
   if(v === "adm"){ $("boxPeriodo").style.display = "none"; }
   $("boxSafra").style.display = (v === "plan" || v === "safra") ? "" : "none";
   if(v !== "rel" || !relAtual.extras) $("boxExtras").innerHTML = "";
@@ -1379,6 +1384,13 @@ function desenharEstoque(){
     if(!confirm("Excluir este lançamento do estoque?")) return;
     try{ await deleteDoc(doc(db, "fazendas", fidAtual(), "estoque", bt.dataset.id)); carregarEstoque(); } catch(err){ alertaErro(err); }
   });
+}
+// Planejamento de Safra: módulo carregado só quando é aberto
+async function carregarPss(){
+  try{
+    const m = await import("./plan-safra.js?v=1");
+    await m.abrir($("view-pss"), { db, FAZENDAS, fazendasPermitidas: fazendasPermitidas.filter(f => ["fsd", "fso", "fcr", "ffi", "fcl", "fng", "fsj", "fsm", "fdm", "fal"].includes(f)), isAdmin, usuario, listaTalhoes, alertaErro });
+  }catch(e){ $("view-pss").innerHTML = `<div class="aviso">Não foi possível abrir o planejamento (${esc(e.message || e)}).</div>`; }
 }
 function alertaErro(e){ alert("Não foi possível salvar: " + (e.code === "permission-denied" ? "sem permissão. As regras novas do Firestore precisam ser publicadas." : (e.message || e))); }
 $("estBusca").oninput = desenharEstoque;
