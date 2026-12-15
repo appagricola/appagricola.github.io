@@ -2,7 +2,7 @@
 // Dados: planSafras/{safra} · planSafras/{safra}/cenarios/{cenário} · .../cenarios/{cenário}/fazendas/{fazenda}
 import { collection, getDocs, doc, getDoc, setDoc, deleteDoc, writeBatch, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { CULTURAS, PRINCIPAIS, ROTACAO, CATEGORIAS, DEFENSIVOS, POSICIONAMENTOS, UNIDADES, calcularFazenda, consolidar, normTxt, migrar, ehPrincipal, principalVazia } from "./plan-safra-calc.js?v=3";
+import { CULTURAS, PRINCIPAIS, ROTACAO, CATEGORIAS, DEFENSIVOS, POSICIONAMENTOS, UNIDADES, calcularFazenda, consolidar, normTxt, migrar, ehPrincipal, principalVazia } from "./plan-safra-calc.js?v=4";
 
 let C = null;          // contexto do escritório (db, fazendas, permissões)
 let EL = null;         // contêiner da tela
@@ -531,7 +531,7 @@ function desenharProtocolo(corpo){
     <div class="tab-wrap" style="max-height:68vh"><table class="ps" id="psTabProto"><thead><tr><th>Categoria</th>${COLS_PROTO.map(([k, t, n]) => `<th class="${n ? "num" : ""}" data-ord="${k}">${t}${S.ordem?.k === k ? (S.ordem.asc ? " ▲" : " ▼") : ""}</th>`).join("")}<th></th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
     <datalist id="psListaProd">${S.catalogo.map(p => `<option value="${esc(p.nome)}">${esc(p.ingredienteAtivo || "")}</option>`).join("")}</datalist>
     <datalist id="psListaPos">${POSICIONAMENTOS.map(p => `<option value="${esc(p)}">`).join("")}</datalist>
-    <div class="ps-nota">Posicionamento = momento da aplicação (DES1 = 1ª dessecação, PRÉ = pré-emergente, POS1 = 1ª pós-emergência, FUN1 = 1ª de fungicida, PL = plantio, TS = tratamento de sementes); nas sementes, V1, V2… só numeram as variedades. Corretivos (calcário, gesso): dose em t/ha; se a correção vale por mais de uma safra, use a fração no nº de aplicações (ex.: 0,33 para 3 safras). Custo da linha (R$/ha) = dose × nº de aplicações × preço. Nº de aplicações aceita fração (0,6 = 60% da área); com 0 o produto fica como opção, sem custo. Sementes: área de cada talhão × dose da variedade × preço (dose em embalagem/ha, ex.: 240 mil sementes ÷ 5 milhões por bag = 0,048).</div>`;
+    <div class="ps-nota">Posicionamento = momento da aplicação (DES1 = 1ª dessecação, PRÉ = pré-emergente, POS1 = 1ª pós-emergência, FUN1 = 1ª de fungicida, PL = plantio, TS = tratamento de sementes); nas sementes, V1, V2… só numeram as variedades. Sementes = a variedade da cultura (uma por talhão); braquiária em consórcio, crotalária ou outra planta de cobertura vão em “Consórcio e cobertura”, com dose em kg/ha (use a fração em nº de aplicações se for só parte da área). Corretivos (calcário, gesso): dose em t/ha; se a correção vale por mais de uma safra, use a fração no nº de aplicações (ex.: 0,33 para 3 safras). Custo da linha (R$/ha) = dose × nº de aplicações × preço. Nº de aplicações aceita fração (0,6 = 60% da área); com 0 o produto fica como opção, sem custo. Sementes: área de cada talhão × dose da variedade × preço (dose em embalagem/ha, ex.: 240 mil sementes ÷ 5 milhões por bag = 0,048).</div>`;
   ligarSeletor(corpo);
   corpo.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => { S.cultP = b.dataset.cp; S.ordem = null; desenharProtocolo(corpo); });
   corpo.querySelector("#psFiltroCat").onchange = e => { S.filtroCat = e.target.value; linhasProtocolo(corpo); };
@@ -558,7 +558,7 @@ function desenharProtocolo(corpo){
 }
 function novaLinha(corpo, categoria){
   const f = S.fid, P = protoAtual(); antesDeMudar(S.cenId, f);
-  const un = { Fertilizantes: "t", Corretivos: "t", Sementes: "bag" }[categoria] || "L";
+  const un = { Fertilizantes: "t", Corretivos: "t", Sementes: "bag", "Consórcio e cobertura": "kg" }[categoria] || "L";
   const l = { id: novoId(), categoria, posicionamento: "", funcao: "", produto: "", unidade: un, dose: 0, aplicacoes: 1, preco: 0 };
   // entra logo depois da última linha da mesma categoria
   const ult = P.protocolo.map(x => x.categoria).lastIndexOf(categoria);

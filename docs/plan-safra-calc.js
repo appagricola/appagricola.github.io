@@ -6,7 +6,7 @@
 export const PRINCIPAIS = ["Soja", "Milho safrinha", "Sorgo", "Milheto"];
 export const CULTURAS = ["Soja", "Milho safrinha", "Milho silagem", "Milho toplage", "Sorgo", "Milheto", "Capim silagem", "Pasto"];
 export const ROTACAO = CULTURAS.filter(c => !PRINCIPAIS.includes(c));
-export const CATEGORIAS = ["Fertilizantes", "Corretivos", "Sementes", "Herbicidas", "Inseticidas", "Fungicidas", "Foliares", "Adjuvantes", "Especialidades"];
+export const CATEGORIAS = ["Fertilizantes", "Corretivos", "Sementes", "Consórcio e cobertura", "Herbicidas", "Inseticidas", "Fungicidas", "Foliares", "Adjuvantes", "Especialidades"];
 export const DEFENSIVOS = ["Herbicidas", "Inseticidas", "Fungicidas", "Foliares", "Adjuvantes", "Especialidades"];
 export const POSICIONAMENTOS = ["PL", "TS", "DES1", "DES2", "PRÉ", "POS1", "POS2", "FUN1", "FUN2", "FUN3", "FUN4", "VEG", "DCOL", "Dessecação de colheita"];
 export const UNIDADES = ["L", "kg", "t", "bag", "sc", "dose", "kit"];
