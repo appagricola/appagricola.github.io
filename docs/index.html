@@ -295,7 +295,7 @@
       <select id="selPluv"></select>
       <label>Data</label>
       <input type="date" id="inpData">
-      <label>Chuva (mm)</label>
+      <label>Chuva (mm)<span class="dica-i" tabindex="0" data-dica="Chuva do dia em milímetros, lida no pluviômetro. Lance 0 em dias sem chuva para manter a série completa.">i</span></label>
       <div class="mm-row"><input type="number" step="0.1" min="0" id="inpMm" placeholder="0,0"></div>
       <button class="btn-primary" id="btnSalvar">Salvar lançamento</button>
       <div class="err" id="salvarErr"></div>
@@ -337,8 +337,8 @@
       <input id="plaCultivar" placeholder="Opcional">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
         <div><label>Data do plantio</label><input type="date" id="plaData"></div>
-        <div><label>Emergência</label><input type="date" id="plaEmerg"></div>
-        <div><label>População (plantas/ha)</label><input type="number" min="0" id="plaPop" placeholder="Opcional"></div>
+        <div><label>Emergência<span class="dica-i" tabindex="0" data-dica="Dia em que as plântulas apareceram na maior parte do talhão. Usada para contar os dias após emergência.">i</span></label><input type="date" id="plaEmerg"></div>
+        <div><label>População (plantas/ha)<span class="dica-i" tabindex="0" data-dica="Plantas por hectare. Ex.: 13 plantas por metro em 50 cm = 260.000 plantas/ha.">i</span></label><input type="number" min="0" id="plaPop" placeholder="Opcional"></div>
         <div><label>Espaçamento (cm)</label><input type="number" min="0" step="0.5" id="plaEsp" placeholder="Opcional"></div>
       </div>
       <label>Observação</label>
@@ -363,13 +363,13 @@
         <div><label>Nº do romaneio</label><input id="colNumero" placeholder="Opcional"></div>
         <div><label>Placa</label><input id="colPlaca" placeholder="Opcional" style="text-transform:uppercase"></div>
         <div><label>Destino</label><input id="colDestino" placeholder="Armazém"></div>
-        <div><label>Peso líquido (kg)</label><input type="number" min="0" id="colLiq"></div>
-        <div><label>Umidade (%)</label><input type="number" min="0" step="0.1" id="colUmid"></div>
-        <div><label>Impureza (%)</label><input type="number" min="0" step="0.1" id="colImp"></div>
-        <div><label>Peso final do armazém (kg)</label><input type="number" min="0" id="colFinal" placeholder="Se tiver"></div>
+        <div><label>Peso líquido (kg)<span class="dica-i" tabindex="0" data-dica="Peso da carga no ticket da balança, sem a tara do caminhão.">i</span></label><input type="number" min="0" id="colLiq"></div>
+        <div><label>Umidade (%)<span class="dica-i" tabindex="0" data-dica="Umidade medida na classificação. Acima de 14% o app estima o desconto.">i</span></label><input type="number" min="0" step="0.1" id="colUmid"></div>
+        <div><label>Impureza (%)<span class="dica-i" tabindex="0" data-dica="Impureza medida na classificação. Acima de 1% o app estima o desconto.">i</span></label><input type="number" min="0" step="0.1" id="colImp"></div>
+        <div><label>Peso final do armazém (kg)<span class="dica-i" tabindex="0" data-dica="Se o ticket do armazém trouxer o peso já descontado, lance aqui: ele vale no lugar da estimativa.">i</span></label><input type="number" min="0" id="colFinal" placeholder="Se tiver"></div>
       </div>
       <div id="colPrevia" class="gps-dica"></div>
-      <label class="edit-check" style="margin-top:10px"><input type="checkbox" id="colFim"> Terminou a colheita deste talhão</label>
+      <label class="edit-check" style="margin-top:10px"><input type="checkbox" id="colFim"> Terminou a colheita deste talhão<span class="dica-i" tabindex="0" data-dica="Marque na última carga do talhão. Grava a data de fim da colheita no ciclo.">i</span></label>
       <button class="btn-primary" id="btnColSalvar">Salvar romaneio</button>
       <div class="err" id="colErr"></div>
     </div>
@@ -388,7 +388,7 @@
       <div id="rpNovaBox" style="display:none">
         <label>Nome</label><input id="rpEstNome" placeholder="Ex: Estação 2026/27">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-          <div><label>Início</label><input type="date" id="rpEstIni"></div>
+          <div><label>Início<span class="dica-i" tabindex="0" data-dica="Período em que as fêmeas ficam expostas (IATF + repasse). Todos os lançamentos de IATF e repasse ficam presos a esta estação.">i</span></label><input type="date" id="rpEstIni"></div>
           <div><label>Fim</label><input type="date" id="rpEstFim"></div>
         </div>
         <button class="btn-primary" id="btnRpEstSalvar">Criar estação</button>
@@ -408,15 +408,15 @@
         </div>
         <label>Lote</label>
         <select id="rpLote"></select>
-        <label>Categoria das fêmeas</label>
+        <label>Categoria das fêmeas<span class="dica-i" tabindex="0" data-dica="Categoria das fêmeas do lançamento. Os resultados no escritório saem separados por categoria.">i</span></label>
         <select id="rpCategoria"><option>Vaca parida (com bezerro)</option><option>Vaca solteira (sem bezerro)</option><option>Primípara</option><option>Novilha</option></select>
         <div id="rpBoxIatf">
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-            <div><label>Rodada</label><select id="rpRodada"><option>1ª IATF</option><option>2ª IATF (ressinc.)</option><option>3ª IATF (ressinc.)</option></select></div>
-            <div><label>Protocolo</label><select id="rpProtocolo"><option value="10">D0 – D8 – D10</option><option value="11">D0 – D9 – D11</option><option value="9">D0 – D7 – D9</option></select></div>
+            <div><label>Rodada<span class="dica-i" tabindex="0" data-dica="1ª IATF = primeira inseminação da estação. 2ª e 3ª = ressincronização das vazias.">i</span></label><select id="rpRodada"><option>1ª IATF</option><option>2ª IATF (ressinc.)</option><option>3ª IATF (ressinc.)</option></select></div>
+            <div><label>Protocolo<span class="dica-i" tabindex="0" data-dica="Dias do protocolo hormonal: D0 = implante, a inseminação é no último dia. O app calcula a data da IA a partir do D0.">i</span></label><select id="rpProtocolo"><option value="10">D0 – D8 – D10</option><option value="11">D0 – D9 – D11</option><option value="9">D0 – D7 – D9</option></select></div>
             <div><label>Data do D0</label><input type="date" id="rpD0"></div>
             <div><label>Data da inseminação</label><input type="date" id="rpDataIA"></div>
-            <div><label>Quantidade inseminada</label><input type="number" min="0" id="rpQtd"></div>
+            <div><label>Quantidade inseminada<span class="dica-i" tabindex="0" data-dica="Quantas fêmeas foram inseminadas neste lançamento. O diagnóstico de gestação é lançado depois, em “+ Lançar diagnóstico” na lista de lançamentos abaixo.">i</span></label><input type="number" min="0" id="rpQtd"></div>
             <div><label>Inseminador</label><input id="rpInseminador" placeholder="Opcional"></div>
             <div><label>Touro (sêmen)</label><input id="rpTouro" placeholder="Nome do touro"></div>
             <div><label>Partida / lote do sêmen</label><input id="rpPartida" placeholder="Opcional"></div>
@@ -424,8 +424,9 @@
         </div>
         <div id="rpBoxRepasse" style="display:none">
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-            <div><label>Vacas expostas</label><input type="number" min="0" id="rpRepQtd"></div>
-            <div><label>Origem das vacas</label><select id="rpRepOrigem"><option value="vazias">Vazias da IATF</option><option value="direto">Só touro (sem IATF)</option></select></div>
+            <div><label>Vacas expostas<span class="dica-i" tabindex="0" data-dica="Quantas vacas foram para o touro neste lote.">i</span></label><input type="number" min="0" id="rpRepQtd"></div>
+            <div><label>Origem das vacas<span class="dica-i" tabindex="0" data-dica="**Vazias da IATF**: não contam de novo como expostas.
+**Só touro**: entram como fêmeas expostas na taxa de prenhez.">i</span></label><select id="rpRepOrigem"><option value="vazias">Vazias da IATF</option><option value="direto">Só touro (sem IATF)</option></select></div>
             <div><label>Entrada dos touros</label><input type="date" id="rpRepIni"></div>
             <div><label>Saída dos touros</label><input type="date" id="rpRepFim"></div>
           </div>
@@ -1034,7 +1035,7 @@
       <select id="mortSelLote"><option value="">Carregando...</option></select>
       <label>Invernada / talhão</label>
       <select id="mortSelTalhao"><option value="">Carregando...</option></select>
-      <label>Brinco / identificação</label>
+      <label>Brinco / identificação<span class="dica-i" tabindex="0" data-dica="Número do brinco ou outra marca do animal. Se o animal não tiver identificação, deixe em branco.">i</span></label>
       <input id="mortBrinco" placeholder="Se o animal for identificado">
       <label>Localização</label>
       <button type="button" class="btn-primary" id="btnMortGps" style="margin-top:0;background:var(--accent-2)">📍 Usar minha localização</button>
@@ -1103,7 +1104,7 @@
     <div class="card calc" data-calc="calda">
       <div class="calc-g">
         <div><label>Área (ha)</label><input id="cdArea" inputmode="decimal"></div>
-        <div><label>Taxa de aplicação (L/ha)</label><input id="cdTaxa" inputmode="decimal"></div>
+        <div><label>Taxa de aplicação (L/ha)<span class="dica-i" tabindex="0" data-dica="Volume de calda por hectare (L/ha).">i</span></label><input id="cdTaxa" inputmode="decimal"></div>
         <div><label>Tanque (L)</label><input id="cdTanque" inputmode="decimal"></div>
       </div>
       <label>Produtos e dose por hectare</label>
@@ -1113,7 +1114,7 @@
       <div class="calc-g">
         <div><label>Velocidade (km/h)</label><input id="cdVel" inputmode="decimal"></div>
         <div><label>Espaçamento entre bicos (cm)</label><input id="cdEsp" inputmode="decimal" value="50"></div>
-        <div><label>Vazão medida por bico (L/min)</label><input id="cdVazao" inputmode="decimal" placeholder="Opcional"></div>
+        <div><label>Vazão medida por bico (L/min)<span class="dica-i" tabindex="0" data-dica="Meça a vazão de um bico por 1 minuto num copo graduado. O app compara com a vazão necessária.">i</span></label><input id="cdVazao" inputmode="decimal" placeholder="Opcional"></div>
       </div>
       <div class="calc-res" id="resRegulagem"></div>
     </div>
@@ -1122,17 +1123,17 @@
     <div class="card calc" data-calc="calagem">
       <div class="calc-sub" style="margin-top:0">Calagem — saturação por bases</div>
       <div class="calc-g">
-        <div><label>CTC a pH 7 (T, cmolc/dm³)</label><input id="clT" inputmode="decimal"></div>
-        <div><label>V% atual (V1)</label><input id="clV1" inputmode="decimal"></div>
-        <div><label>V% desejado (V2)</label><input id="clV2" inputmode="decimal" value="60"></div>
-        <div><label>PRNT do calcário (%)</label><input id="clPrnt" inputmode="decimal" value="80"></div>
-        <div><label>Profundidade (cm)</label><input id="clProf" inputmode="decimal" value="20"></div>
+        <div><label>CTC a pH 7 (T, cmolc/dm³)<span class="dica-i" tabindex="0" data-dica="CTC total (T) da análise de solo, em cmolc/dm³.">i</span></label><input id="clT" inputmode="decimal"></div>
+        <div><label>V% atual (V1)<span class="dica-i" tabindex="0" data-dica="Saturação por bases atual (V%) da análise de solo.">i</span></label><input id="clV1" inputmode="decimal"></div>
+        <div><label>V% desejado (V2)<span class="dica-i" tabindex="0" data-dica="Saturação por bases que você quer atingir. Soja e milho: 50% a 70%; pastagem: 40% a 60%.">i</span></label><input id="clV2" inputmode="decimal" value="60"></div>
+        <div><label>PRNT do calcário (%)<span class="dica-i" tabindex="0" data-dica="Poder relativo de neutralização total do calcário (vem na nota ou na embalagem).">i</span></label><input id="clPrnt" inputmode="decimal" value="80"></div>
+        <div><label>Profundidade (cm)<span class="dica-i" tabindex="0" data-dica="Profundidade de incorporação. A fórmula base é para 20 cm.">i</span></label><input id="clProf" inputmode="decimal" value="20"></div>
         <div><label>Área (ha)</label><input id="clArea" inputmode="decimal"></div>
       </div>
       <div class="calc-res" id="resCalagem"></div>
       <div class="calc-sub">Gessagem</div>
       <div class="calc-g">
-        <div><label>Argila (%)</label><input id="gsArgila" inputmode="decimal"></div>
+        <div><label>Argila (%)<span class="dica-i" tabindex="0" data-dica="Teor de argila da análise de solo, em %. A dose de gesso é calculada a partir dela.">i</span></label><input id="gsArgila" inputmode="decimal"></div>
         <div><label>Cultura</label><select id="gsCultura"><option value="50">Anual (grãos, pastagem)</option><option value="75">Perene</option></select></div>
         <div><label>Área (ha)</label><input id="gsArea" inputmode="decimal"></div>
       </div>
@@ -1144,11 +1145,11 @@
     <div class="card calc" data-calc="semeadura">
       <div class="calc-sub" style="margin-top:0">Semeadura</div>
       <div class="calc-g">
-        <div><label>População desejada (plantas/ha)</label><input id="smPop" inputmode="decimal"></div>
+        <div><label>População desejada (plantas/ha)<span class="dica-i" tabindex="0" data-dica="Plantas por hectare que você quer no fim. O app soma as perdas de germinação e de campo.">i</span></label><input id="smPop" inputmode="decimal"></div>
         <div><label>Espaçamento entre linhas (cm)</label><input id="smEsp" inputmode="decimal" value="50"></div>
-        <div><label>Germinação (%)</label><input id="smGerm" inputmode="decimal" value="85"></div>
-        <div><label>Sobrevivência no campo (%)</label><input id="smCampo" inputmode="decimal" value="90"></div>
-        <div><label>Peso de mil sementes (g)</label><input id="smPms" inputmode="decimal"></div>
+        <div><label>Germinação (%)<span class="dica-i" tabindex="0" data-dica="Germinação do lote de sementes (está no boletim da semente).">i</span></label><input id="smGerm" inputmode="decimal" value="85"></div>
+        <div><label>Sobrevivência no campo (%)<span class="dica-i" tabindex="0" data-dica="Percentual das sementes germinadas que viram planta no campo. Normalmente 85% a 95%.">i</span></label><input id="smCampo" inputmode="decimal" value="90"></div>
+        <div><label>Peso de mil sementes (g)<span class="dica-i" tabindex="0" data-dica="Peso de 1.000 sementes, em gramas. Está no boletim ou na embalagem. Necessário para calcular kg/ha.">i</span></label><input id="smPms" inputmode="decimal"></div>
         <div><label>Área (ha)</label><input id="smArea" inputmode="decimal"></div>
       </div>
       <div class="calc-res" id="resSemeadura"></div>
@@ -1162,8 +1163,8 @@
         <div><label>Formulado K</label><input id="adFK" inputmode="decimal" placeholder="Ex: 10"></div>
       </div>
       <div class="calc-g">
-        <div><label>Calcular a dose para atender</label><select id="adBase"><option value="P">P₂O₅</option><option value="K">K₂O</option><option value="N">N</option></select></div>
-        <div><label>Ou informe a dose (kg/ha)</label><input id="adDose" inputmode="decimal" placeholder="Opcional"></div>
+        <div><label>Calcular a dose para atender<span class="dica-i" tabindex="0" data-dica="Nutriente que define a dose do formulado. Os outros nutrientes aparecem como o que sobra ou falta.">i</span></label><select id="adBase"><option value="P">P₂O₅</option><option value="K">K₂O</option><option value="N">N</option></select></div>
+        <div><label>Ou informe a dose (kg/ha)<span class="dica-i" tabindex="0" data-dica="Se já sabe a dose do formulado, digite aqui e o app mostra quanto de N, P e K ela entrega.">i</span></label><input id="adDose" inputmode="decimal" placeholder="Opcional"></div>
         <div><label>Espaçamento entre linhas (cm)</label><input id="adEsp" inputmode="decimal" value="50"></div>
         <div><label>Área (ha)</label><input id="adArea" inputmode="decimal"></div>
       </div>
@@ -1176,7 +1177,7 @@
       <div class="calc-g">
         <div><label>Cultura</label><select id="prCultura"><option value="soja">Soja</option><option value="milho">Milho</option></select></div>
         <div><label>Espaçamento entre linhas (cm)</label><input id="prEsp" inputmode="decimal" value="50"></div>
-        <div><label id="prLblA">Plantas por metro</label><input id="prA" inputmode="decimal"></div>
+        <div><label id="prLblA">Plantas por metro<span class="dica-i" tabindex="0" data-dica="Conte numa linha de 1 m em vários pontos do talhão e use a média.">i</span></label><input id="prA" inputmode="decimal"></div>
         <div><label id="prLblB">Vagens por planta</label><input id="prB" inputmode="decimal"></div>
         <div><label id="prLblC">Grãos por vagem</label><input id="prC" inputmode="decimal"></div>
         <div><label>Peso de mil grãos (g)</label><input id="prPms" inputmode="decimal" value="150"></div>
@@ -1184,7 +1185,7 @@
       <div class="calc-res" id="resProdutividade"></div>
       <div class="calc-sub">Perdas na colheita</div>
       <div class="calc-g">
-        <div><label>Área da armação (m²)</label><input id="pdArea" inputmode="decimal" value="2"></div>
+        <div><label>Área da armação (m²)<span class="dica-i" tabindex="0" data-dica="Área da armação usada para colher a amostra (ex.: 2 m²).">i</span></label><input id="pdArea" inputmode="decimal" value="2"></div>
         <div><label>Medida</label><select id="pdModo"><option value="graos">Grãos contados</option><option value="g">Gramas pesadas</option></select></div>
         <div><label id="pdLblQtd">Grãos contados</label><input id="pdQtd" inputmode="decimal"></div>
         <div><label>Peso de mil grãos (g)</label><input id="pdPms" inputmode="decimal" value="150"></div>
@@ -1197,13 +1198,13 @@
     <!-- Dose por peso -->
     <div class="card calc" data-calc="dose">
       <div class="calc-g">
-        <div><label>Como a bula informa a dose</label><select id="dsModo"><option value="bula">1 mL para cada X kg</option><option value="mgkg">mg/kg e concentração</option></select></div>
+        <div><label>Como a bula informa a dose<span class="dica-i" tabindex="0" data-dica="Escolha como a bula do produto informa a dose: em mL por kg de peso vivo ou em mg/kg com a concentração do produto.">i</span></label><select id="dsModo"><option value="bula">1 mL para cada X kg</option><option value="mgkg">mg/kg e concentração</option></select></div>
         <div><label>Peso médio do lote (kg)</label><input id="dsPeso" inputmode="decimal"></div>
         <div class="ds-bula"><label>mL</label><input id="dsMl" inputmode="decimal" value="1"></div>
         <div class="ds-bula"><label>para cada (kg)</label><input id="dsKg" inputmode="decimal" value="50"></div>
         <div class="ds-mg" style="display:none"><label>Dose (mg/kg)</label><input id="dsMgKg" inputmode="decimal"></div>
         <div class="ds-mg" style="display:none"><label>Concentração (mg/mL)</label><input id="dsConc" inputmode="decimal"></div>
-        <div><label>Peso do animal mais pesado (kg)</label><input id="dsPesoMax" inputmode="decimal" placeholder="Opcional"></div>
+        <div><label>Peso do animal mais pesado (kg)<span class="dica-i" tabindex="0" data-dica="Opcional: o app mostra a dose do animal mais pesado para não subdosar.">i</span></label><input id="dsPesoMax" inputmode="decimal" placeholder="Opcional"></div>
         <div><label>Cabeças</label><input id="dsCab" inputmode="numeric"></div>
         <div><label>Margem de perda (%)</label><input id="dsMargem" inputmode="decimal" value="10"></div>
         <div><label>Volume do frasco (mL)</label><input id="dsFrasco" inputmode="decimal" placeholder="Opcional"></div>
@@ -1217,7 +1218,7 @@
     <div class="card calc" data-calc="arroba">
       <div class="calc-g">
         <div><label>Peso vivo médio (kg)</label><input id="arPeso" inputmode="decimal"></div>
-        <div><label>Rendimento de carcaça (%)</label><input id="arRend" inputmode="decimal" value="52"></div>
+        <div><label>Rendimento de carcaça (%)<span class="dica-i" tabindex="0" data-dica="Percentual do peso vivo que vira carcaça. Nelore macho: normalmente 52% a 55%.">i</span></label><input id="arRend" inputmode="decimal" value="52"></div>
         <div><label>Cabeças</label><input id="arCab" inputmode="numeric" value="1"></div>
         <div><label>Preço da arroba (R$)</label><input id="arPreco" inputmode="decimal" placeholder="Opcional"></div>
       </div>
@@ -1229,14 +1230,14 @@
     <div class="card calc" data-calc="lotacao">
       <div class="calc-sub" style="margin-top:0">Lotação</div>
       <div class="calc-g">
-        <div><label>Área do pasto (ha)</label><input id="ltArea" inputmode="decimal"></div>
+        <div><label>Área do pasto (ha)<span class="dica-i" tabindex="0" data-dica="Área do pasto. O app calcula a lotação em UA/ha (1 UA = 450 kg de peso vivo).">i</span></label><input id="ltArea" inputmode="decimal"></div>
         <div><label>Cabeças</label><input id="ltCab" inputmode="numeric"></div>
         <div><label>Peso médio (kg)</label><input id="ltPeso" inputmode="decimal"></div>
       </div>
       <div class="calc-res" id="resLotacao"></div>
       <div class="calc-sub">Consumo de suplemento</div>
       <div class="calc-g">
-        <div><label>Consumo informado em</label><select id="spModo"><option value="g">g por cabeça/dia</option><option value="pv">% do peso vivo</option></select></div>
+        <div><label>Consumo informado em<span class="dica-i" tabindex="0" data-dica="Consumo do suplemento por cabeça por dia, em gramas ou em % do peso vivo (como vem na recomendação).">i</span></label><select id="spModo"><option value="g">g por cabeça/dia</option><option value="pv">% do peso vivo</option></select></div>
         <div><label id="spLblVal">g por cabeça/dia</label><input id="spVal" inputmode="decimal"></div>
         <div><label>Peso do saco (kg)</label><input id="spSaco" inputmode="decimal" value="30"></div>
         <div><label>Sacos em estoque</label><input id="spEstoque" inputmode="decimal" placeholder="Opcional"></div>
@@ -1334,7 +1335,9 @@
       <select id="pesSelLote"><option value="">Carregando...</option></select>
       <label>Data</label>
       <input type="date" id="pesData">
-      <label>Como pesou</label>
+      <label>Como pesou<span class="dica-i" tabindex="0" data-dica="**Peso médio**: lance a quantidade e o peso médio do lote.
+**Animal a animal**: lance cada peso; o app calcula a média.
+O GMD é calculado com a pesagem anterior do mesmo lote.">i</span></label>
       <select id="pesModo">
         <option value="media">Peso médio do lote</option>
         <option value="individual">Animal a animal</option>
@@ -1529,6 +1532,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="dicas.js?v=1"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {

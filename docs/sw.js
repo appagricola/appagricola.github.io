@@ -1,8 +1,8 @@
 // Service worker simples - só guarda o "casco" do app (HTML/CSS/JS) para abrir
 // offline. Os dados em si (Firestore) têm o próprio cache/fila offline do SDK,
 // isso aqui não mexe nisso.
-const CACHE = "appagro-shell-v2";
-const SHELL = ["./index.html", "./escritorio.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
+const CACHE = "appagro-shell-v3";
+const SHELL = ["./index.html", "./escritorio.html", "./dicas.js", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));

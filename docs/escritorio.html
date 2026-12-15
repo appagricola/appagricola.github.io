@@ -211,7 +211,7 @@
     </div>
 
     <div class="filtros">
-      <div class="campo"><label>Fazenda</label><select id="fFazenda"></select></div>
+      <div class="campo"><label>Fazenda<span class="dica-i" tabindex="0" data-dica="Escolha uma fazenda ou “Todas”. Algumas telas (mapa, estoque, safras) pedem uma fazenda só.">i</span></label><select id="fFazenda"></select></div>
       <div class="campo" id="boxSafra" style="display:none"><label>Safra</label><select id="fSafra"></select></div>
       <div id="boxPeriodo" style="display:contents">
       <div class="campo"><label>De</label><input type="date" id="fDe"></div>
@@ -225,7 +225,7 @@
       </div>
       <div id="boxExtras" style="display:contents"></div>
       <div class="campo" id="boxLocal"><label id="lblLocal">Talhão</label><select id="fLocal"><option value="">Todos</option></select></div>
-      <div class="campo" style="margin-left:auto"><label>&nbsp;</label><button class="btn sec" id="btnAtualizar" title="Buscar de novo no banco">↻</button></div>
+      <div class="campo" style="margin-left:auto"><label>Atualizar<span class="dica-i" tabindex="0" data-dica="Busca os dados de novo. Use se alguém acabou de lançar algo no app de campo.">i</span></label><button class="btn sec" id="btnAtualizar" title="Buscar de novo no banco">↻</button></div>
     </div>
 
     <div id="avisoRel"></div>
@@ -241,7 +241,7 @@
         <div id="cmpAnos" class="presets" style="flex-wrap:wrap;margin-bottom:10px"></div>
         <div class="grafico" style="height:300px"><canvas id="grafCmp"></canvas></div>
         <div id="cmpTotais" class="chips" style="margin-top:10px"></div>
-        <div class="mudo" style="margin-top:6px">Usa todas as leituras da fazenda (não só o período acima). Meses sem leitura diária usam o histórico das planilhas, quando houver.</div>
+        <div class="mudo" style="margin-top:6px"><span class="dica-i" tabindex="0" data-dica="Clique nos anos acima para ligar ou desligar cada um no gráfico. “Safra” conta de julho a junho.">i</span> Usa todas as leituras da fazenda (não só o período acima). Meses sem leitura diária usam o histórico das planilhas, quando houver.</div>
       </div>
     </div>
     <div class="painel">
@@ -250,7 +250,7 @@
         <div class="acoes">
           <input id="fBusca" placeholder="Buscar na tabela..." style="width:220px">
           <button class="btn verde" id="btnExcel">Excel</button>
-          <button class="btn sec" id="btnPdf">PDF</button>
+          <button class="btn sec" id="btnPdf">PDF</button><span class="dica-i" tabindex="0" data-dica="Excel e PDF saem com o que está na tabela agora: respeitam a fazenda, o período, o filtro de talhão e a busca.">i</span>
         </div>
       </div>
       <div class="tab-wrap" id="tabela"></div>
@@ -261,7 +261,7 @@
       <div class="mapa-grid">
         <div class="painel" style="padding:0;overflow:hidden;margin:0"><div id="mapa"></div></div>
         <div class="painel mapa-lado" style="margin:0">
-          <h3>Colorir talhões por</h3>
+          <h3>Colorir talhões por<span class="dica-i" tabindex="0" data-dica="Muda a cor dos talhões no mapa. **Aplicações** e **Monitoramento** usam o período do filtro acima. **Ocupação dos pastos** mostra os lotes que estão em cada pasto hoje.">i</span></h3>
           <label class="chk"><input type="radio" name="modoMapa" value="atividade" checked> Atividade</label>
           <label class="chk" id="modoArrend" style="display:none"><input type="radio" name="modoMapa" value="arrendamento"> Arrendamento</label>
           <label class="chk" id="modoRetiro" style="display:none"><input type="radio" name="modoMapa" value="retiro"> Retiro</label>
@@ -269,7 +269,7 @@
           <label class="chk"><input type="radio" name="modoMapa" value="monitoramento"> Monitoramento no período</label>
           <label class="chk"><input type="radio" name="modoMapa" value="pastos"> Ocupação dos pastos (hoje)</label>
           <div id="mapaLegenda" class="legenda"></div>
-          <h3 style="margin-top:14px">Mostrar também</h3>
+          <h3 style="margin-top:14px">Mostrar também<span class="dica-i" tabindex="0" data-dica="Liga ou desliga os pontos no mapa. Os alertas de desmatamento e queimadas vêm dos robôs do INPE.">i</span></h3>
           <label class="chk"><input type="checkbox" data-pontos="pluv" checked> Pluviômetros</label>
           <label class="chk"><input type="checkbox" data-pontos="mon"> Pontos de monitoramento</label>
           <label class="chk"><input type="checkbox" data-pontos="gps"> Pontos marcados no GPS</label>
@@ -291,7 +291,7 @@
           <h3 style="margin:0">Saldo por produto</h3>
           <div class="acoes">
             <input id="estBusca" placeholder="Buscar produto..." style="width:200px">
-            <button class="btn sec" id="btnEstUso">Relatório de uso para baixa</button>
+            <button class="btn sec" id="btnEstUso">Relatório de uso para baixa</button><span class="dica-i" tabindex="0" data-dica="Lista tudo que o campo usou no período, por produto, para dar a baixa no Datasul.">i</span>
             <button class="btn verde" id="btnEstExcel">Excel</button>
           </div>
         </div>
@@ -300,7 +300,7 @@
       </div>
       <div class="dois">
         <div class="painel">
-          <h3>Registrar entrada</h3>
+          <h3>Registrar entrada<span class="dica-i" tabindex="0" data-dica="Lance aqui as notas de entrada na fazenda. Lote e validade são opcionais, mas ativam o aviso de produto vencendo.">i</span></h3>
           <div class="form-g">
             <div class="larga"><label>Produto</label><input id="enProduto" list="listaProdutos" autocomplete="off"></div>
             <div><label>Quantidade</label><input id="enQtd" inputmode="decimal"></div>
@@ -314,7 +314,7 @@
           <button class="btn" id="btnEnSalvar" style="margin-top:12px">Salvar entrada</button> <span class="err" id="enErr"></span>
         </div>
         <div class="painel">
-          <h3>Ajuste por contagem (inventário)</h3>
+          <h3>Ajuste por contagem (inventário)<span class="dica-i" tabindex="0" data-dica="Digite o que foi contado no depósito. O app lança a diferença como ajuste e o saldo passa a ser a contagem.">i</span></h3>
           <div class="form-g">
             <div class="larga"><label>Produto</label><select id="ajProduto"></select></div>
             <div><label>Saldo no sistema</label><input id="ajSaldo" disabled></div>
@@ -339,7 +339,7 @@
     <div id="view-plan" style="display:none">
       <div class="kpis" id="plKpis"></div>
       <div class="painel">
-        <h3>Planejar operação</h3>
+        <h3>Planejar operação<span class="dica-i" tabindex="0" data-dica="Marque os talhões, escolha a operação e o produto com a dose por hectare. Cada talhão vira uma linha no Planejado × realizado.">i</span></h3>
         <div class="plan-form">
           <div>
             <label>Talhões / invernadas <a href="#" id="plTodos" class="mini">marcar todos</a> · <a href="#" id="plNenhum" class="mini">limpar</a></label>
@@ -364,7 +364,8 @@
       </div>
       <div class="painel">
         <div class="tab-topo">
-          <h3 style="margin:0">Planejado × realizado</h3>
+          <h3 style="margin:0">Planejado × realizado<span class="dica-i" tabindex="0" data-dica="**Realizado** = soma do que o campo lançou no app para o mesmo talhão e produto, dentro da safra.
+**Feito**: 95% ou mais do previsto. **Parcial**: começou. **Atrasado**: data prevista passou sem nada lançado.">i</span></h3>
           <div class="acoes">
             <select id="plFiltroSit"><option value="">Todas as situações</option><option>Pendente</option><option>Atrasado</option><option>Parcial</option><option>Feito</option></select>
             <input id="plBusca" placeholder="Buscar..." style="width:180px">
@@ -375,7 +376,7 @@
         <div class="mudo" style="margin-top:8px">Realizado = soma do que o campo lançou no app para o mesmo talhão e produto, dentro da safra. Feito: 95% ou mais do previsto.</div>
       </div>
       <div class="painel">
-        <h3>Necessidade de compra</h3>
+        <h3>Necessidade de compra<span class="dica-i" tabindex="0" data-dica="O que falta aplicar no planejamento, menos o saldo do estoque auxiliar.">i</span></h3>
         <div class="tab-wrap" id="plCompra" style="max-height:40vh"></div>
         <div class="mudo" style="margin-top:8px">O que falta aplicar no planejamento, menos o saldo do estoque auxiliar.</div>
       </div>
@@ -385,11 +386,11 @@
       <div class="kpis" id="sfKpis"></div>
       <div class="painel">
         <div class="tab-topo">
-          <h3 style="margin:0">Ciclos da safra</h3>
+          <h3 style="margin:0">Ciclos da safra<span class="dica-i" tabindex="0" data-dica="Cada ciclo é um talhão com uma cultura na safra. Clique numa linha para abrir a ficha: chuva, monitoramento, aplicações, NDVI e colheita.">i</span></h3>
           <div class="acoes">
             <select id="sfFiltroSt"><option value="">Todas as situações</option><option>Planejado</option><option>Em andamento</option><option>Em colheita</option><option>Colhido</option></select>
             <input id="sfBusca" placeholder="Buscar talhão, cultivar..." style="width:200px">
-            <button class="btn sec" id="btnSfNovo">+ Novo ciclo</button>
+            <button class="btn sec" id="btnSfNovo">+ Novo ciclo</button><span class="dica-i" tabindex="0" data-dica="Cria ciclos para vários talhões de uma vez. O app de campo também cria o ciclo quando lança o plantio.">i</span>
             <button class="btn verde" id="btnSfExcel">Excel</button>
           </div>
         </div>
@@ -408,7 +409,7 @@
           <div class="form-g">
             <div><label>Cultura</label><input id="sfCultura" list="listaCulturas" autocomplete="off"></div>
             <div><label>Cultivar</label><input id="sfCultivar"></div>
-            <div><label>Plantio previsto</label><input type="date" id="sfPlantioPrev"></div>
+            <div><label>Plantio previsto<span class="dica-i" tabindex="0" data-dica="Use quando o plantio ainda não aconteceu. Quando plantar, preencha a data de plantio.">i</span></label><input type="date" id="sfPlantioPrev"></div>
             <div><label>Plantio (se já plantou)</label><input type="date" id="sfPlantio"></div>
             <div><label>População (plantas/ha)</label><input id="sfPop" inputmode="numeric"></div>
             <div><label>Espaçamento (cm)</label><input id="sfEsp" inputmode="decimal"></div>
@@ -442,7 +443,7 @@
         <button class="btn" id="btnFcSalvar" style="margin-top:10px">Salvar dados</button> <button class="btn sec" id="btnFcExcluir" style="margin-top:10px;color:#b91c1c">🗑️ Excluir ciclo</button> <span class="err" id="fcErr"></span>
       </div>
       <div class="painel">
-        <div class="tab-topo"><h3 style="margin:0">Chuva desde o plantio</h3>
+        <div class="tab-topo"><h3 style="margin:0">Chuva desde o plantio<span class="dica-i" tabindex="0" data-dica="Chuva acumulada a partir da data de plantio. Em Fonte, escolha o pluviômetro mais perto do talhão.">i</span></h3>
           <div class="acoes"><label style="margin:0">Fonte</label><select id="fcFonteChuva"></select></div></div>
         <div id="fcChuvaInfo" class="mudo"></div>
         <div class="grafico" style="height:240px"><canvas id="fcGrafChuva"></canvas></div>
@@ -453,12 +454,13 @@
         <div class="grafico" style="height:220px"><canvas id="fcGrafMon"></canvas></div>
       </div>
       <div class="painel">
-        <h3>NDVI do satélite (Sentinel-2)</h3>
+        <h3>NDVI do satélite (Sentinel-2)<span class="dica-i" tabindex="0" data-dica="O robô busca imagens do Sentinel-2 a cada 3 dias, desde o plantio até 20 dias depois da colheita. Só entra a passagem com pelo menos 80% do talhão sem nuvem.
+NDVI perto de 0,2 = solo exposto; acima de 0,8 = lavoura fechada. A faixa clara no gráfico mostra a variação dentro do talhão (p10 a p90): faixa larga = lavoura desuniforme.">i</span></h3>
         <div id="fcNdviInfo" class="mudo"></div>
         <div class="grafico" id="fcNdviGrafBox" style="height:240px;display:none"><canvas id="fcGrafNdvi"></canvas></div>
         <div id="fcNdviSat" class="ndvi-grade"></div>
         <div class="ndvi-legenda" id="fcNdviLeg" style="display:none"><span>0,2</span><i></i><span>0,9</span><small>mesma escala em todas as imagens · área branca = nuvem</small></div>
-        <h3 style="margin-top:22px">Imagens anexadas (drone, GEE, QGIS)</h3>
+        <h3 style="margin-top:22px">Imagens anexadas (drone, GEE, QGIS)<span class="dica-i" tabindex="0" data-dica="Para imagens que você gerou fora do app (voo de drone, mapa do QGIS ou do Earth Engine). Ficam na ficha junto com a data e a observação.">i</span></h3>
         <div class="form-g form-g4">
           <div><label>Data da imagem</label><input type="date" id="ndData"></div>
           <div class="larga" style="grid-column:span 2"><label>Observação</label><input id="ndObs" placeholder="Ex: falha na bordadura norte"></div>
@@ -468,7 +470,8 @@
         <div id="fcNdvi" class="ndvi-grade"></div>
       </div>
       <div class="painel">
-        <h3>Romaneios / colheita</h3>
+        <h3>Romaneios / colheita<span class="dica-i" tabindex="0" data-dica="Lance cada carga. Se tiver o peso final do ticket do armazém, ele é usado. Se não, o app estima os descontos de umidade e impureza.
+A produtividade da ficha = peso final ÷ 60 ÷ área do ciclo.">i</span></h3>
         <div class="form-g form-g4">
           <div><label>Data</label><input type="date" id="rmData"></div>
           <div><label>Nº do romaneio</label><input id="rmNumero"></div>
@@ -484,7 +487,7 @@
         <div class="tab-wrap" id="fcRomaneios" style="margin-top:12px;max-height:none"></div>
       </div>
       <div class="painel">
-        <h3>Linha do tempo</h3>
+        <h3>Linha do tempo<span class="dica-i" tabindex="0" data-dica="Tudo que aconteceu no talhão durante o ciclo, em ordem de data: plantio, aplicações, receituários, monitoramentos, imagens e romaneios.">i</span></h3>
         <div id="fcTimeline" class="timeline"></div>
       </div>
     </div></div>
@@ -492,7 +495,7 @@
     <div id="view-repro" style="display:none">
       <div class="filtros" style="margin-top:-4px">
         <div class="campo"><label>Estação de monta</label><select id="reEstacao"></select></div>
-        <div class="campo"><label>Gestação</label><select id="reGest"><option value="292">Nelore (292 dias)</option><option value="287">Cruzado (287 dias)</option><option value="283">Taurino (283 dias)</option></select></div>
+        <div class="campo"><label>Gestação<span class="dica-i" tabindex="0" data-dica="Duração da gestação usada para prever os nascimentos a partir da data da IATF ou do repasse.">i</span></label><select id="reGest"><option value="292">Nelore (292 dias)</option><option value="287">Cruzado (287 dias)</option><option value="283">Taurino (283 dias)</option></select></div>
         <div class="campo" style="margin-left:auto"><label>&nbsp;</label><button class="btn verde" id="btnReExcel">Excel</button></div>
       </div>
       <div class="kpis" id="reKpis"></div>
@@ -530,9 +533,11 @@
           <div class="painel"><h3>Novo usuário</h3>
             <div class="form-g">
               <div><label>Nome</label><input id="nuNome" placeholder="Nome da pessoa"></div>
-              <div><label>Usuário (para entrar)</label><input id="nuLogin" placeholder="Ex: fsd.pecuaria"></div>
+              <div><label>Usuário (para entrar)<span class="dica-i" tabindex="0" data-dica="Nome curto, sem espaço e sem acento (ex.: fsd.pecuaria). É o que a pessoa digita para entrar no app.">i</span></label><input id="nuLogin" placeholder="Ex: fsd.pecuaria"></div>
               <div><label>Senha inicial</label><input id="nuSenha" placeholder="Mínimo 6 caracteres"></div>
-              <div><label>Perfil</label><select id="nuPerfil"><option value="admin">Administração geral</option><option value="gestor">Gestor</option><option value="campo">Campo</option></select></div>
+              <div><label>Perfil<span class="dica-i" tabindex="0" data-dica="**Administração geral**: tudo, em todas as fazendas, inclusive usuários e senhas.
+**Gestor**: vê e edita tudo nas fazendas marcadas, sem mexer em usuários.
+**Campo**: só lança no app do celular.">i</span></label><select id="nuPerfil"><option value="admin">Administração geral</option><option value="gestor">Gestor</option><option value="campo">Campo</option></select></div>
               <div class="larga" id="nuBoxFaz"><label>Fazendas</label><div class="chk-grade" id="nuFaz"></div></div>
               <div class="larga" id="nuBoxMod"><label>Módulos (só Campo; nenhum = todos)</label><div class="chk-grade"><label class="chk"><input type="checkbox" data-nm="agricultura"> Agricultura</label><label class="chk"><input type="checkbox" data-nm="pecuaria"> Pecuária</label></div></div>
             </div>
@@ -543,7 +548,7 @@
       </div>
       <div class="aba" data-aba="prof">
         <div class="dois">
-          <div class="painel"><h3>Agrônomos e veterinários</h3><div class="tab-wrap" id="admProfLista"></div></div>
+          <div class="painel"><h3>Agrônomos e veterinários<span class="dica-i" tabindex="0" data-dica="Profissionais que aparecem como responsáveis nos receituários e nos manejos sanitários.">i</span></h3><div class="tab-wrap" id="admProfLista"></div></div>
           <div class="painel"><h3>Novo profissional</h3>
             <div class="form-g">
               <div class="larga"><label>Nome completo</label><input id="npNome"></div>
@@ -571,7 +576,7 @@
       </div>
       <div class="aba" data-aba="talhoes">
         <div class="dois">
-          <div class="painel"><h3 id="admTalTit">Talhões</h3><div class="tab-wrap" id="admTalLista"></div></div>
+          <div class="painel"><h3 id="admTalTit">Talhões<span class="dica-i" tabindex="0" data-dica="Talhões cadastrados à mão. Os talhões do mapa vêm dos arquivos da pasta Dados e não aparecem aqui.">i</span></h3><div class="tab-wrap" id="admTalLista"></div></div>
           <div class="painel"><h3>Novo talhão</h3>
             <div class="form-g">
               <div class="larga"><label>Nome</label><input id="ntNome"></div>
@@ -608,6 +613,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
+<script src="dicas.js?v=1"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword, updatePassword } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
@@ -930,7 +936,7 @@ function desenhar(){
   colsAtuais = (varias ? [["Fazenda", r => FAZENDAS[r._fid] || r._fid]] : []).concat(relAtual.cols);
   if(!ordem){ const i = colsAtuais.findIndex(c => c[2] === "data"); ordem = { i: i < 0 ? 0 : i, asc: false }; }
   // KPIs
-  $("kpis").innerHTML = (relAtual.kpis ? relAtual.kpis(linhasAtuais) : []).map(([l, v, s]) => `<div class="kpi"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div>${s ? `<div class="s">${esc(s)}</div>` : ""}</div>`).join("");
+  $("kpis").innerHTML = (relAtual.kpis ? relAtual.kpis(linhasAtuais) : []).map(([l, v, s]) => `<div class="kpi"><div class="l">${esc(l)}${kd(l)}</div><div class="v">${esc(v)}</div>${s ? `<div class="s">${esc(s)}</div>` : ""}</div>`).join("");
   // gráfico ou resumo
   if(grafico){ grafico.destroy(); grafico = null; }
   if(relAtual.resumo){
@@ -1120,6 +1126,27 @@ onAuthStateChanged(auth, async user => {
 // =====================================================================
 // Visões: Relatórios / Mapas / Estoque auxiliar / Planejamento
 // =====================================================================
+const KPI_DICA = {
+  "Acumulado médio": "Soma da chuva de cada pluviômetro no período, dividida pelo número de pluviômetros.",
+  "Dias com chuva": "Dias em que pelo menos um pluviômetro marcou chuva.",
+  "Área tratada": "Soma das áreas de todas as aplicações. O mesmo talhão aplicado duas vezes conta duas.",
+  "GMD médio": "Ganho médio diário = (peso médio do lote − peso da pesagem anterior) ÷ dias entre as duas. Média das pesagens que têm uma anterior.",
+  "Fêmeas expostas": "1ª IATF + vacas que foram direto para o touro. As vazias da IATF que voltam ao repasse não contam de novo.",
+  "Concepção 1ª IATF": "Prenhes ÷ inseminadas na 1ª IATF, só nos lotes que já têm diagnóstico de gestação.",
+  "Concepção geral IATF": "Prenhes ÷ inseminações de todas as IATFs (1ª, 2ª, 3ª), só onde já há diagnóstico.",
+  "Taxa de prenhez da estação": "Total de prenhes (IATF + repasse) ÷ fêmeas expostas.",
+  "Plantado": "Área com data de plantio ÷ área de todos os ciclos da safra.",
+  "Colhido": "Área com fim de colheita lançado ÷ área de todos os ciclos.",
+  "Produção": "Soma dos romaneios em sacas de 60 kg, pelo peso final (ticket do armazém ou descontos estimados).",
+  "Dias após plantio": "Dias desde a data de plantio do ciclo até hoje (ou até o fim da colheita).",
+  "Último estádio observado": "Estádio fenológico do monitoramento mais recente lançado no talhão.",
+  "Produtividade": "Peso final dos romaneios ÷ 60 ÷ área do ciclo.",
+  "Abaixo do mínimo ou zerados": "Produtos com saldo zero ou abaixo do mínimo que você definiu na tabela de saldo.",
+  "Vencendo em 60 dias": "Produtos com algum lote que vence nos próximos 60 dias (pela validade lançada na entrada).",
+  "Concluídas": "Operações com 95% ou mais do previsto já lançado pelo campo.",
+  "Atrasadas": "Data prevista já passou e o campo ainda não lançou nada."
+};
+const kd = l => KPI_DICA[l] && window.dica ? window.dica(KPI_DICA[l]) : "";
 const VISOES = {
   adm:     { titulo: "Administração", desc: "Usuários, agrônomos e veterinários, pluviômetros e talhões." },
   indic:   { titulo: "Mercado", desc: "" },
@@ -1357,7 +1384,7 @@ function desenharEstoque(){
   const e = estoqueAtual; if(!e) return;
   $("estKpis").innerHTML = [["Produtos acompanhados", e.itens.length, ""], ["Abaixo do mínimo ou zerados", e.itens.filter(i => i.sit !== "OK").length, ""],
     ["Vencendo em 60 dias", e.itens.filter(i => i.vencendo).length, ""], ["Lotes vencidos", e.itens.reduce((s, i) => s + i.vencidas, 0), "entradas com validade passada"]]
-    .map(([l, v, s]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`).join("");
+    .map(([l, v, s]) => `<div class="kpi"><div class="l">${l}${kd(l)}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`).join("");
   const b = $("estBusca").value.trim().toLowerCase();
   const itens = e.itens.filter(i => !b || i.produto.toLowerCase().includes(b));
   $("estSaldo").innerHTML = !itens.length ? "<div class='vazio'>Nenhum produto no estoque auxiliar ainda. Registre a primeira entrada abaixo.</div>" :
@@ -1388,7 +1415,7 @@ function desenharEstoque(){
 // Planejamento de Safra: módulo carregado só quando é aberto
 async function carregarPss(){
   try{
-    const m = await import("./plan-safra.js?v=5");
+    const m = await import("./plan-safra.js?v=6");
     await m.abrir($("view-pss"), { db, FAZENDAS, fazendasPermitidas: fazendasPermitidas.filter(f => ["fsd", "fso", "fcr", "ffi", "fcl", "fng", "fsj", "fsm", "fdm", "fal"].includes(f)), isAdmin, usuario, listaTalhoes, alertaErro });
   }catch(e){ $("view-pss").innerHTML = `<div class="aviso">Não foi possível abrir o planejamento (${esc(e.message || e)}).</div>`; }
 }
@@ -1508,7 +1535,7 @@ function desenharPlan(){
   const area = {}; todas.forEach(l => area[normNome(l.talhaoNome)] = l.areaHa || 0);
   $("plKpis").innerHTML = [["Operações planejadas", todas.length, ""], ["Concluídas", todas.filter(l => l.sit === "Feito").length, todas.length ? fmtN(todas.filter(l => l.sit === "Feito").length / todas.length * 100, 0) + "% do total" : ""],
     ["Atrasadas", todas.filter(l => l.sit === "Atrasado").length, "data prevista já passou"], ["Área planejada", fmtN(Object.values(area).reduce((a, b) => a + b, 0), 1) + " ha", Object.keys(area).length + " talhão(ões)"]]
-    .map(([l, v, s]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`).join("");
+    .map(([l, v, s]) => `<div class="kpi"><div class="l">${l}${kd(l)}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`).join("");
   const fs = $("plFiltroSit").value, b = $("plBusca").value.trim().toLowerCase();
   const rows = todas.filter(l => (!fs || l.sit === fs) && (!b || [l.talhaoNome, l.produto, l.operacao, l.cultura].join(" ").toLowerCase().includes(b)));
   const cls = s => s === "Feito" ? "ok" : s === "Atrasado" ? "atr" : "pend";
@@ -1624,7 +1651,7 @@ function desenharSafra(){
   const scTot = somar(linhas, l => l.sc);
   $("sfKpis").innerHTML = [["Ciclos", d.ciclos.length, fmtN(areaTot, 1) + " ha"], ["Plantado", areaTot ? fmtN(plantada / areaTot * 100, 0) + "%" : "—", fmtN(plantada, 1) + " ha"],
     ["Colhido", areaTot ? fmtN(colhida / areaTot * 100, 0) + "%" : "—", fmtN(colhida, 1) + " ha"], ["Produção", fmtN(scTot, 0) + " sc", colhida ? fmtN(scTot / colhida, 1) + " sc/ha na área colhida" : "romaneios lançados"]]
-    .map(([l, v, s]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`).join("");
+    .map(([l, v, s]) => `<div class="kpi"><div class="l">${l}${kd(l)}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`).join("");
   const fs = $("sfFiltroSt").value, b = $("sfBusca").value.trim().toLowerCase();
   const rows = linhas.filter(l => (!fs || l.st === fs) && (!b || [l.c.talhaoNome, l.c.cultura, l.c.cultivar].join(" ").toLowerCase().includes(b)))
     .sort((a, b) => a.c.talhaoNome.localeCompare(b.c.talhaoNome, "pt-BR", { numeric: true }) || String(a.c.cultura).localeCompare(String(b.c.cultura)));
@@ -1692,7 +1719,7 @@ function abrirFicha(id, soAtualizar){
   $("fcKpis").innerHTML = [["Dias após plantio", l.dap ?? "—", dae != null ? `${dae} dias após emergência` : (c.dataPlantio ? "" : "ainda não plantado")],
     ["Último estádio observado", estObs ? estObs.estadio : "—", estObs ? fmtData(estObs.data) : "lançado no monitoramento"],
     ["Aplicações", ev.apl.length, `${ev.rec.length} receituário(s)`], ["Produtividade", l.scHa ? fmtN(l.scHa, 1) + " sc/ha" : "—", l.sc ? fmtN(l.sc, 0) + " sc em " + ev.rom.length + " romaneio(s)" : "sem romaneio"]]
-    .map(([a, v, s]) => `<div class="kpi"><div class="l">${a}</div><div class="v">${esc(v)}</div>${s ? `<div class="s">${esc(s)}</div>` : ""}</div>`).join("");
+    .map(([a, v, s]) => `<div class="kpi"><div class="l">${a}${kd(a)}</div><div class="v">${esc(v)}</div>${s ? `<div class="s">${esc(s)}</div>` : ""}</div>`).join("");
   $("btnFcExcluir").style.display = podeExcluir ? "" : "none";
   desenharChuvaCiclo(c); desenharMonCiclo(ev); desenharNdvi(c); desenharRomaneios(ev); desenharTimeline(c, ev);
 }
@@ -1907,7 +1934,7 @@ function desenharRepro(){
     ["Concepção geral IATF", pctTxt(soma(iaDG, r => r.prenhes), soma(iaDG, r => r.quantidade)), `${fmtN(soma(ia, r => r.quantidade), 0)} inseminações no total`],
     ["Prenhes", fmtN(tot, 0), `${fmtN(prenIA, 0)} na IATF · ${fmtN(prenRep, 0)} no repasse`],
     ["Taxa de prenhez da estação", pctTxt(tot, expostas), semDG ? `${semDG} lançamento(s) sem DG` : "todos com diagnóstico"]])
-    .map(([l, v, s]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${esc(v)}</div>${s ? `<div class="s">${esc(s)}</div>` : ""}</div>`).join("");
+    .map(([l, v, s]) => `<div class="kpi"><div class="l">${l}${kd(l)}</div><div class="v">${esc(v)}</div>${s ? `<div class="s">${esc(s)}</div>` : ""}</div>`).join("");
   // por categoria: expostas, prenhes e taxa
   const cats = {};
   ia1.forEach(r => { const c = (cats[r.categoria || "—"] ||= { exp: 0, pren: 0 }); c.exp += Number(r.quantidade) || 0; });

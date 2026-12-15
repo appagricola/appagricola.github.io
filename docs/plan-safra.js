@@ -153,14 +153,14 @@ function desenharCasca(){
   EL.innerHTML = `
     <div class="ps-top">
       <div class="campo"><label>Safra</label><select id="psSafra">${S.safras.map(s => `<option value="${s.id}"${s.id === S.safraId ? " selected" : ""}>${esc(s.nome || s.id)}</option>`).join("") || "<option value=''>—</option>"}</select></div>
-      <button class="btn sec" id="psNovaSafra">+ Safra</button>
+      <button class="btn sec" id="psNovaSafra">+ Safra</button>${D("**Safra** = ano agrícola de 01/07 a 30/06 (ex.: 2027/28).\nCrie uma safra nova para planejar o ano seguinte. Cada safra tem os seus cenários.")}
       <div class="campo"><label>Cenário</label><select id="psCen">${S.cenarios.map(c => `<option value="${c.id}"${c.id === S.cenId ? " selected" : ""}>${esc(c.nome)}</option>`).join("") || "<option value=''>—</option>"}</select></div>
       <button class="btn sec" id="psNovoCen"${S.safraId ? "" : " disabled"}>+ Cenário</button>
       <button class="btn sec" id="psDupCen"${cen ? "" : " disabled"}>⧉ Duplicar cenário</button>
-      <button class="btn sec" id="psEdCen"${cen ? "" : " disabled"}>✏️ Editar</button>
+      <button class="btn sec" id="psEdCen"${cen ? "" : " disabled"}>✏️ Editar</button>${D("**Cenário** = uma versão do planejamento (ex.: Cenário 1 com mais soja, Cenário 2 com mais milho).\n**Duplicar** copia tudo (talhões, protocolos, preços) para você mudar só o que quer comparar.\nO Painel compara os cenários lado a lado.")}
       ${C.isAdmin && cen ? `<button class="btn sec" id="psExcCen" style="color:#B91C1C">🗑️ Excluir cenário</button>` : ""}
       <button class="btn sec" id="psDesfazer"${S.undo.length ? "" : " disabled"} title="Desfaz a última alteração">↶ Desfazer</button>
-      <span class="ps-status" id="psStatus"></span>
+      <span class="ps-status" id="psStatus"></span>${D("Tudo é salvo sozinho poucos segundos depois de cada mudança. **Desfazer** volta a última alteração feita nesta tela.")}
     </div>
     ${cen?.descricao ? `<div class="ps-desc">${esc(cen.descricao)}</div>` : ""}
     <div class="ps-abas">${[["painel", "📊 Painel da Safra"], ["param", "⚙️ Parâmetros"], ["talhoes", "🗺️ Talhões e uso"], ["protocolo", "🧪 Protocolo de insumos"], ["precos", "💲 Preços"], ["necessidade", "📦 Necessidade de insumos"]].map(([k, t]) => `<button data-aba="${k}" class="${S.aba === k ? "on" : ""}">${t}</button>`).join("")}</div>
@@ -282,10 +282,10 @@ const cultCurta = c => c === "Milho safrinha" ? "Milho safrinha" : c;
 function blocoPrincipal(c, x, mostrarNome){
   if(!x.area) return "";
   return `${mostrarNome ? `<div class="lin" style="border:none;padding-top:8px"><b>${esc(cultCurta(c))}</b><b>${fN(x.area)} ha</b></div>` : `<div class="lin"><span>Área de ${esc(c.toLowerCase())}</span><b>${fN(x.area)} ha</b></div>`}
-    <div class="lin"><span>Insumos</span><b>${fR(x.insumosHa)}/ha · ${fN(x.insumosSc, 1, 1)} sc/ha</b></div>
-    <div class="lin"><span>Custo direto por saca</span><b>${fR(x.custoSaca)}</b></div>
-    <div class="lin"><span>Ponto de equilíbrio</span><b>${fN(x.pontoEquilibrio, 1, 1)} sc/ha</b></div>
-    <div class="lin"><span>Margem direta</span><b class="${x.margem >= 0 ? "pos" : "neg"}">${fR0(x.margem)} (${fPct(x.margemPct)})</b></div>`;
+    <div class="lin"><span>Insumos${D("Soma do protocolo de insumos da cultura (aba Protocolo), por hectare e em sacas por hectare.")}</span><b>${fR(x.insumosHa)}/ha · ${fN(x.insumosSc, 1, 1)} sc/ha</b></div>
+    <div class="lin"><span>Custo direto por saca${D("Custo direto por hectare (insumos + manutenção + mão de obra + outros custos) ÷ produtividade meta.")}</span><b>${fR(x.custoSaca)}</b></div>
+    <div class="lin"><span>Ponto de equilíbrio${D("Quantas sacas por hectare pagam o custo direto, com o preço da cultura. Abaixo disso a cultura dá prejuízo.")}</span><b>${fN(x.pontoEquilibrio, 1, 1)} sc/ha</b></div>
+    <div class="lin"><span>Margem direta${D("Receita (área × produtividade × preço) menos o custo direto. Ainda não desconta impostos nem depreciação.")}</span><b class="${x.margem >= 0 ? "pos" : "neg"}">${fR0(x.margem)} (${fPct(x.margemPct)})</b></div>`;
 }
 function desenharPainel(corpo){
   const fids = fidsCen();
@@ -298,21 +298,25 @@ function desenharPainel(corpo){
   const card = (titulo, r, extra) => `<div class="ps-card"><h4><span>${esc(titulo)}</span><small class="mudo">${fN(r.areaTotal, 0)} ha${r.area2 ? ` · ${fN(r.area2, 0)} ha na 2ª safra` : ""}</small></h4>
     ${PRINCIPAIS.map(c => blocoPrincipal(c, r.principais[c], varias)).join("") || ""}
     ${extra || ""}
-    <div class="res ${r.resultado >= 0 ? "pos" : "neg"}">${fR0(r.resultado)}</div><div class="mudo" style="font-size:12px">Resultado final (após outras culturas, impostos e depreciação)</div></div>`;
+    <div class="res ${r.resultado >= 0 ? "pos" : "neg"}">${fR0(r.resultado)}</div><div class="mudo" style="font-size:12px">Resultado final${D("Receita total − custo das culturas principais − custo das culturas de rotação − impostos sobre a receita − depreciação da safra.")}</div></div>`;
   const outrasTxt = r => r.culturas.filter(c => c.entra).map(c => `<div class="lin"><span>${esc(c.cultura)} (${fN(c.area, 0)} ha)</span><b>${c.consumoInterno ? `${fR(c.custoUnidade)}/${esc(c.unidade)}` : fR0(c.lucro)}</b></div>`).join("");
   const metricas = [["resultado", "Resultado final (R$)"]].concat(ativas.flatMap(c => [[`margem|${c}`, `Margem direta — ${c} (R$)`], [`custoDiretoHa|${c}`, `Custo direto — ${c} (R$/ha)`], [`insumosHa|${c}`, `Insumos — ${c} (R$/ha)`], [`custoSaca|${c}`, `Custo por saca — ${c} (R$/sc)`], [`area|${c}`, `Área — ${c} (ha)`]]));
   if(!metricas.find(m => m[0] === S.metrica)) S.metrica = "resultado";
-  corpo.innerHTML = `
+  corpo.innerHTML = CU("Como usar o Painel", [
+      "Os cartões mostram cada fazenda do cenário aberto e, no fim, o consolidado.",
+      "Os números vêm das outras abas: área e cultura (Talhões e uso), preço e produtividade (Parâmetros), insumos (Protocolo e Preços).",
+      "Para comparar alternativas, duplique o cenário, mude o que quiser e veja o gráfico <b>Comparativo entre cenários</b>.",
+      "Passe o mouse no <b>ⓘ</b> ao lado de cada item para ver como ele é calculado."]) + `
     <div class="ps-cards">${fids.map(f => card(nomeFaz(f), res[f], outrasTxt(res[f]))).join("")}${fids.length > 1 ? card("Consolidado", tot) : ""}</div>
     <div class="painel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-      <h3>Comparativo entre cenários</h3>
+      <h3>Comparativo entre cenários${D("Escolha ao lado o que comparar (resultado, margem, custo por saca, área…). Cada barra é um cenário desta safra.")}</h3>
       <select id="psMetrica">${metricas.map(([k, t]) => `<option value="${k}"${k === S.metrica ? " selected" : ""}>${t}</option>`).join("")}</select></div>
       <div class="grafico" style="height:300px"><canvas id="psGraf"></canvas></div></div>
     ${ativas.length ? `<div class="painel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-      <h3>Comparativo de custos de insumos — ${esc(S.cultComp)} · ${esc(cenAtual().nome)}</h3>
+      <h3>Comparativo de custos de insumos — ${esc(S.cultComp)} · ${esc(cenAtual().nome)}${D("Gasto com cada grupo de insumos por fazenda, no cenário aberto. Use os botões ao lado para trocar a cultura.")}</h3>
       ${varias ? `<div class="ps-faz" style="margin:0">${ativas.map(c => `<button data-comp="${esc(c)}" class="${c === S.cultComp ? "on" : ""}">${esc(c)}</button>`).join("")}</div>` : ""}</div>
       ${tabelaComparativo(fids.filter(f => res[f].principais[S.cultComp].area), res, S.cultComp)}</div>` : ""}
-    <div class="painel"><h3>Resultado por cultura — ${esc(cenAtual().nome)}</h3>${tabelaCulturas(fids, res)}</div>`;
+    <div class="painel"><h3>Resultado por cultura — ${esc(cenAtual().nome)}${D("Receita, custo e lucro de cada cultura em cada fazenda. Culturas de consumo interno (silagem, toplage) mostram o custo por tonelada.")}</h3>${tabelaCulturas(fids, res)}</div>`;
   corpo.querySelector("#psMetrica").onchange = e => { S.metrica = e.target.value; graficoCenarios(); };
   corpo.querySelectorAll("[data-comp]").forEach(b => b.onclick = () => { S.cultComp = b.dataset.comp; desenharPainel(corpo); });
   graficoCenarios();
@@ -373,24 +377,30 @@ function tabelaCulturas(fids, res){
 }
 
 // ============================ PARÂMETROS ============================
-const PARAMS = [["depreciacao", "Depreciação da safra (R$)"], ["impostosPct", "Impostos s/ receita (%)"], ["perdasPct", "Perdas nas compras (%)"]];
-const PARAMS_P = [["preco", "Preço (R$/sc)"], ["prod", "Produtividade meta (sc/ha)"], ["manutencao", "Manutenção de campo (R$/ha)"], ["maoObra", "Mão de obra (R$/ha)"], ["outrosHa", "Outros custos (R$/ha)"]];
+const D = t => window.dica ? window.dica(t) : "";
+const CU = (t, itens) => window.comoUsar ? window.comoUsar(t, itens) : "";
+const PARAMS = [["depreciacao", "Depreciação da safra (R$)", "Valor total da depreciação de máquinas e benfeitorias que cabe a esta safra. Entra só no resultado final."], ["impostosPct", "Impostos s/ receita (%)", "Percentual sobre a receita bruta (ex.: Funrural/Senar). Ex.: 2,05."], ["perdasPct", "Perdas nas compras (%)", "Margem somada à necessidade de insumos para cobrir sobras e perdas (aba Necessidade). Não muda o custo do planejamento."]];
+const PARAMS_P = [["preco", "Preço (R$/sc)", "Preço de venda esperado da saca de 60 kg."], ["prod", "Produtividade meta (sc/ha)", "Sacas por hectare esperadas. Usada na receita, no custo por saca e no sc/ha dos insumos."], ["manutencao", "Manutenção de campo (R$/ha)", "Combustível, peças e manutenção das máquinas por hectare."], ["maoObra", "Mão de obra (R$/ha)", "Salários e encargos da equipe rateados por hectare."], ["outrosHa", "Outros custos (R$/ha)", "Tudo que não está no protocolo de insumos: colheita terceirizada, frete, secagem, arrendamento…"]];
 function desenharParametros(corpo){
   const fids = fidsCen();
   const ed = f => podeEditar(f) ? "" : " disabled";
-  corpo.innerHTML = seletorFazendas() + (fids.length ? `
-    <div class="painel"><h3>Culturas principais — ${esc(cenAtual().nome)}</h3><div class="tab-wrap" style="max-height:none"><table class="ps"><thead><tr><th>Fazenda</th><th>Cultura</th>${PARAMS_P.map(([, t]) => `<th class="num">${t}</th>`).join("")}</tr></thead><tbody>
+  corpo.innerHTML = seletorFazendas() + CU("Como usar os Parâmetros", [
+      "<b>Culturas principais</b> (soja, milho safrinha, sorgo, milheto): preço, produtividade e custos por hectare. Os insumos delas ficam na aba Protocolo.",
+      "<b>Parâmetros gerais</b>: depreciação, impostos e margem de perdas de cada fazenda.",
+      "<b>Culturas de rotação</b> (silagem, toplage, capim, pasto): custo por hectare lançado direto. Preço 0 = consumo interno; custo e preço 0 = fica fora da conta.",
+      "Os valores valem só para o cenário aberto. Para testar outro preço ou produtividade, duplique o cenário antes."]) + (fids.length ? `
+    <div class="painel"><h3>Culturas principais — ${esc(cenAtual().nome)}</h3><div class="tab-wrap" style="max-height:none"><table class="ps"><thead><tr><th>Fazenda</th><th>Cultura</th>${PARAMS_P.map(([, t, d]) => `<th class="num">${t}${D(d)}</th>`).join("")}</tr></thead><tbody>
       ${fids.map(f => PRINCIPAIS.map((c, i) => `<tr><td>${i ? "" : `<b>${esc(nomeFaz(f))}</b>`}</td><td>${esc(c)}</td>${PARAMS_P.map(([k]) => `<td class="num"><input class="cel n" data-pp="${f}|${c}|${k}" value="${fIn(docsCen()[f].principais[c]?.[k])}"${ed(f)}></td>`).join("")}</tr>`).join("")).join("")}
-    </tbody></table></div><div class="ps-nota">Cada cultura principal tem o próprio protocolo de insumos (aba Protocolo). Milho safrinha, sorgo e milheto podem entrar como 2ª safra do talhão, na aba Talhões e uso. “Outros custos” é para o que não está no protocolo (ex.: colheita terceirizada, frete).</div></div>
-    <div class="painel"><h3>Parâmetros gerais por fazenda — ${esc(cenAtual().nome)}</h3><div class="tab-wrap" style="max-height:none"><table class="ps"><thead><tr><th>Fazenda</th>${PARAMS.map(([, t]) => `<th class="num">${t}</th>`).join("")}</tr></thead><tbody>
+    </tbody></table></div></div>
+    <div class="painel"><h3>Parâmetros gerais por fazenda — ${esc(cenAtual().nome)}</h3><div class="tab-wrap" style="max-height:none"><table class="ps"><thead><tr><th>Fazenda</th>${PARAMS.map(([, t, d]) => `<th class="num">${t}${D(d)}</th>`).join("")}</tr></thead><tbody>
       ${fids.map(f => `<tr><td><b>${esc(nomeFaz(f))}</b></td>${PARAMS.map(([k]) => `<td class="num"><input class="cel n" style="width:120px" data-par="${f}|${k}" value="${fIn(docsCen()[f].params?.[k])}"${ed(f)}></td>`).join("")}</tr>`).join("")}
-    </tbody></table></div><div class="ps-nota">Valores deste cenário. Para comparar cenários com parâmetros diferentes, mude aqui depois de duplicar.</div></div>
-    <div class="painel"><h3>Culturas de rotação — ${esc(curtoFaz(S.fid))}</h3><div class="tab-wrap" style="max-height:none"><table class="ps"><thead><tr><th>Cultura</th><th>Unidade</th><th class="num">Produtividade/ha</th><th class="num">Preço (R$/un.)</th><th class="num">Custo direto (R$/ha)</th><th>Situação</th></tr></thead><tbody>
+    </tbody></table></div></div>
+    <div class="painel"><h3>Culturas de rotação — ${esc(curtoFaz(S.fid))}</h3><div class="tab-wrap" style="max-height:none"><table class="ps"><thead><tr><th>Cultura</th><th>Unidade${D("sc = sacas, t = toneladas, ha = só área (pasto).")}</th><th class="num">Produtividade/ha</th><th class="num">Preço (R$/un.)${D("Preço de venda por unidade. Deixe 0 se a produção é para consumo interno (silagem, toplage): aí entra só o custo e o painel mostra o custo por tonelada.")}</th><th class="num">Custo direto (R$/ha)${D("Custo total por hectare desta cultura (insumos + operações), lançado direto, sem protocolo.")}</th><th>Situação</th></tr></thead><tbody>
       ${ROTACAO.map(c => { const v = dadoAtual().culturas?.[c] || {}; const e = ed(S.fid);
         return `<tr><td><b>${c}</b></td><td><select class="cel un" data-cul="${c}|unidade"${e}>${["sc", "t", "ha"].map(u => `<option${u === (v.unidade || "t") ? " selected" : ""}>${u}</option>`).join("")}</select></td>
           <td class="num"><input class="cel n" data-cul="${c}|prod" value="${fIn(v.prod)}"${e}></td><td class="num"><input class="cel n" data-cul="${c}|preco" value="${fIn(v.preco)}"${e}></td>
           <td class="num"><input class="cel n" data-cul="${c}|custoHa" value="${fIn(v.custoHa)}"${e}></td><td data-sit="${c}">${situacaoCultura(v)}</td></tr>`; }).join("")}
-    </tbody></table></div><div class="ps-nota">Preço 0 = consumo interno (entra só o custo). Custo e preço 0 = fica fora da conta (ex.: pasto).</div></div>` : "<div class='vazio'>Nenhuma fazenda neste cenário ainda.</div>");
+    </tbody></table></div></div>` : "<div class='vazio'>Nenhuma fazenda neste cenário ainda.</div>");
   ligarSeletor(corpo);
   corpo.querySelectorAll("[data-pp]").forEach(i => i.onchange = () => {
     const [f, c, k] = i.dataset.pp.split("|"); antesDeMudar(S.cenId, f);
@@ -441,21 +451,26 @@ async function desenharTalhoes(corpo){
       ${ver2 ? `<td><select class="cel" data-uso="${c.id}|${u.id}|cultura2"${dis}><option value="">—</option>${CULTURAS.filter(k => k !== "Soja").map(k => `<option${k === u.cultura2 ? " selected" : ""}>${k}</option>`).join("")}</select></td>
       <td>${selVariedade(c.id, f, u, "cultura2", "variedade2", ed)}</td>` : ""}`;
   };
-  corpo.innerHTML = seletorFazendas() + `
+  corpo.innerHTML = seletorFazendas() + CU("Como usar Talhões e uso", [
+      "Cada linha é um talhão; cada bloco de colunas é um cenário. Mude área, cultura e variedade direto na tabela.",
+      "<b>＋</b> numa célula vazia coloca o talhão naquele cenário. <b>🗑️</b> tira o talhão do planejamento.",
+      "<b>⫽</b> divide o talhão em duas partes quando ele tem duas culturas lado a lado (ex.: metade soja, metade milho).",
+      "Marque <b>Mostrar 2ª safra</b> para lançar milho safrinha, sorgo ou milheto depois da soja na mesma área.",
+      "O resumo em cima mostra a área de cada cultura por cenário."]) + `
     <div class="ps-lado"><div>
       <div class="ps-acoes">
         <input id="psBuscaTal" placeholder="Buscar talhão…" value="${esc(S.buscaTal)}" style="width:200px">
         ${ed ? `<input id="psNovoTal" list="psListaTal" placeholder="Talhão para incluir" style="width:200px"><datalist id="psListaTal">${S.talhoesApp[f].map(t => `<option value="${esc(t.nome)}">${t.areaHa ? fN(t.areaHa) + " ha" : ""}</option>`).join("")}</datalist>
-        <button class="btn sec" id="psAddTal">+ Incluir talhão</button>` : ""}
-        <label style="margin:0 0 0 8px;display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="psVer2"${ver2 ? " checked" : ""}> Mostrar 2ª safra</label>
+        <button class="btn sec" id="psAddTal">+ Incluir talhão</button>${D("Escolha um talhão do mapa da fazenda. Se digitar um nome que não existe no mapa, ele entra só no planejamento (útil para área nova ou arrendada).")}` : ""}
+        <label style="margin:0 0 0 8px;display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="psVer2"${ver2 ? " checked" : ""}> Mostrar 2ª safra${D("Mostra as colunas da 2ª safra (ex.: milho safrinha ou sorgo depois da soja). A 2ª safra usa a mesma área do talhão.")}</label>
       </div>
       <div class="tab-wrap" style="max-height:66vh"><table class="ps" id="psTabTal"><thead>
         <tr><th rowspan="2">Talhão</th>${cens.map(c => `<th class="grp" colspan="${nCol}">${esc(c.nome)}</th>`).join("")}<th rowspan="2"></th></tr>
-        <tr>${cens.map(() => `<th class="num">Área (ha)</th><th>${ver2 ? "1ª safra" : "Cultura"}</th><th>Variedade</th>${ver2 ? "<th>2ª safra</th><th>Variedade</th>" : ""}`).join("")}</tr></thead>
+        <tr>${cens.map(() => `<th class="num">Área (ha)${D("Área plantada neste cenário. Pode ser menor que a do mapa (ex.: tirar carreadores) ou dividida com ⫽.")}</th><th>${ver2 ? "1ª safra" : "Cultura"}</th><th>Variedade${D("Escolha entre as sementes cadastradas no Protocolo da cultura. Define o custo de semente do talhão. Vazio = usa a primeira semente do protocolo.")}</th>${ver2 ? "<th>2ª safra</th><th>Variedade</th>" : ""}`).join("")}</tr></thead>
         <tbody>${lista.map(x => `<tr><td><b>${esc(x.talhao)}</b>${/#[2-9]/.test(x.k) ? ` <small class="mudo">(parte ${x.k.split("#")[1]})</small>` : ""}${Object.values(porCen).some(m => m[x.k]?.avulso) ? ` <small class="mudo">· só no planejamento</small>` : ""}</td>${cens.map(c => celulas(c, x)).join("")}
           <td>${ed ? `<button class="icone" data-div="${esc(x.talhao)}" title="Dividir o talhão em duas culturas">⫽</button><button class="icone" data-del="${x.k}" title="Tirar do planejamento">🗑️</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="${2 + cens.length * nCol}" class="vazio">Nenhum talhão no planejamento.</td></tr>`}</tbody>
         <tfoot><tr><td>Total</td>${cens.map(c => `<td class="num" data-totc="${c.id}"></td><td colspan="${nCol - 1}"></td>`).join("")}<td></td></tr></tfoot></table></div>
-      <div class="ps-nota">Mude área, cultura e variedade direto na tabela. A 2ª safra (ex.: milho safrinha depois da soja) usa a mesma área do talhão. “⫽” divide o talhão quando ele tem duas culturas lado a lado no mesmo cenário. Variedade vazia usa a primeira semente do protocolo da cultura.</div>
+      
     </div><div id="psResumoTal"></div></div>`;
   ligarSeletor(corpo);
   resumoTalhoes(cens, f);
@@ -512,26 +527,46 @@ function resumoTalhoes(cens, f){
 }
 
 // ============================ PROTOCOLO ============================
+const DICA_PROTO = {
+  posicionamento: "Momento da aplicação: DES1 = 1ª dessecação, PRÉ = pré-emergente, POS1 = 1ª pós-emergência, FUN1 = 1ª de fungicida, PL = plantio, TS = tratamento de sementes.\nNas sementes, V1, V2… só numeram as variedades.",
+  funcao: "Para que serve o produto (ex.: folha larga, percevejo, ferrugem). Livre, só para consulta.",
+  produto: "Comece a digitar para escolher do cadastro de produtos. Um nome novo também é aceito.",
+  unidade: "Unidade da dose e do preço: L, kg, t, bag… O preço tem que estar na mesma unidade.",
+  dose: "Quantidade por hectare em cada aplicação.\nSementes: embalagens por ha (ex.: 240 mil sementes ÷ 5 milhões por bag = 0,048).\nCorretivos: t/ha.",
+  aplicacoes: "Quantas vezes o produto entra. Aceita fração:\n**0,5** = metade da área (ex.: braquiária em parte do milho)\n**0,33** = calcário que vale por 3 safras\n**0** = fica como opção, sem custo.",
+  preco: "Preço por unidade (R$/L, R$/kg, R$/t…). Também pode ser lançado na aba 💲 Preços, que atualiza todas as fazendas de uma vez.",
+  rha: "Custo por hectare = dose × nº de aplicações × preço.",
+  sc: "Custo por hectare convertido em sacas, com o preço da cultura (aba Parâmetros).",
+  pct: "Participação da linha no custo total de insumos da cultura.",
+  total: "R$/ha × área da cultura na fazenda. Sementes: área de cada variedade × dose × preço."
+};
 const COLS_PROTO = [["posicionamento", "Posicion."], ["funcao", "Função"], ["produto", "Produto"], ["unidade", "Un."], ["dose", "Dose/ha", 1], ["aplicacoes", "Nº aplic.", 1], ["preco", "Preço unit. (R$)", 1], ["rha", "R$/ha", 1], ["sc", "sc/ha", 1], ["pct", "% do total", 1], ["total", "Total (R$)", 1]];
 function desenharProtocolo(corpo){
   const fids = fidsCen();
   if(!fids.length){ corpo.innerHTML = seletorFazendas() + "<div class='vazio'>Nenhuma fazenda neste cenário ainda.</div>"; return ligarSeletor(corpo); }
   const f = S.fid, d = dadoAtual(), ed = podeEditar(f), P = protoAtual();
   const outros = S.cenarios.filter(c => c.id !== S.cenId);
-  corpo.innerHTML = seletorFazendas() + `
+  corpo.innerHTML = seletorFazendas() + CU("Como usar o Protocolo de insumos", [
+      "Escolha a fazenda e a cultura (🌱 Soja, 🌽 Milho safrinha, 🌾 Sorgo, 🌾 Milheto). Cada uma tem o próprio protocolo.",
+      "Use <b>＋ linha</b> no título da categoria para incluir um produto nela. Clique no título de uma coluna para ordenar.",
+      "<b>Custo da linha</b> = dose × nº de aplicações × preço. O nº de aplicações aceita fração (0,5 = metade da área; 0 = opção sem custo).",
+      "<b>Sementes</b> são as variedades da cultura: cada talhão paga só a variedade escolhida em Talhões e uso (vazio = a primeira da lista). Dose em embalagem/ha.",
+      "<b>Consórcio e cobertura</b>: braquiária com o milho, crotalária, milheto de cobertura. Dose em kg/ha; se for só parte da área, use a fração no nº de aplicações.",
+      "<b>Corretivos</b> (calcário, gesso): dose em t/ha; se a correção vale por várias safras, use a fração (0,33 = 3 safras).",
+      "<b>Posicionamento</b>: DES1 = 1ª dessecação, PRÉ = pré-emergente, POS1 = 1ª pós, FUN1 = 1º fungicida, PL = plantio, TS = tratamento de sementes; nas sementes, V1, V2… numeram as variedades."]) + `
     <div class="ps-faz">${PRINCIPAIS.map(c => `<button data-cp="${esc(c)}" class="${c === S.cultP ? "on" : ""}" style="border-radius:8px">${{ "Soja": "🌱", "Milho safrinha": "🌽", "Sorgo": "🌾", "Milheto": "🌾" }[c] || "🌱"} ${esc(c)}</button>`).join("")}</div>
     <div class="ps-acoes">
       <select id="psFiltroCat"><option value="">Todas as categorias</option>${CATEGORIAS.map(c => `<option${c === S.filtroCat ? " selected" : ""}>${c}</option>`).join("")}</select>
       <input id="psBusca" placeholder="Buscar produto ou posicionamento…" value="${esc(S.busca)}" style="width:240px">
       ${ed ? `<select id="psAddLinha"><option value="">+ Linha em…</option>${CATEGORIAS.map(c => `<option>${c}</option>`).join("")}</select>
-      <select id="psCopiarDe"><option value="">Copiar protocolo de outra fazenda…</option>${fids.filter(x => x !== f).map(x => `<option value="${x}">${esc(nomeFaz(x))}</option>`).join("")}</select>
+      ${D("**+ Linha em…** inclui um produto na categoria escolhida. Também dá para usar o ＋ linha no título de cada categoria.\n**Copiar de outra fazenda** traz o protocolo inteiro dela para esta cultura.\n**Copiar para outro cenário** leva este protocolo para o cenário escolhido.")}<select id="psCopiarDe"><option value="">Copiar protocolo de outra fazenda…</option>${fids.filter(x => x !== f).map(x => `<option value="${x}">${esc(nomeFaz(x))}</option>`).join("")}</select>
       ${outros.length ? `<select id="psCopiarPara"><option value="">Copiar para outro cenário…</option>${outros.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join("")}</select>` : ""}` : ""}
       <span class="mudo" id="psAreaSoja"></span>
     </div>
-    <div class="tab-wrap" style="max-height:68vh"><table class="ps" id="psTabProto"><thead><tr><th>Categoria</th>${COLS_PROTO.map(([k, t, n]) => `<th class="${n ? "num" : ""}" data-ord="${k}">${t}${S.ordem?.k === k ? (S.ordem.asc ? " ▲" : " ▼") : ""}</th>`).join("")}<th></th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+    <div class="tab-wrap" style="max-height:68vh"><table class="ps" id="psTabProto"><thead><tr><th>Categoria</th>${COLS_PROTO.map(([k, t, n]) => `<th class="${n ? "num" : ""}" data-ord="${k}">${t}${S.ordem?.k === k ? (S.ordem.asc ? " ▲" : " ▼") : ""}${D(DICA_PROTO[k] || "")}</th>`).join("")}<th></th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
     <datalist id="psListaProd">${S.catalogo.map(p => `<option value="${esc(p.nome)}">${esc(p.ingredienteAtivo || "")}</option>`).join("")}</datalist>
     <datalist id="psListaPos">${POSICIONAMENTOS.map(p => `<option value="${esc(p)}">`).join("")}</datalist>
-    <div class="ps-nota">Posicionamento = momento da aplicação (DES1 = 1ª dessecação, PRÉ = pré-emergente, POS1 = 1ª pós-emergência, FUN1 = 1ª de fungicida, PL = plantio, TS = tratamento de sementes); nas sementes, V1, V2… só numeram as variedades. Sementes = a variedade da cultura (uma por talhão); braquiária em consórcio, crotalária ou outra planta de cobertura vão em “Consórcio e cobertura”, com dose em kg/ha (use a fração em nº de aplicações se for só parte da área). Corretivos (calcário, gesso): dose em t/ha; se a correção vale por mais de uma safra, use a fração no nº de aplicações (ex.: 0,33 para 3 safras). Custo da linha (R$/ha) = dose × nº de aplicações × preço. Nº de aplicações aceita fração (0,6 = 60% da área); com 0 o produto fica como opção, sem custo. Sementes: área de cada talhão × dose da variedade × preço (dose em embalagem/ha, ex.: 240 mil sementes ÷ 5 milhões por bag = 0,048).</div>`;
+    `;
   ligarSeletor(corpo);
   corpo.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => { S.cultP = b.dataset.cp; S.ordem = null; desenharProtocolo(corpo); });
   corpo.querySelector("#psFiltroCat").onchange = e => { S.filtroCat = e.target.value; linhasProtocolo(corpo); };
@@ -660,10 +695,14 @@ function desenharPrecos(corpo){
   const fids = fidsCen();
   if(!fids.length){ corpo.innerHTML = "<div class='vazio'>Nenhuma fazenda neste cenário ainda.</div>"; return; }
   const outros = S.cenarios.filter(c => c.id !== S.cenId);
-  corpo.innerHTML = filtrosLista("psCatPr", "psBuscaPr", S.catPr, S.buscaPr,
+  corpo.innerHTML = CU("Como usar os Preços", [
+      "Lista cada produto usado no cenário uma vez só. Lance o preço aqui em vez de linha por linha no protocolo.",
+      "O preço vale para todas as fazendas e culturas do cenário que você pode editar. Marque a opção ao lado para valer também nos outros cenários da safra.",
+      "Produto que aparece duas vezes com unidades diferentes (ex.: kg e L) está lançado de jeitos diferentes no protocolo: confira e padronize.",
+      "Produtos com quantidade e sem preço ficam destacados, porque ainda não entram no custo."]) + filtrosLista("psCatPr", "psBuscaPr", S.catPr, S.buscaPr,
     outros.length ? `<label style="margin:0 0 0 8px;display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="psTodosCen"${S.todosCen ? " checked" : ""}> Aplicar também nos outros cenários da safra</label>` : "") +
-    `<div class="tab-wrap" style="max-height:70vh"><table class="ps" id="psTabPr"><thead><tr><th>Categoria</th><th>Produto</th><th>Un.</th><th class="num">Preço unitário (R$)</th><th>Usado em</th><th class="num">Quantidade no cenário</th><th class="num">Valor no cenário</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
-    <div class="ps-nota">Mudar o preço aqui atualiza todas as linhas do protocolo com esse produto (todas as fazendas e culturas deste cenário${outros.length ? ", e dos outros cenários se a opção estiver marcada" : ""}). Preços diferentes entre fazendas aparecem como “vários” até você lançar um preço único. Só muda as fazendas que você pode editar.</div>`;
+    `<div class="tab-wrap" style="max-height:70vh"><table class="ps" id="psTabPr"><thead><tr><th>Categoria</th><th>Produto</th><th>Un.</th><th class="num">Preço unitário (R$)${D("Digite o preço e saia do campo: todas as linhas do protocolo com este produto e unidade passam a usar esse preço.\n**vários** = fazendas com preços diferentes.")}</th><th>Usado em</th><th class="num">Quantidade no cenário${D("Soma de área × dose × nº de aplicações em todas as fazendas e culturas do cenário.")}</th><th class="num">Valor no cenário</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+    `;
   corpo.querySelector("#psCatPr").onchange = e => { S.catPr = e.target.value; linhasPrecos(corpo); };
   corpo.querySelector("#psBuscaPr").oninput = e => { S.buscaPr = e.target.value; linhasPrecos(corpo); };
   const tc = corpo.querySelector("#psTodosCen"); if(tc) tc.onchange = e => { S.todosCen = e.target.checked; };
@@ -724,11 +763,15 @@ function desenharNecessidade(corpo){
   const fids = fidsCen();
   if(!fids.length){ corpo.innerHTML = "<div class='vazio'>Nenhuma fazenda neste cenário ainda.</div>"; return; }
   if(S.filtroFaz !== "todas" && !fids.includes(S.filtroFaz)) S.filtroFaz = "todas";
-  corpo.innerHTML = filtrosLista("psCatNe", "psBuscaNe", S.catPr, S.buscaPr,
+  corpo.innerHTML = CU("Como usar a Necessidade de insumos", [
+      "Mostra quanto de cada produto o planejamento precisa, por fazenda ou somando todas.",
+      "Lance o tamanho da embalagem para arredondar a compra (ex.: 20 para galão de 20 L, 1000 para big bag de 1 t).",
+      "<b>⬇️ Excel</b> gera a planilha para o setor de compras: uma aba consolidada e uma por fazenda.",
+      "Estoque e compras continuam no Datasul: esta lista é só a necessidade do planejamento."]) + filtrosLista("psCatNe", "psBuscaNe", S.catPr, S.buscaPr,
     `<select id="psFazNe"><option value="todas">Todas as fazendas (consolidado)</option>${fids.map(f => `<option value="${f}"${f === S.filtroFaz ? " selected" : ""}>${esc(nomeFaz(f))}</option>`).join("")}</select>
      <button class="btn sec" id="psExpNe">⬇️ Excel</button>`) +
-    `<div class="tab-wrap" style="max-height:70vh"><table class="ps" id="psTabNe"><thead><tr><th>Categoria</th><th>Produto</th><th>Un.</th><th class="num">Necessidade</th><th class="num">Perdas</th><th class="num">Com perdas</th><th class="num">Embalagem</th><th class="num">Nº embalagens</th><th class="num">Quantidade a comprar</th><th class="num">Preço unit.</th><th class="num">Valor</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
-    <div class="ps-nota">Necessidade = área × dose × nº de aplicações (sementes: área de cada variedade × dose). Soma a margem de perdas da fazenda (aba Parâmetros) e arredonda para a embalagem (ex.: 20 para galão de 20 L). Sem embalagem, a quantidade não é arredondada. O estoque e as compras ficam no Datasul: esta lista é a necessidade do planejamento.</div>`;
+    `<div class="tab-wrap" style="max-height:70vh"><table class="ps" id="psTabNe"><thead><tr><th>Categoria</th><th>Produto</th><th>Un.</th><th class="num">Necessidade${D("Área × dose × nº de aplicações (sementes: área de cada variedade × dose).")}</th><th class="num">Perdas${D("Margem de perdas da fazenda (aba Parâmetros). No consolidado é a média ponderada.")}</th><th class="num">Com perdas</th><th class="num">Embalagem${D("Tamanho da embalagem na mesma unidade (ex.: 20 para galão de 20 L). Vale para a safra toda. Vazio = sem arredondar.")}</th><th class="num">Nº embalagens</th><th class="num">Quantidade a comprar${D("Nº de embalagens × tamanho da embalagem, arredondado para cima.")}</th><th class="num">Preço unit.</th><th class="num">Valor</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+    `;
   corpo.querySelector("#psCatNe").onchange = e => { S.catPr = e.target.value; linhasNecessidade(corpo); };
   corpo.querySelector("#psBuscaNe").oninput = e => { S.buscaPr = e.target.value; linhasNecessidade(corpo); };
   corpo.querySelector("#psFazNe").onchange = e => { S.filtroFaz = e.target.value; linhasNecessidade(corpo); };
