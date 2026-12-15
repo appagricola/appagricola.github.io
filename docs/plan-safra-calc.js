@@ -3,10 +3,10 @@
 // as demais (silagem, toplage, sorgo, pasto…) entram com produtividade, preço e custo por hectare.
 // Um talhão pode ter uma cultura na 1ª safra e outra na 2ª, na mesma área.
 
-export const PRINCIPAIS = ["Soja", "Milho safrinha"];
+export const PRINCIPAIS = ["Soja", "Milho safrinha", "Sorgo", "Milheto"];
 export const CULTURAS = ["Soja", "Milho safrinha", "Milho silagem", "Milho toplage", "Sorgo", "Milheto", "Capim silagem", "Pasto"];
 export const ROTACAO = CULTURAS.filter(c => !PRINCIPAIS.includes(c));
-export const CATEGORIAS = ["Fertilizantes", "Sementes", "Herbicidas", "Inseticidas", "Fungicidas", "Foliares", "Adjuvantes", "Especialidades"];
+export const CATEGORIAS = ["Fertilizantes", "Corretivos", "Sementes", "Herbicidas", "Inseticidas", "Fungicidas", "Foliares", "Adjuvantes", "Especialidades"];
 export const DEFENSIVOS = ["Herbicidas", "Inseticidas", "Fungicidas", "Foliares", "Adjuvantes", "Especialidades"];
 export const POSICIONAMENTOS = ["PL", "TS", "DES1", "DES2", "PRÉ", "POS1", "POS2", "FUN1", "FUN2", "FUN3", "FUN4", "VEG", "DCOL", "Dessecação de colheita"];
 export const UNIDADES = ["L", "kg", "t", "bag", "sc", "dose", "kit"];
@@ -16,7 +16,7 @@ export const normTxt = t => String(t ?? "").normalize("NFD").replace(/[̀-ͯ]/g,
 export const ehPrincipal = c => PRINCIPAIS.some(p => normTxt(p) === normTxt(c));
 const chavePrincipal = c => PRINCIPAIS.find(p => normTxt(p) === normTxt(c));
 
-export const principalVazia = () => ({ preco: 0, prod: 0, manutencao: 0, maoObra: 0, protocolo: [] });
+export const principalVazia = () => ({ preco: 0, prod: 0, manutencao: 0, maoObra: 0, outrosHa: 0, protocolo: [] });
 
 // documento no formato antigo (só soja) → formato novo; não mexe no que já está no formato novo
 export function migrar(d){
@@ -28,6 +28,12 @@ export function migrar(d){
     d.params = { depreciacao: n(p.depreciacao), impostosPct: p.impostosPct ?? 2.05, perdasPct: p.perdasPct ?? 3 };
   }
   delete d.protocolo;
+  // sorgo e milheto eram culturas de rotação (só custo por hectare): viram principais e o custo antigo vai para "outros custos"
+  ["Sorgo", "Milheto"].forEach(c => {
+    const r = d.culturas?.[c];
+    if(!d.principais[c] && r && (n(r.custoHa) || n(r.preco) || n(r.prod)))
+      d.principais[c] = { preco: n(r.preco), prod: n(r.prod), manutencao: 0, maoObra: 0, outrosHa: n(r.custoHa), protocolo: [] };
+  });
   PRINCIPAIS.forEach(c => { d.principais[c] ||= principalVazia(); d.principais[c].protocolo ||= []; });
   d.params ||= { depreciacao: 0, impostosPct: 2.05, perdasPct: 3 };
   d.culturas ||= {};
@@ -78,12 +84,12 @@ export function calcularPrincipal(P, lista){
   linhas.forEach(l => { l.sc = preco ? l.rha / preco : 0; l.pct = insumos ? l.total / insumos : 0; });
   const defensivos = DEFENSIVOS.reduce((s, c) => s + (porCat[c]?.total || 0), 0);
   const insumosHa = area ? insumos / area : 0;
-  const manutencao = n(P.manutencao) * area, maoObra = n(P.maoObra) * area;
-  const custoDireto = insumos + manutencao + maoObra;
+  const manutencao = n(P.manutencao) * area, maoObra = n(P.maoObra) * area, outros = n(P.outrosHa) * area;
+  const custoDireto = insumos + manutencao + maoObra + outros;
   const custoDiretoHa = area ? custoDireto / area : 0;
   const producao = area * prod, receita = producao * preco;
   return { area, preco, prod, linhas, porCat, sementes, semSemente, insumos, insumosHa, insumosSc: preco ? insumosHa / preco : 0, defensivos,
-    manutencao, maoObra, custoDireto, custoDiretoHa, producao, receita, margem: receita - custoDireto,
+    manutencao, maoObra, outros, custoDireto, custoDiretoHa, producao, receita, margem: receita - custoDireto,
     margemPct: receita ? (receita - custoDireto) / receita : 0, custoSaca: producao ? custoDireto / producao : 0,
     pontoEquilibrio: preco ? custoDiretoHa / preco : 0 };
 }

@@ -2,7 +2,7 @@
 // Dados: planSafras/{safra} · planSafras/{safra}/cenarios/{cenário} · .../cenarios/{cenário}/fazendas/{fazenda}
 import { collection, getDocs, doc, getDoc, setDoc, deleteDoc, writeBatch, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { CULTURAS, PRINCIPAIS, ROTACAO, CATEGORIAS, DEFENSIVOS, POSICIONAMENTOS, UNIDADES, calcularFazenda, consolidar, normTxt, migrar, ehPrincipal, principalVazia } from "./plan-safra-calc.js?v=2";
+import { CULTURAS, PRINCIPAIS, ROTACAO, CATEGORIAS, DEFENSIVOS, POSICIONAMENTOS, UNIDADES, calcularFazenda, consolidar, normTxt, migrar, ehPrincipal, principalVazia } from "./plan-safra-calc.js?v=3";
 
 let C = null;          // contexto do escritório (db, fazendas, permissões)
 let EL = null;         // contêiner da tela
@@ -348,6 +348,7 @@ function tabelaComparativo(fids, res, cult){
   const linha = (rot, fv, base, cls) => `<tr class="${cls || ""}"><td>${rot}</td>${fids.map(f => val(f, fv(f), base(f))).join("")}</tr>`;
   return `<div class="tab-wrap" style="max-height:none"><table class="ps"><thead><tr><th>Insumos</th>${grupos}</tr><tr><th></th>${sub}</tr></thead><tbody>
     ${linha("Fertilizantes", f => cat(f, "Fertilizantes"), f => x(f).insumos)}
+    ${fids.some(f => cat(f, "Corretivos")) ? linha("Corretivos", f => cat(f, "Corretivos"), f => x(f).insumos) : ""}
     ${linha("Sementes", f => cat(f, "Sementes"), f => x(f).insumos)}
     ${linha("Defensivos", def, f => x(f).insumos)}
     ${linha("Total insumos", f => x(f).insumos, f => x(f).insumos, "sub")}
@@ -373,14 +374,14 @@ function tabelaCulturas(fids, res){
 
 // ============================ PARÂMETROS ============================
 const PARAMS = [["depreciacao", "Depreciação da safra (R$)"], ["impostosPct", "Impostos s/ receita (%)"], ["perdasPct", "Perdas nas compras (%)"]];
-const PARAMS_P = [["preco", "Preço (R$/sc)"], ["prod", "Produtividade meta (sc/ha)"], ["manutencao", "Manutenção de campo (R$/ha)"], ["maoObra", "Mão de obra (R$/ha)"]];
+const PARAMS_P = [["preco", "Preço (R$/sc)"], ["prod", "Produtividade meta (sc/ha)"], ["manutencao", "Manutenção de campo (R$/ha)"], ["maoObra", "Mão de obra (R$/ha)"], ["outrosHa", "Outros custos (R$/ha)"]];
 function desenharParametros(corpo){
   const fids = fidsCen();
   const ed = f => podeEditar(f) ? "" : " disabled";
   corpo.innerHTML = seletorFazendas() + (fids.length ? `
     <div class="painel"><h3>Culturas principais — ${esc(cenAtual().nome)}</h3><div class="tab-wrap" style="max-height:none"><table class="ps"><thead><tr><th>Fazenda</th><th>Cultura</th>${PARAMS_P.map(([, t]) => `<th class="num">${t}</th>`).join("")}</tr></thead><tbody>
       ${fids.map(f => PRINCIPAIS.map((c, i) => `<tr><td>${i ? "" : `<b>${esc(nomeFaz(f))}</b>`}</td><td>${esc(c)}</td>${PARAMS_P.map(([k]) => `<td class="num"><input class="cel n" data-pp="${f}|${c}|${k}" value="${fIn(docsCen()[f].principais[c]?.[k])}"${ed(f)}></td>`).join("")}</tr>`).join("")).join("")}
-    </tbody></table></div><div class="ps-nota">Cada cultura principal tem o próprio protocolo de insumos (aba Protocolo). O milho safrinha entra como 2ª safra do talhão, na aba Talhões e uso.</div></div>
+    </tbody></table></div><div class="ps-nota">Cada cultura principal tem o próprio protocolo de insumos (aba Protocolo). Milho safrinha, sorgo e milheto podem entrar como 2ª safra do talhão, na aba Talhões e uso. “Outros custos” é para o que não está no protocolo (ex.: colheita terceirizada, frete).</div></div>
     <div class="painel"><h3>Parâmetros gerais por fazenda — ${esc(cenAtual().nome)}</h3><div class="tab-wrap" style="max-height:none"><table class="ps"><thead><tr><th>Fazenda</th>${PARAMS.map(([, t]) => `<th class="num">${t}</th>`).join("")}</tr></thead><tbody>
       ${fids.map(f => `<tr><td><b>${esc(nomeFaz(f))}</b></td>${PARAMS.map(([k]) => `<td class="num"><input class="cel n" style="width:120px" data-par="${f}|${k}" value="${fIn(docsCen()[f].params?.[k])}"${ed(f)}></td>`).join("")}</tr>`).join("")}
     </tbody></table></div><div class="ps-nota">Valores deste cenário. Para comparar cenários com parâmetros diferentes, mude aqui depois de duplicar.</div></div>
@@ -518,11 +519,11 @@ function desenharProtocolo(corpo){
   const f = S.fid, d = dadoAtual(), ed = podeEditar(f), P = protoAtual();
   const outros = S.cenarios.filter(c => c.id !== S.cenId);
   corpo.innerHTML = seletorFazendas() + `
-    <div class="ps-faz">${PRINCIPAIS.map(c => `<button data-cp="${esc(c)}" class="${c === S.cultP ? "on" : ""}" style="border-radius:8px">${c === "Soja" ? "🌱" : "🌽"} ${esc(c)}</button>`).join("")}</div>
+    <div class="ps-faz">${PRINCIPAIS.map(c => `<button data-cp="${esc(c)}" class="${c === S.cultP ? "on" : ""}" style="border-radius:8px">${{ "Soja": "🌱", "Milho safrinha": "🌽", "Sorgo": "🌾", "Milheto": "🌾" }[c] || "🌱"} ${esc(c)}</button>`).join("")}</div>
     <div class="ps-acoes">
       <select id="psFiltroCat"><option value="">Todas as categorias</option>${CATEGORIAS.map(c => `<option${c === S.filtroCat ? " selected" : ""}>${c}</option>`).join("")}</select>
       <input id="psBusca" placeholder="Buscar produto ou posicionamento…" value="${esc(S.busca)}" style="width:240px">
-      ${ed ? `<button class="btn sec" id="psAddLinha">+ Linha</button>
+      ${ed ? `<select id="psAddLinha"><option value="">+ Linha em…</option>${CATEGORIAS.map(c => `<option>${c}</option>`).join("")}</select>
       <select id="psCopiarDe"><option value="">Copiar protocolo de outra fazenda…</option>${fids.filter(x => x !== f).map(x => `<option value="${x}">${esc(nomeFaz(x))}</option>`).join("")}</select>
       ${outros.length ? `<select id="psCopiarPara"><option value="">Copiar para outro cenário…</option>${outros.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join("")}</select>` : ""}` : ""}
       <span class="mudo" id="psAreaSoja"></span>
@@ -530,14 +531,14 @@ function desenharProtocolo(corpo){
     <div class="tab-wrap" style="max-height:68vh"><table class="ps" id="psTabProto"><thead><tr><th>Categoria</th>${COLS_PROTO.map(([k, t, n]) => `<th class="${n ? "num" : ""}" data-ord="${k}">${t}${S.ordem?.k === k ? (S.ordem.asc ? " ▲" : " ▼") : ""}</th>`).join("")}<th></th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
     <datalist id="psListaProd">${S.catalogo.map(p => `<option value="${esc(p.nome)}">${esc(p.ingredienteAtivo || "")}</option>`).join("")}</datalist>
     <datalist id="psListaPos">${POSICIONAMENTOS.map(p => `<option value="${esc(p)}">`).join("")}</datalist>
-    <div class="ps-nota">Custo da linha (R$/ha) = dose × nº de aplicações × preço. Nº de aplicações aceita fração (0,6 = 60% da área); com 0 o produto fica como opção, sem custo. Sementes: área de cada talhão × dose da variedade × preço (dose em embalagem/ha, ex.: 240 mil sementes ÷ 5 milhões por bag = 0,048).</div>`;
+    <div class="ps-nota">Posicionamento = momento da aplicação (DES1 = 1ª dessecação, PRÉ = pré-emergente, POS1 = 1ª pós-emergência, FUN1 = 1ª de fungicida, PL = plantio, TS = tratamento de sementes); nas sementes, V1, V2… só numeram as variedades. Corretivos (calcário, gesso): dose em t/ha; se a correção vale por mais de uma safra, use a fração no nº de aplicações (ex.: 0,33 para 3 safras). Custo da linha (R$/ha) = dose × nº de aplicações × preço. Nº de aplicações aceita fração (0,6 = 60% da área); com 0 o produto fica como opção, sem custo. Sementes: área de cada talhão × dose da variedade × preço (dose em embalagem/ha, ex.: 240 mil sementes ÷ 5 milhões por bag = 0,048).</div>`;
   ligarSeletor(corpo);
   corpo.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => { S.cultP = b.dataset.cp; S.ordem = null; desenharProtocolo(corpo); });
   corpo.querySelector("#psFiltroCat").onchange = e => { S.filtroCat = e.target.value; linhasProtocolo(corpo); };
   corpo.querySelector("#psBusca").oninput = e => { S.busca = e.target.value; linhasProtocolo(corpo); };
   corpo.querySelectorAll("[data-ord]").forEach(th => th.onclick = () => { const k = th.dataset.ord; S.ordem = S.ordem?.k === k ? (S.ordem.asc ? { k, asc: false } : null) : { k, asc: true }; desenharProtocolo(corpo); });
   if(ed){
-    corpo.querySelector("#psAddLinha").onclick = () => { antesDeMudar(S.cenId, f); P.protocolo.push({ id: novoId(), categoria: S.filtroCat || "Herbicidas", posicionamento: "", funcao: "", produto: "", unidade: "L", dose: 0, aplicacoes: 1, preco: 0 }); agendarSalvar(S.cenId, f); S.busca = ""; corpo.querySelector("#psBusca").value = ""; linhasProtocolo(corpo, true); };
+    corpo.querySelector("#psAddLinha").onchange = e => { const c = e.target.value; e.target.value = ""; if(c) novaLinha(corpo, c); };
     corpo.querySelector("#psCopiarDe").onchange = e => {
       const de = e.target.value; e.target.value = ""; if(!de) return;
       if(!confirm(`Substituir o protocolo de ${S.cultP.toLowerCase()} de ${curtoFaz(f)} (${cenAtual().nome}) pelo de ${curtoFaz(de)}? Dá para voltar com “Desfazer”.`)) return;
@@ -554,6 +555,16 @@ function desenharProtocolo(corpo){
     };
   }
   linhasProtocolo(corpo);
+}
+function novaLinha(corpo, categoria){
+  const f = S.fid, P = protoAtual(); antesDeMudar(S.cenId, f);
+  const un = { Fertilizantes: "t", Corretivos: "t", Sementes: "bag" }[categoria] || "L";
+  const l = { id: novoId(), categoria, posicionamento: "", funcao: "", produto: "", unidade: un, dose: 0, aplicacoes: 1, preco: 0 };
+  // entra logo depois da última linha da mesma categoria
+  const ult = P.protocolo.map(x => x.categoria).lastIndexOf(categoria);
+  P.protocolo.splice(ult >= 0 ? ult + 1 : P.protocolo.length, 0, l);
+  agendarSalvar(S.cenId, f); S.busca = ""; const b = corpo.querySelector("#psBusca"); if(b) b.value = "";
+  linhasProtocolo(corpo, l.id);
 }
 const protoAtual = () => { const d = dadoAtual(); return d.principais[S.cultP] ||= principalVazia(); };
 const calcAtual = () => calcularFazenda(dadoAtual()).principais[S.cultP];
@@ -574,15 +585,18 @@ function linhasProtocolo(corpo, focarUltima){
       <td class="num">${cel(l, "dose", 0, 1)}</td><td class="num">${sem ? `<span class="mudo" title="Sementes: área de cada talhão × dose">${fN(c.area, 2, 0)} ha</span>` : cel(l, "aplicacoes", 0, 1)}</td><td class="num">${cel(l, "preco", 0, 1)}</td>
       <td class="num" data-c="rha">${fR(c.rha)}</td><td class="num" data-c="sc">${fN(c.sc, 2)}</td><td class="num" data-c="pct">${fPct(c.pct)}</td><td class="num" data-c="total">${fR(c.total)}</td>
       <td>${ed ? `<button class="icone" data-dl="${l.id}" title="Excluir linha">🗑️</button>` : ""}</td></tr>`; };
-  const cats = CATEGORIAS.filter(c => visiveis.some(l => l.categoria === c)).concat([...new Set(visiveis.map(l => l.categoria))].filter(c => !CATEGORIAS.includes(c)));
+  const todas = ed && !q && !S.filtroCat; // sem filtro, mostra também as categorias vazias para dar para incluir linha nelas
+  const cats = CATEGORIAS.filter(c => (todas && c === S.filtroCat) || visiveis.some(l => l.categoria === c) || (todas && ["Fertilizantes", "Corretivos", "Sementes", "Herbicidas", "Inseticidas", "Fungicidas"].includes(c)) || (S.filtroCat === c))
+    .concat([...new Set(visiveis.map(l => l.categoria))].filter(c => !CATEGORIAS.includes(c)));
   corpo.querySelector("#psTabProto tbody").innerHTML = cats.map(c => {
     const pc = r.porCat[c] || { rha: 0, sc: 0, pct: 0, total: 0 };
-    return `<tr class="cat"><td colspan="${COLS_PROTO.length + 2}">${esc(c)}</td></tr>` + ordenar(visiveis.filter(l => l.categoria === c)).map(linha).join("") +
+    return `<tr class="cat"><td colspan="${COLS_PROTO.length + 2}">${esc(c)}${ed ? ` <button class="icone" data-addcat="${esc(c)}" title="Incluir linha em ${esc(c)}" style="opacity:.9;font-size:13px;font-weight:600;color:var(--rain)">＋ linha</button>` : ""}</td></tr>` + ordenar(visiveis.filter(l => l.categoria === c)).map(linha).join("") +
       `<tr class="sub" data-subcat="${esc(c)}"><td colspan="8">Subtotal ${esc(c)}</td><td class="num">${fR(pc.rha)}</td><td class="num">${fN(pc.sc, 2)}</td><td class="num">${fPct(pc.pct)}</td><td class="num">${fR(pc.total)}</td><td></td></tr>`;
   }).join("") || `<tr><td colspan="${COLS_PROTO.length + 2}" class="vazio">Nenhuma linha${S.filtroCat || S.busca ? " com esse filtro" : " no protocolo"}.</td></tr>`;
   corpo.querySelector("#psTabProto tfoot").innerHTML = `<tr><td colspan="8">Total de insumos${r.semSemente ? ` <small>(⚠ ${fN(r.semSemente)} ha sem semente no protocolo)</small>` : ""}</td><td class="num">${fR(r.soja.insumosHa)}</td><td class="num">${fN(r.soja.insumosSc, 2)}</td><td class="num">100%</td><td class="num">${fR(r.soja.insumos)}</td><td></td></tr>`;
   ligarLinhas(corpo);
-  if(focarUltima){ const ult = corpo.querySelector("#psTabProto tbody tr[data-row]:last-of-type") || [...corpo.querySelectorAll("#psTabProto tbody tr[data-row]")].pop(); ult?.querySelector("[data-pl$='|produto']")?.focus(); }
+  corpo.querySelectorAll("[data-addcat]").forEach(b => b.onclick = () => novaLinha(corpo, b.dataset.addcat));
+  if(focarUltima){ const tr = corpo.querySelector(`tr[data-row="${focarUltima}"]`); tr?.scrollIntoView({ block: "center" }); tr?.querySelector("[data-pl$='|produto']")?.focus(); }
 }
 function ligarLinhas(corpo){
   const f = S.fid, d = protoAtual();
