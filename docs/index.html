@@ -1226,6 +1226,42 @@
       <div class="gps-dica">Referências de rendimento: boi gordo 52–55%, vaca 48–50%, novilha 50–52%. Arroba de carcaça = 15 kg.</div>
     </div>
 
+
+    <!-- Adubação de pastagens -->
+    <div class="card calc" data-calc="adubpasto">
+      <div class="calc-g">
+        <div><label>Forrageira<span class="dica-i" tabindex="0" data-dica="Define o grupo de exigência em fertilidade (Embrapa Gado de Corte e Embrapa Cerrados).
+**Pouco exigentes**: humidícola, decumbens, ruziziensis, andropógon.
+**Exigentes**: brizantha (Marandu, Piatã, Xaraés, MG-4, Paiaguás) e Panicum.
+**Muito exigentes**: Tifton, Coast-cross, capim-elefante.">i</span></label><select id="apForr">
+          <optgroup label="Pouco exigentes"><option value="1|humidicola">Humidícola</option><option value="1|decumbens">Decumbens</option><option value="1|ruziziensis">Ruziziensis</option><option value="1|andropogon">Andropógon</option></optgroup>
+          <optgroup label="Exigentes"><option value="2|marandu">Brizantha Marandu</option><option value="2|piata" selected>Brizantha Piatã</option><option value="2|mg4">Brizantha MG-4</option><option value="2|xaraes">Brizantha Xaraés</option><option value="2|paiaguas">Brizantha Paiaguás</option><option value="2|panicum">Panicum (Mombaça, Zuri, Massai…)</option></optgroup>
+          <optgroup label="Muito exigentes"><option value="3|cynodon">Tifton / Coast-cross</option><option value="3|napier">Capim-elefante</option></optgroup>
+        </select></div>
+        <div><label>Fase<span class="dica-i" tabindex="0" data-dica="**Formação**: implantação ou reforma do pasto (adubação de correção/estabelecimento).
+**Manutenção**: adubação anual de pasto já formado.">i</span></label><select id="apFase"><option value="form">Formação / reforma</option><option value="man">Manutenção (anual)</option></select></div>
+        <div><label>Nível de produção<span class="dica-i" tabindex="0" data-dica="Meta de produção animal por hectare por ano (recria e engorda).
+**Extensivo**: 350–550 kg PV/ha/ano
+**Semi-intensivo**: 550–850
+**Intensivo**: acima de 850 (pastejo rotacionado e adubado).
+Define o P e o N de manutenção.">i</span></label><select id="apNivel"><option value="ext">Extensivo</option><option value="semi" selected>Semi-intensivo</option><option value="int">Intensivo</option></select></div>
+        <div><label>Argila (%)<span class="dica-i" tabindex="0" data-dica="Teor de argila da análise de solo. Se vier em g/kg, divida por 10 (ex.: 250 g/kg = 25%).">i</span></label><input id="apArg" inputmode="decimal"></div>
+        <div><label>P Mehlich-1 (mg/dm³)<span class="dica-i" tabindex="0" data-dica="Fósforo disponível da análise, extrator Mehlich-1 (o mais comum em MS). Também aparece como ppm.">i</span></label><input id="apP" inputmode="decimal"></div>
+        <div><label>Potássio (K)<span class="dica-i" tabindex="0" data-dica="Potássio da análise. Escolha a unidade ao lado: mg/dm³ (ppm) ou cmolc/dm³. 1 cmolc/dm³ = 391 mg/dm³.">i</span></label><input id="apK" inputmode="decimal"></div>
+        <div><label>Unidade do K</label><select id="apKun"><option value="mg">mg/dm³ (ppm)</option><option value="cmol">cmolc/dm³</option></select></div>
+        <div><label>N desejado (kg/ha/ano)<span class="dica-i" tabindex="0" data-dica="Opcional. Deixe vazio para usar a sugestão pelo nível de produção. A faixa usual vai de 40 a 200 kg de N/ha/ano.">i</span></label><input id="apNman" inputmode="decimal" placeholder="Opcional"></div>
+        <div><label>Área (ha)</label><input id="apArea" inputmode="decimal"></div>
+      </div>
+      <div class="calc-res" id="resAdubPasto"></div>
+      <div class="calc-sub">Fontes de adubo</div>
+      <div class="calc-g">
+        <div><label>Fonte de fósforo<span class="dica-i" tabindex="0" data-dica="O MAP e o DAP também levam nitrogênio, que é descontado do N. O superfosfato simples leva enxofre (≈11%) e cálcio.">i</span></label><select id="apFonteP"><option value="18|0|ss">Superfosfato simples (18% P₂O₅)</option><option value="41|0|st">Superfosfato triplo (41% P₂O₅)</option><option value="52|11|map" selected>MAP (11-52-00)</option><option value="46|18|dap">DAP (18-46-00)</option></select></div>
+        <div><label>Fonte de potássio</label><select id="apFonteK"><option value="60">Cloreto de potássio (60% K₂O)</option><option value="50">Sulfato de potássio (50% K₂O)</option></select></div>
+        <div><label>Fonte de nitrogênio<span class="dica-i" tabindex="0" data-dica="O sulfato de amônio tem menos N, mas leva enxofre (24%) e perde menos por volatilização que a ureia.">i</span></label><select id="apFonteN"><option value="45">Ureia (45% N)</option><option value="21">Sulfato de amônio (21% N)</option><option value="32">Nitrato de amônio (32% N)</option></select></div>
+      </div>
+      <div class="calc-res" id="resAdubPastoFontes"></div>
+      <div class="gps-dica" style="margin-top:10px">Base: tabela consensual Embrapa Gado de Corte e Embrapa Cerrados para pastagens (camada 0–20 cm). Use como ponto de partida; a recomendação final é do agrônomo responsável.</div>
+    </div>
     <!-- Lotação e suplemento -->
     <div class="card calc" data-calc="lotacao">
       <div class="calc-sub" style="margin-top:0">Lotação</div>
@@ -4778,7 +4814,7 @@ $("btnGpsBaixarKml").onclick = () => {
 // ---------- Calculadoras agrícola e pecuária ----------
 const CALCS = {
   agro: [["calda","Calda e pulverizador"],["calagem","Calagem e gessagem"],["semeadura","Semeadura e adubação"],["produtividade","Produtividade e perdas"]],
-  pec:  [["dose","Dose de medicamento por peso"],["arroba","Arroba e rendimento de carcaça"],["lotacao","Lotação e suplemento"],["reproducao","Reprodução: IATF e parto"]],
+  pec:  [["dose","Dose de medicamento por peso"],["arroba","Arroba e rendimento de carcaça"],["lotacao","Lotação e suplemento"],["adubpasto","Adubação de pastagens"],["reproducao","Reprodução: IATF e parto"]],
   conv: [["conversor","Conversor de unidades"]]
 };
 let calcGrupo = "agro";
@@ -4978,10 +5014,76 @@ function calcReproducao(){
   $("resReproducao").innerHTML = h;
 }
 
+
+// ---------- Adubação de pastagens (tabela consensual Embrapa Gado de Corte + Embrapa Cerrados) ----------
+const AP_PLIM = { 1: [[3,6,9],[2.5,5,7],[1.5,3,4.5],[0.5,1.5,3]], 2: [[5,10,15],[4,8,12],[2,4,6],[1,2.5,4]], 3: [[6,12,21],[5,10,18],[3,5,10],[2,3,5]] };
+const AP_PDOSE = { 1: [[40,30,20],[60,45,30],[90,70,45],[120,90,60]], 2: [[70,55,35],[90,70,45],[140,105,70],[180,135,90]], 3: [[80,60,40],[120,75,60],[180,120,90],[240,150,120]] };
+// P de manutenção (kg P2O5/ha/ano) por grupo e produção animal: extensivo ≈ 350, semi ≈ 650, intensivo ≈ 950 kg PV/ha/ano
+const AP_PMAN = { 1: { ext: 20, semi: 40, int: null }, 2: { ext: 25, semi: 50, int: 70 }, 3: { ext: 30, semi: 60, int: 80 } };
+const AP_NMAN = { ext: 40, semi: 100, int: 200 };
+const AP_KFORM = { 1: 20, 2: 40, 3: 60 };
+const AP_VALVO = { 1: "30–35%", 2: "40–45%", 3: "50–60%" };
+const AP_GRUPO = { 1: "pouco exigente", 2: "exigente", 3: "muito exigente" };
+function calcAdubPasto(){
+  const [g, forr] = $("apForr").value.split("|"); const G = +g;
+  const fase = $("apFase").value, nivel = $("apNivel").value;
+  const arg = cNum("apArg"), P = cNum("apP"), A = cNum("apArea"), Nman = cNum("apNman");
+  let K = cNum("apK"); if(Number.isFinite(K) && $("apKun").value === "cmol") K *= 391;
+  const precisaSolo = fase === "form" ? [arg, P] : [];
+  if(precisaSolo.some(x => !Number.isFinite(x)) || !Number.isFinite(K)) {
+    $("resAdubPasto").innerHTML = `<div class='calc-vazio'>Preencha ${fase === "form" ? "argila, fósforo e potássio" : "o potássio"} da análise de solo.</div>`;
+    $("resAdubPastoFontes").innerHTML = ""; return;
+  }
+  const avisos = [];
+  let p2o5, k2o, n, classeP = "";
+  if(fase === "form"){
+    const ci = arg < 15 ? 0 : arg <= 35 ? 1 : arg <= 60 ? 2 : 3;
+    const lim = AP_PLIM[G][ci], doses = AP_PDOSE[G][ci];
+    const i = P <= lim[0] ? 0 : P <= lim[1] ? 1 : P <= lim[2] ? 2 : 3;
+    classeP = ["muito baixo", "baixo", "médio", "adequado"][i];
+    p2o5 = i < 3 ? doses[i] : 0;
+    k2o = K <= 50 ? AP_KFORM[G] : 0;
+    n = 40;
+    avisos.push("N de formação: aplicar em cobertura quando o pasto estiver com boa cobertura do solo (≈75%), 20 a 40 dias após a emergência.");
+  } else {
+    p2o5 = AP_PMAN[G][nivel];
+    let nivN = nivel;
+    if(p2o5 == null){ p2o5 = AP_PMAN[G].semi; nivN = "semi"; avisos.push("Forrageiras pouco exigentes (humidícola, decumbens, ruziziensis) não são indicadas para o nível intensivo. Considerados P e N do semi-intensivo."); }
+    k2o = K <= 30 ? 50 : 0;
+    n = cOk(Nman) ? Nman : AP_NMAN[nivN];
+    if(n > 50) avisos.push(`Parcele o N nas águas, com no máximo ≈50 kg de N/ha por aplicação (${Math.ceil(n / 50)} aplicações), sempre com umidade no solo.`);
+  }
+  const kCl = K <= 24 ? "baixo" : K <= 50 ? "médio" : "alto";
+  let h = cLin("Grupo da forrageira", AP_GRUPO[G]) +
+    (classeP ? cLin("Fósforo no solo", `${classeP} (${cF(P, 1)} mg/dm³, ${cF(arg, 0)}% de argila)`) : "") +
+    cLin("Potássio no solo", `${kCl} (${cF(K, 0)} mg/dm³)`) +
+    cLin("P₂O₅", cF(p2o5, 0) + " kg/ha", true) + cLin("K₂O", cF(k2o, 0) + " kg/ha", true) + cLin("N", cF(n, 0) + " kg/ha" + (fase === "man" ? "/ano" : ""), true) +
+    cLin("V% alvo para a calagem", AP_VALVO[G]);
+  if(forr === "humidicola") avisos.push("Pantanal: os solos costumam ser arenosos e pobres em fósforo. Use a argila real da análise; com menos de 15% a tabela já usa a faixa arenosa.");
+  if(fase === "form" && p2o5 === 0) avisos.push("Fósforo adequado: não precisa de adubação fosfatada de formação.");
+  h += avisos.map(a => `<div class="calc-aviso bom">${a}</div>`).join("");
+  $("resAdubPasto").innerHTML = h;
+
+  // fontes
+  const [tP, nP, fP] = $("apFonteP").value.split("|").map((x, i) => i < 2 ? +x : x);
+  const tK = +$("apFonteK").value, tN = +$("apFonteN").value;
+  const kgP = p2o5 ? p2o5 / (tP / 100) : 0, nDoP = kgP * nP / 100;
+  const kgK = k2o ? k2o / (tK / 100) : 0;
+  const nRest = Math.max(0, n - nDoP), kgN = nRest / (tN / 100);
+  const nomeP = $("apFonteP").selectedOptions[0].text.split(" (")[0], nomeK = $("apFonteK").selectedOptions[0].text.split(" (")[0], nomeN = $("apFonteN").selectedOptions[0].text.split(" (")[0];
+  const linhas = [[nomeP, kgP], [nomeK, kgK], [nomeN, kgN]].filter(([, kg]) => kg > 0.05);
+  if(!linhas.length){ $("resAdubPastoFontes").innerHTML = "<div class='calc-vazio'>Nada a aplicar.</div>"; return; }
+  let f = `<table class="calc-tab"><tr><th>Adubo</th><th>kg/ha</th>${cOk(A) ? "<th>Total</th>" : ""}</tr>` +
+    linhas.map(([nm, kg]) => `<tr><td>${nm}</td><td>${cF(kg, 0)}</td>${cOk(A) ? `<td>${cF(kg * A / 1000, 2)} t</td>` : ""}</tr>`).join("") + "</table>";
+  if(nDoP > 0.5) f += `<div class="calc-aviso bom">O ${nomeP} já fornece ${cF(nDoP, 0)} kg de N/ha, descontados do nitrogênio.</div>`;
+  if(fP === "ss") f += `<div class="calc-aviso bom">O superfosfato simples fornece ≈${cF(kgP * 0.11, 0)} kg de S/ha.</div>`;
+  $("resAdubPastoFontes").innerHTML = f;
+}
+
 function calcularTudo(){
   const k = $("calcSel").value;
   ({ calda: calcCalda, calagem: calcCalagem, semeadura: calcSemeadura, produtividade: calcProdutividade,
-     conversor: calcConversor, dose: calcDose, arroba: calcArroba, lotacao: calcLotacao, reproducao: calcReproducao })[k]?.();
+     conversor: calcConversor, adubpasto: calcAdubPasto, dose: calcDose, arroba: calcArroba, lotacao: calcLotacao, reproducao: calcReproducao })[k]?.();
 }
 document.querySelectorAll("#screenCalc input:not([id^=cv]), #screenCalc select:not(#calcSel):not([id^=cv])").forEach(el => { el.addEventListener("input", calcularTudo); el.addEventListener("change", calcularTudo); });
 $("prCultura").addEventListener("change", () => { $("prPms").value = $("prCultura").value === "soja" ? 150 : 350; calcularTudo(); });
