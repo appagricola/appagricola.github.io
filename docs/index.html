@@ -176,6 +176,25 @@
   .chip-ano.on{background:var(--rain);border-color:var(--rain);color:#fff}
   .comp-totais{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:12.5px;color:var(--text-soft)}
   .comp-totais i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+  /* Leitura de cocho (confinamento) */
+  .cocho-baia{border:1px solid var(--border-strong);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--surface)}
+  .cocho-baia.salva{border-color:var(--accent-2);box-shadow:inset 5px 0 0 var(--accent-2)}
+  .cocho-baia .cb-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .cocho-baia .cb-top b{font-size:16px}
+  .cocho-baia .cb-top small{color:var(--text-mute);font-size:12.5px;text-align:right}
+  .cocho-notas{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0 8px}
+  .cocho-notas button{border:2px solid var(--border-strong);background:var(--surface);border-radius:10px;padding:11px 0;font-size:19px;font-weight:700;color:var(--text)}
+  .cocho-notas button.on{background:var(--rain);border-color:var(--rain);color:#fff}
+  .cb-calc{font-size:13.5px;color:var(--text-soft);margin-bottom:8px;line-height:1.4}
+  .cb-calc b{color:var(--text);font-size:15px}
+  .cb-linha{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+  .cb-linha input{margin:0}
+  .cb-linha .btn-primary{margin:0;width:auto;padding:13px 16px}
+  .cb-status{font-size:12.5px;color:var(--accent-2);margin-top:6px;font-weight:600}
+  .cocho-legenda summary{font-weight:600;font-size:13.5px;color:var(--rain);cursor:pointer}
+  .cocho-legenda .lg{display:flex;gap:10px;font-size:13px;padding:4px 0;border-bottom:1px solid var(--border)}
+  .cocho-legenda .lg b{min-width:16px}
+  .cocho-legenda .lg span:last-child{margin-left:auto;font-weight:600;white-space:nowrap}
   .seg-rp{display:flex;gap:6px;margin-bottom:4px}
   .seg-rp button{flex:1;border:1px solid var(--border-strong);background:var(--surface);border-radius:10px;padding:9px;font-weight:600;font-size:13px;color:var(--text-soft)}
   .seg-rp button.ativo{background:var(--rain);border-color:var(--rain);color:#fff}
@@ -450,6 +469,7 @@
       <div class="module-card" data-open="screenPecuaria"><span class="ic">🐮</span><b>Lotes &amp; Movimentações</b></div>
       <div class="module-card" data-open="screenReformaPasto"><span class="ic">🚜</span><b>Reforma de Pasto</b></div>
       <div class="module-card" data-open="screenSuplementacao"><span class="ic"><svg width="34" height="34" aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="#1F2937" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9 L50 9 Q47 20 49 32 Q52 44 49 55 L15 55 Q12 44 15 32 Q17 20 14 9 Z" fill="#FFFFFF"/><path d="M15 13 L19 9.5 L23 13 L27 9.5 L31 13 L35 9.5 L39 13 L43 9.5 L47 13 L49.5 10.5"/><path d="M15.5 51 L19 54.5 L23 51 L27 54.5 L31 51 L35 54.5 L39 51 L43 54.5 L47 51 L49 53"/><path d="M26.5 23.5 Q21.5 23 21 18.5 M37.5 23.5 Q42.5 23 43 18.5"/><path d="M26.5 25.5 Q22 25 20.5 27.5 Q23 29.5 27 28.5 M37.5 25.5 Q42 25 43.5 27.5 Q41 29.5 37 28.5"/><path d="M25.5 22.5 L38.5 22.5 Q39 29 36.5 33 L27.5 33 Q25 29 25.5 22.5 Z" fill="#FFFFFF"/><circle cx="29.3" cy="27.2" r="1" fill="#1F2937" stroke="none"/><circle cx="34.7" cy="27.2" r="1" fill="#1F2937" stroke="none"/><ellipse cx="32" cy="35" rx="5.3" ry="3.6" fill="#FFFFFF"/><circle cx="30.2" cy="35" r="0.9" fill="#1F2937" stroke="none"/><circle cx="33.8" cy="35" r="0.9" fill="#1F2937" stroke="none"/><path d="M22 43.5 L42 43.5 M26 48 L38 48"/></svg></span><b>Suplementação</b></div>
+      <div class="module-card" data-open="screenCocho"><span class="ic">🥣</span><b>Leitura de Cocho</b></div>
       <div class="module-card" data-open="screenRodizio"><span class="ic">🌾</span><b>Pastos e Rodízio</b></div>
       <div class="module-card" data-open="screenPesagem"><span class="ic">⚖️</span><b>Pesagem</b></div>
       <div class="module-card" data-open="screenSanitario"><span class="ic">💉</span><b>Sanitário</b></div>
@@ -1009,6 +1029,50 @@
     <button class="btn-primary" id="btnSupExportarCsv" style="margin-top:4px">Exportar CSV</button>
   </div>
 
+  <!-- ---- Leitura de cocho (confinamento / semiconfinamento) ---- -->
+  <div class="screen" id="screenCocho">
+    <div class="section-label">Leitura de cocho</div>
+    <div class="card">
+      <label style="margin-top:0">Data da leitura<span class="dica-i" tabindex="0" data-dica="Faça a leitura de manhã, antes do primeiro trato. Dê a nota do que sobrou no cocho de cada baia: o app sugere o trato do dia a partir do trato do dia anterior.">i</span></label>
+      <input type="date" id="cochoData">
+      <details class="cocho-legenda" style="margin-top:12px"><summary>Como dar a nota</summary><div id="cochoLegenda" style="margin-top:6px"></div></details>
+    </div>
+    <div id="cochoLista"><div class="card"><div class="empty">Carregando...</div></div></div>
+    <div class="card" id="cochoTotal" style="display:none"></div>
+
+    <div class="section-label">Baias / currais</div>
+    <div class="card">
+      <div id="cardCochoCurrais"><div class="empty">Carregando...</div></div>
+      <details id="cochoNovaBaia" style="margin-top:8px"><summary style="font-weight:600;color:var(--rain);cursor:pointer">+ Cadastrar baia</summary>
+        <label>Nome da baia</label>
+        <input id="cochoBaiaNome" placeholder="Ex: Baia 01, Curral 3...">
+        <label>Lote<span class="dica-i" tabindex="0" data-dica="Se a baia tiver um lote cadastrado, o app usa a quantidade de animais do lote. Sem lote, informe as cabeças.">i</span></label>
+        <select id="cochoBaiaLote"><option value="">Carregando...</option></select>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div><label>Cabeças</label><input type="number" min="0" step="1" id="cochoBaiaCab" placeholder="Se não tiver lote"></div>
+          <div><label>Trato inicial (kg/dia)<span class="dica-i" tabindex="0" data-dica="Total jogado por dia na baia, somando todos os tratos. Serve de ponto de partida até a primeira leitura.">i</span></label><input type="number" min="0" step="1" id="cochoBaiaTrato"></div>
+        </div>
+        <label>Dieta</label>
+        <input id="cochoBaiaDieta" placeholder="Ex: Silagem + ração terminação">
+        <label>Fase</label>
+        <select id="cochoBaiaFase">
+          <option value="">Não informar</option><option value="Adaptação">Adaptação</option><option value="Crescimento">Crescimento</option>
+          <option value="Terminação">Terminação</option><option value="Semiconfinamento">Semiconfinamento</option>
+        </select>
+        <button class="btn-primary" id="btnCochoBaiaSalvar">Cadastrar baia</button>
+        <div class="err" id="cochoBaiaErr"></div>
+      </details>
+    </div>
+
+    <div class="section-label" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>Histórico de leituras</span>
+      <select class="mes-sel" id="cochoSelMes"></select>
+    </div>
+    <div class="card" id="cardCochoResumo" style="display:none"></div>
+    <div class="card" id="cardCochoHistorico"><div class="empty">Carregando...</div></div>
+    <button class="btn-primary" id="btnCochoCsv" style="margin-top:4px">Exportar CSV</button>
+  </div>
+
   <!-- ---- Mortalidade (registro de mortes de animais) ---- -->
   <div class="screen" id="screenMortalidade">
     <div class="section-label">Registrar morte</div>
@@ -1081,6 +1145,7 @@
       <label class="edit-check" style="margin-top:6px"><input type="checkbox" id="relFonteAgro" checked> Tratos Culturais (defensivos, fertilizantes)</label>
       <label class="edit-check" style="margin-top:6px"><input type="checkbox" id="relFonteRef" checked> Reforma de Pasto (semente, calcário)</label>
       <label class="edit-check" style="margin-top:6px"><input type="checkbox" id="relFonteSup" checked> Suplementação (sal, proteinado, ração)</label>
+      <label class="edit-check" style="margin-top:6px"><input type="checkbox" id="relFonteCocho" checked> Confinamento (trato de ração/silagem)</label>
       <button class="btn-primary" id="btnRelGerar">Gerar relatório</button>
     </div>
     <div class="card" id="cardRelResultado" style="display:none"></div>
@@ -1844,6 +1909,7 @@ async function carregarTela(id){
   else if(id === "screenReformaPasto") await loadReformaPasto(farmAtivo);
   else if(id === "screenSuplementacao") await loadSuplementacao(farmAtivo);
   else if(id === "screenMortalidade") await loadMortalidade(farmAtivo);
+  else if(id === "screenCocho") await loadCocho(farmAtivo);
   else if(id === "screenRelatorios") initRelatorios();
   else if(id === "screenRodizio") await loadRodizio(farmAtivo);
   else if(id === "screenPesagem") await loadPesagem(farmAtivo);
@@ -3296,6 +3362,203 @@ $("btnSupExportarCsv").onclick = () => {
   URL.revokeObjectURL(url);
 };
 
+// ---------- Leitura de cocho (confinamento / semiconfinamento) ----------
+// De manhã, antes do 1º trato, o funcionário dá a nota do que sobrou no cocho de cada baia.
+// O trato sugerido do dia = trato do último dia lido × ajuste da nota.
+// Percentuais de partida — trocar aqui quando o zootecnista definir a regra da fazenda.
+const COCHO_NOTAS = [
+  { n:0, txt:"Cocho limpo, lambido", ajuste:5 },
+  { n:1, txt:"Pouca sobra espalhada no fundo", ajuste:0 },
+  { n:2, txt:"Sobrou de 25 a 50% do trato", ajuste:-5 },
+  { n:3, txt:"Mais da metade sobrou", ajuste:-10 },
+  { n:4, txt:"Quase intocado (verificar o lote)", ajuste:-15 }
+];
+const ajusteCocho = (n) => COCHO_NOTAS.find(x => x.n === n)?.ajuste ?? 0;
+const fmtPct = (p) => (p > 0 ? "+" : "") + p + "%";
+const COCHO_DIAS = 120; // leituras carregadas (para o trato base e o histórico)
+let curraisCache = [], cochoLeituras = [], cochoNotaSel = {}, cochoDigitado = {}, ultimasCochoFiltradas = [];
+$("cochoLegenda").innerHTML = COCHO_NOTAS.map(x => `<div class="lg"><b>${x.n}</b><span>${x.txt}</span><span>${x.ajuste ? fmtPct(x.ajuste) : "mantém"}</span></div>`).join("");
+
+function diasAntes(iso, d){ const t = new Date(iso + "T12:00:00"); t.setDate(t.getDate() - d); return t.toISOString().slice(0,10); }
+const loteDoCurral = (c) => c.loteId ? lotesCache.find(l => l.id === c.loteId) : null;
+const cabCurral = (c) => { const l = loteDoCurral(c); return l ? (Number(l.quantidade) || 0) : (Number(c.cabecas) || 0); };
+// trato de referência: o último dia lido antes da data (o realizado; se não tiver, o sugerido) ou o trato inicial da baia
+function baseTrato(c, data){
+  const ant = cochoLeituras.find(r => r.curralId === c.id && r.data < data && (r.tratoRealizadoKg != null || r.tratoSugeridoKg != null));
+  if(ant) return { kg: Number(ant.tratoRealizadoKg ?? ant.tratoSugeridoKg), de: ant.data };
+  if(Number(c.tratoInicialKg) > 0) return { kg: Number(c.tratoInicialKg), de: null };
+  return null;
+}
+const sugeridoCocho = (base, nota) => base && nota != null ? Math.round(base.kg * (1 + ajusteCocho(nota)/100)) : null;
+const ordenarCocho = () => cochoLeituras.sort((a,b) => b.data.localeCompare(a.data) || (a.curralNome||"").localeCompare(b.curralNome||"", "pt-BR", {numeric:true}));
+
+async function loadCocho(fid){
+  if(!$("cochoData").value) $("cochoData").value = todayStr();
+  try{ await carregarLotesTodos(fid); }catch(e){}
+  $("cochoBaiaLote").innerHTML = opcoesLotes("Sem lote (informar cabeças)");
+  try{
+    const snap = await getDocs(collection(db, "fazendas", fid, "currais"));
+    curraisCache = []; snap.forEach(d => curraisCache.push({ id: d.id, ...d.data() }));
+  }catch(e){ curraisCache = []; }
+  curraisCache.sort((a,b) => (a.nome||"").localeCompare(b.nome||"", "pt-BR", {numeric:true}));
+  try{
+    const snap = await getDocs(query(collection(db, "fazendas", fid, "leiturasCocho"), where("data", ">=", diasAntes(todayStr(), COCHO_DIAS)), orderBy("data","desc")));
+    cochoLeituras = []; snap.forEach(d => cochoLeituras.push({ id: d.id, ...d.data() }));
+    ordenarCocho();
+  }catch(e){ cochoLeituras = []; }
+  cochoNotaSel = {}; cochoDigitado = {};
+  renderCurrais(); renderCochoLista(); montarMesesCocho();
+}
+$("cochoData").onchange = () => { cochoNotaSel = {}; cochoDigitado = {}; renderCochoLista(); };
+
+function renderCochoLista(){
+  const data = $("cochoData").value;
+  const ativos = curraisCache.filter(c => c.ativo !== false);
+  const box = $("cochoLista");
+  if(!ativos.length){
+    box.innerHTML = `<div class="card"><div class="empty">Nenhuma baia cadastrada. Cadastre as baias logo abaixo.</div></div>`;
+    $("cochoTotal").style.display = "none"; return;
+  }
+  const porDieta = {}; let lidas = 0, totDia = 0;
+  box.innerHTML = ativos.map(c => {
+    const salva = cochoLeituras.find(r => r.curralId === c.id && r.data === data);
+    const nota = cochoNotaSel[c.id] ?? salva?.nota ?? null;
+    const base = baseTrato(c, data), cab = cabCurral(c), sug = sugeridoCocho(base, nota);
+    const valor = cochoDigitado[c.id] ?? (salva && cochoNotaSel[c.id] == null ? salva.tratoRealizadoKg : sug) ?? "";
+    const kgDia = Number(valor) || sug || 0;
+    if(salva) lidas++;
+    if(kgDia){ totDia += kgDia; const k = c.dieta || "Sem dieta informada"; porDieta[k] = (porDieta[k] || 0) + kgDia; }
+    let calc;
+    if(!base) calc = "Sem trato anterior: informe quanto vai jogar hoje (kg).";
+    else if(nota == null) calc = `Trato anterior: <b>${fmtN(base.kg,0)} kg</b>${base.de ? " (" + fmtBR(base.de) + ")" : " (trato inicial)"} · escolha a nota`;
+    else calc = `Trato anterior: ${fmtN(base.kg,0)} kg · nota ${nota} (${ajusteCocho(nota) ? fmtPct(ajusteCocho(nota)) : "mantém"})<br>Sugerido hoje: <b>${fmtN(sug,0)} kg</b>${cab ? " · " + fmtN(sug/cab, 2) + " kg/cab" : ""}`;
+    const lote = loteDoCurral(c);
+    const info = [lote ? escAttr(lote.nome) : null, cab ? cab + " cab." : null, c.fase ? escAttr(c.fase) : null].filter(Boolean).join(" · ");
+    return `<div class="cocho-baia${salva ? " salva" : ""}" data-curral="${c.id}">
+      <div class="cb-top"><b>${escAttr(c.nome)}</b><small>${info}</small></div>
+      <div class="cocho-notas">${COCHO_NOTAS.map(x => `<button type="button" data-n="${x.n}" class="${nota === x.n ? "on" : ""}" title="${escAttr(x.txt)}">${x.n}</button>`).join("")}</div>
+      <div class="cb-calc">${calc}</div>
+      <div class="cb-linha">
+        <input type="number" min="0" step="1" inputmode="numeric" data-real placeholder="Trato do dia (kg)" value="${valor === "" || valor == null ? "" : Math.round(valor)}">
+        <button type="button" class="btn-primary" data-salvar>${salva ? "Atualizar" : "Salvar"}</button>
+      </div>
+      ${salva ? `<div class="cb-status">✓ Lido: nota ${salva.nota} · ${fmtN(salva.tratoRealizadoKg,0)} kg</div>` : ""}
+    </div>`;
+  }).join("");
+  box.querySelectorAll(".cocho-baia").forEach(el => {
+    const id = el.dataset.curral;
+    el.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { cochoNotaSel[id] = parseInt(b.dataset.n, 10); delete cochoDigitado[id]; renderCochoLista(); });
+    el.querySelector("[data-real]").oninput = (e) => { cochoDigitado[id] = e.target.value; };
+    el.querySelector("[data-salvar]").onclick = () => salvarCocho(id);
+  });
+  $("cochoTotal").style.display = "block";
+  $("cochoTotal").innerHTML = `<b>Trato do dia: ${fmtN(totDia,0)} kg</b> <small style="color:var(--text-mute)">· ${lidas} de ${ativos.length} baias lidas</small>` +
+    Object.entries(porDieta).sort((a,b) => b[1]-a[1]).map(([d,kg]) => `<div class="rel-sub"><span>${escAttr(d)}</span><span>${fmtN(kg,0)} kg</span></div>`).join("");
+}
+
+function salvarCocho(id){
+  const c = curraisCache.find(x => x.id === id), data = $("cochoData").value;
+  if(!c || !data){ toast("Informe a data da leitura."); return; }
+  const docId = `${c.id}_${data}`;
+  const salva = cochoLeituras.find(r => r.id === docId);
+  const nota = cochoNotaSel[id] ?? salva?.nota;
+  if(nota == null){ toast("Escolha a nota do cocho de " + c.nome + "."); return; }
+  const base = baseTrato(c, data), sug = sugeridoCocho(base, nota);
+  const txt = String(document.querySelector(`.cocho-baia[data-curral="${id}"] [data-real]`)?.value || "").replace(",", ".");
+  const real = txt.trim() !== "" ? parseFloat(txt) : sug;
+  if(real == null || isNaN(real) || real < 0){ toast("Informe o trato do dia (kg)."); return; }
+  const cab = cabCurral(c), lote = loteDoCurral(c);
+  const reg = {
+    data, curralId: c.id, curralNome: c.nome, loteId: c.loteId || null, loteNome: lote?.nome || null,
+    cabecas: cab || null, dieta: c.dieta || null, fase: c.fase || null,
+    nota, ajustePct: ajusteCocho(nota), tratoBaseKg: base ? base.kg : null, tratoSugeridoKg: sug,
+    tratoRealizadoKg: Math.round(real), kgCabDia: cab ? Number((real / cab).toFixed(2)) : null,
+    usuario: auth.currentUser.email, atualizadoEm: serverTimestamp()
+  };
+  if(!salva){ reg.criadoEm = serverTimestamp(); reg.observacao = null; }
+  setDoc(doc(db, "fazendas", farmAtivo, "leiturasCocho", docId), reg, { merge: true })
+    .catch(e => toast(e?.code === "permission-denied" ? "Sem permissão — confira se as regras do Firestore estão publicadas." : "Erro ao salvar a leitura."));
+  const local = { ...(salva || {}), id: docId, ...reg };
+  if(salva) cochoLeituras[cochoLeituras.indexOf(salva)] = local; else cochoLeituras.push(local);
+  ordenarCocho();
+  delete cochoNotaSel[id]; delete cochoDigitado[id];
+  toast(navigator.onLine ? c.nome + " salva." : "Salvo offline — sincroniza quando voltar sinal.");
+  renderCochoLista(); montarMesesCocho();
+}
+
+function renderCurrais(){
+  const card = $("cardCochoCurrais");
+  if(!curraisCache.length){ card.innerHTML = "<div class='empty' style='padding:14px 10px'>Nenhuma baia cadastrada.</div>"; $("cochoNovaBaia").open = true; return; }
+  card.innerHTML = curraisCache.map(c => {
+    const lote = loteDoCurral(c), cab = cabCurral(c);
+    const det = [lote ? escAttr(lote.nome) : null, c.dieta ? escAttr(c.dieta) : null, c.fase ? escAttr(c.fase) : null, c.ativo === false ? "inativa" : null].filter(Boolean).join(" · ");
+    return `<div class="list-item" data-rid="${c.id}"${c.ativo === false ? ' style="opacity:.55"' : ""}>
+      <div class="li-main"><b>${escAttr(c.nome)}</b><small>${det || "—"}</small></div>
+      <div class="li-mm">${cab} cab.</div>
+    </div>`;
+  }).join("");
+}
+$("btnCochoBaiaSalvar").onclick = () => {
+  const nome = $("cochoBaiaNome").value.trim(), loteId = $("cochoBaiaLote").value;
+  const cab = parseInt($("cochoBaiaCab").value, 10), trato = parseFloat(String($("cochoBaiaTrato").value).replace(",", "."));
+  $("cochoBaiaErr").textContent = "";
+  if(!nome){ $("cochoBaiaErr").textContent = "Informe o nome da baia."; return; }
+  if(curraisCache.some(c => (c.nome||"").trim().toLowerCase() === nome.toLowerCase())){ $("cochoBaiaErr").textContent = "Já existe uma baia com esse nome."; return; }
+  if(!loteId && !(cab > 0)){ $("cochoBaiaErr").textContent = "Escolha o lote ou informe as cabeças."; return; }
+  const lote = lotesCache.find(l => l.id === loteId);
+  const ref = doc(collection(db, "fazendas", farmAtivo, "currais"));
+  const reg = { nome, loteId: loteId || null, loteNome: lote?.nome || null, cabecas: cab > 0 ? cab : null,
+    tratoInicialKg: trato > 0 ? trato : null, dieta: $("cochoBaiaDieta").value.trim() || null, fase: $("cochoBaiaFase").value || null,
+    ativo: true, usuario: auth.currentUser.email, criadoEm: serverTimestamp() };
+  setDoc(ref, reg).catch(e => toast(e?.code === "permission-denied" ? "Sem permissão — confira se as regras do Firestore estão publicadas." : "Erro ao cadastrar a baia."));
+  curraisCache.push({ id: ref.id, ...reg });
+  curraisCache.sort((a,b) => (a.nome||"").localeCompare(b.nome||"", "pt-BR", {numeric:true}));
+  ["cochoBaiaNome","cochoBaiaCab","cochoBaiaTrato","cochoBaiaDieta"].forEach(i => $(i).value = "");
+  $("cochoBaiaLote").value = ""; $("cochoBaiaFase").value = "";
+  toast("Baia cadastrada.");
+  renderCurrais(); renderCochoLista();
+};
+
+const MESES_CURTOS = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+function montarMesesCocho(){
+  const sel = $("cochoSelMes"), atual = sel.value;
+  const meses = [...new Set(cochoLeituras.map(r => r.data.slice(0,7)))].sort().reverse();
+  sel.innerHTML = meses.map(m => { const [y,mo] = m.split("-"); return `<option value="${m}">${MESES_CURTOS[parseInt(mo,10)-1]}/${y.slice(2)}</option>`; }).join("");
+  if(meses.includes(atual)) sel.value = atual;
+  renderCochoHistorico();
+}
+$("cochoSelMes").onchange = () => renderCochoHistorico();
+function renderCochoHistorico(){
+  const mes = $("cochoSelMes").value;
+  const f = mes ? cochoLeituras.filter(r => r.data.slice(0,7) === mes) : [];
+  ultimasCochoFiltradas = f;
+  const card = $("cardCochoHistorico"), resumo = $("cardCochoResumo");
+  if(!f.length){ card.innerHTML = "<div class='empty'>Nenhuma leitura neste período.</div>"; resumo.style.display = "none"; return; }
+  card.innerHTML = f.map(r => `
+    <div class="list-item" data-rid="${r.id}">
+      <div class="li-main"><b>${escAttr(r.curralNome || "")}</b><small>${fmtBR(r.data)} · nota ${r.nota} (${r.ajustePct ? fmtPct(r.ajustePct) : "mantém"})${r.kgCabDia != null ? " · " + fmtN(r.kgCabDia,2) + " kg/cab" : ""}${r.observacao ? " · " + escAttr(r.observacao) : ""}</small></div>
+      <div class="li-mm">${fmtN(r.tratoRealizadoKg ?? 0,0)} kg</div>
+    </div>`).join("");
+  const porBaia = {}; let total = 0;
+  f.forEach(r => {
+    const b = porBaia[r.curralNome] ||= { dias: 0, notas: 0, kg: 0, kgCab: 0, nCab: 0 };
+    b.dias++; b.notas += Number(r.nota) || 0; b.kg += Number(r.tratoRealizadoKg) || 0; total += Number(r.tratoRealizadoKg) || 0;
+    if(r.kgCabDia != null){ b.kgCab += r.kgCabDia; b.nCab++; }
+  });
+  resumo.style.display = "block";
+  resumo.innerHTML = `<b>Total tratado no mês: ${fmtN(total,0)} kg</b>` +
+    Object.entries(porBaia).sort((a,b) => a[0].localeCompare(b[0], "pt-BR", {numeric:true})).map(([n,b]) =>
+      `<div class="rel-sub"><span>${escAttr(n)} · ${b.dias} ${b.dias === 1 ? "leitura" : "leituras"} · nota média ${fmtN(b.notas/b.dias,1)}</span><span style="white-space:nowrap">${b.nCab ? fmtN(b.kgCab/b.nCab,2) + " kg/cab/dia" : fmtN(b.kg,0) + " kg"}</span></div>`).join("");
+}
+$("btnCochoCsv").onclick = () => {
+  if(!ultimasCochoFiltradas.length){ toast("Nada para exportar neste período."); return; }
+  const l = [["Data","Baia","Lote","Cabeças","Dieta","Fase","Nota","Ajuste (%)","Trato Anterior (kg)","Trato Sugerido (kg)","Trato Realizado (kg)","kg por Cabeça/Dia","Observação","Usuário"].join(";")];
+  ultimasCochoFiltradas.slice().reverse().forEach(r => l.push([fmtBR(r.data), r.curralNome, r.loteNome, r.cabecas, r.dieta, r.fase, r.nota, r.ajustePct,
+    r.tratoBaseKg != null ? num2(r.tratoBaseKg) : "", r.tratoSugeridoKg != null ? num2(r.tratoSugeridoKg) : "", num2(r.tratoRealizadoKg),
+    r.kgCabDia != null ? num2(r.kgCabDia) : "", r.observacao, r.usuario].map(celCsv).join(";")));
+  baixarArquivo("\ufeff" + l.join("\r\n"), `leitura_cocho_${farmAtivo}_${$("cochoSelMes").value || "completo"}.csv`, "text/csv;charset=utf-8;");
+};
+
 // ---------- dashboard ----------
 let chartDiario = null, chartPluv = null;
 let dashRowsCache = []; // leituras cruas da fazenda ativa, já carregadas
@@ -3763,6 +4026,25 @@ const EDICAO = {
     { k:"tipo", label:"Suplemento", tipo:"text" },
     { k:"quantidadeKg", label:"Quantidade (kg)", tipo:"number" },
     { k:"observacao", label:"Observação", tipo:"textarea" } ]},
+  cardCochoCurrais: { col:"currais", titulo:"baia", excluir:false, fazendaEdita:true, campos:[
+    { k:"nome", label:"Nome da baia", tipo:"text" },
+    { k:"loteId", label:"Lote", tipo:"select", opcoes: () => lotesCache.map(l=>[l.id, l.nome]), vazio:"Sem lote" },
+    { k:"cabecas", label:"Cabeças (se não tiver lote)", tipo:"number" },
+    { k:"tratoInicialKg", label:"Trato inicial (kg/dia)", tipo:"number" },
+    { k:"dieta", label:"Dieta", tipo:"text" },
+    { k:"fase", label:"Fase", tipo:"select", opcoes: opcoesDoSelect("cochoBaiaFase"), vazio:"Não informar" },
+    { k:"ativo", label:"Baia ativa (desmarque para tirar da leitura)", tipo:"check" } ]},
+  cardCochoHistorico: { col:"leiturasCocho", titulo:"leitura de cocho", excluir:true, fazendaEdita:true, campos:[
+    { k:"nota", label:"Nota do cocho", tipo:"select", opcoes: () => COCHO_NOTAS.map(x=>[String(x.n), `${x.n} — ${x.txt}`]), valor: d => d.nota == null ? null : String(d.nota) },
+    { k:"tratoRealizadoKg", label:"Trato realizado (kg) · vazio = usa o sugerido", tipo:"number" },
+    { k:"observacao", label:"Observação", tipo:"textarea" } ],
+    depois: (u, d) => {
+      if(u.nota == null) return "Escolha a nota do cocho.";
+      u.nota = parseInt(u.nota, 10); u.ajustePct = ajusteCocho(u.nota);
+      u.tratoSugeridoKg = d.tratoBaseKg != null ? Math.round(d.tratoBaseKg * (1 + u.ajustePct/100)) : null;
+      if(u.tratoRealizadoKg == null) u.tratoRealizadoKg = u.tratoSugeridoKg;
+      u.kgCabDia = d.cabecas && u.tratoRealizadoKg != null ? Number((u.tratoRealizadoKg / d.cabecas).toFixed(2)) : null;
+    } },
   cardMortHistorico: { col:"mortes", titulo:"registro de morte", excluir:true, fazendaEdita:true, campos:[
     { k:"data", label:"Data", tipo:"date" },
     { k:"quantidade", label:"Quantidade de animais", tipo:"number" },
@@ -4211,6 +4493,8 @@ $("btnRelGerar").onclick = async () => {
     });
     if($("relFonteSup").checked) (await ler("suplementacoes")).forEach(r => linhas.push({
       produto: r.tipo, unidade: "kg", qtd: Number(r.quantidadeKg)||0, talhao: r.talhaoNome || "—", data: r.data, origem: "Suplementação" }));
+    if($("relFonteCocho").checked) (await ler("leiturasCocho")).forEach(r => { if(Number(r.tratoRealizadoKg) > 0) linhas.push({
+      produto: "Trato confinamento" + (r.dieta ? ": " + r.dieta : ""), unidade: "kg", qtd: Number(r.tratoRealizadoKg), talhao: r.curralNome || "—", data: r.data, origem: "Confinamento" }); });
 
     if(!linhas.length){ card.innerHTML = "<div class='empty'>Nenhum insumo lançado neste período.</div>"; relUltimo = null; return; }
     const mapa = {};

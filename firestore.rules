@@ -185,6 +185,19 @@ service cloud.firestore {
         allow delete: if isAdminDe(fazendaId);
       }
 
+      // Confinamento — baias/currais e leitura de cocho (nota da sobra + trato do dia).
+      // A fazenda cadastra, lança e corrige; excluir só o admin.
+      match /currais/{id} {
+        allow read: if isFarmUser(fazendaId) || isAdminDe(fazendaId);
+        allow create, update: if isFarmUser(fazendaId) || isAdminDe(fazendaId);
+        allow delete: if isAdminDe(fazendaId);
+      }
+      match /leiturasCocho/{id} {
+        allow read: if isFarmUser(fazendaId) || isAdminDe(fazendaId);
+        allow create, update: if isFarmUser(fazendaId) || isAdminDe(fazendaId);
+        allow delete: if isAdminDe(fazendaId);
+      }
+
       // Pontos marcados pelo GPS do app (coordenada + observação + talhão em que caiu).
       match /pontos/{pontoId} {
         allow read: if isFarmUser(fazendaId) || isAdminDe(fazendaId);
