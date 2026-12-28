@@ -115,6 +115,22 @@
   .leaflet-tooltip.rotulo-talhao::before{display:none}
   .sem-rotulos .rotulo-talhao{display:none}
   .dois{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  /* Leitura de cocho */
+  .co-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--text-soft);margin:2px 0 10px}
+  .co-leg i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-3px;margin-right:5px}
+  .co-mapa{overflow:auto;border:1px solid var(--border);border-radius:10px;max-height:62vh}
+  .co-mapa table{border-collapse:separate;border-spacing:2px;font-size:11.5px;width:auto}
+  .co-mapa th{position:sticky;top:0;background:var(--surface);padding:3px 2px;text-align:center;font-weight:600;cursor:default;border:0;min-width:24px}
+  .co-mapa th.nm,.co-mapa td.nm{position:sticky;left:0;background:var(--surface);text-align:left;padding:3px 10px 3px 4px;white-space:nowrap;z-index:1;border:0;font-size:12.5px}
+  .co-mapa th.nm{z-index:2}
+  .co-mapa td{padding:0;border:0;text-align:center}
+  .co-mapa td.c{width:24px;height:24px;border-radius:4px;font-weight:700;font-size:11px}
+  .co-mapa tr:hover td{background:inherit}
+  .co-mapa tr:hover td.nm{background:var(--surface)}
+  .co-dist{display:flex;height:14px;border-radius:4px;overflow:hidden;min-width:120px;background:var(--surface-2)}
+  .co-dist span{display:block;height:100%}
+  .tend-up{color:#15803D;font-weight:600}.tend-dn{color:#B91C1C;font-weight:600}
+
   .form-g{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
   .form-g input,.form-g select{width:100%}
   .form-g .larga{grid-column:1 / -1}
@@ -510,6 +526,25 @@ A produtividade da ficha = peso final ÷ 60 ÷ área do ciclo.">i</span></h3>
       <div class="painel"><h3>Lançamentos da estação</h3><div class="tab-wrap" id="reLanc"></div>
         <div class="mudo" style="margin-top:8px">Concepção = prenhes ÷ inseminadas, só onde já há diagnóstico. Taxa de prenhez = prenhes (IATF + repasse) ÷ fêmeas expostas. Fêmeas expostas = 1ª IATF + vacas que foram só para o touro (as vazias da IATF que voltam ao repasse não contam de novo).</div></div>
     </div>
+    <!-- ===== Leitura de cocho (confinamento) ===== -->
+    <div id="view-cocho" style="display:none">
+      <div class="filtros" style="margin-top:-4px">
+        <div class="campo"><label>Dieta</label><select id="coDieta"><option value="">Todas</option></select></div>
+        <div class="campo"><label>Consumo em<span class="dica-i" tabindex="0" data-dica="kg/cab/dia: trato realizado da baia ÷ cabeças. Total: kg jogados no cocho.">i</span></label><select id="coUnid"><option value="cab">kg por cabeça/dia</option><option value="tot">kg total da baia</option></select></div>
+        <div class="campo" style="margin-left:auto"><label>&nbsp;</label><button class="btn verde" id="btnCoExcel">Excel</button></div>
+      </div>
+      <div class="kpis" id="coKpis"></div>
+      <div class="painel"><h3>Notas por baia e dia<span class="dica-i" tabindex="0" data-dica="Cada quadrado é uma leitura. Tons quentes (0) = o gado limpou o cocho, pode estar faltando comida. Verde (1) = ponto ideal. Tons azuis (3 e 4) = sobrou comida. Passe o mouse para ver o trato.">i</span></h3>
+        <div class="co-leg" id="coLegenda"></div>
+        <div class="co-mapa" id="coMapa"></div>
+      </div>
+      <div class="dois">
+        <div class="painel"><h3>Consumo médio por baia<span class="dica-i" tabindex="0" data-dica="Média do período, da baia que mais consumiu para a que menos consumiu. A cor da barra é a nota média do cocho.">i</span></h3><div class="grafico" id="coBoxRank"><canvas id="coGrafRank"></canvas></div></div>
+        <div class="painel"><h3>Consumo dia a dia</h3><div class="grafico"><canvas id="coGrafDia"></canvas></div></div>
+      </div>
+      <div class="painel"><h3>Resumo por baia</h3><div class="tab-wrap" id="coTab"></div>
+        <div class="mudo" style="margin-top:8px">Consumo em matéria natural (o que foi jogado no cocho), sem descontar a sobra. Tendência = consumo médio dos últimos 7 dias lidos comparado com os 7 primeiros do período.</div></div>
+    </div>
     <!-- ===== Indicadores (painel do Google Apps Script) ===== -->
     <div id="view-indic" style="display:none">
       <div class="painel" style="padding:0;overflow:hidden">
@@ -842,7 +877,7 @@ const MENU = [
   { item: ["view", "indic", "📈 Mercado"] },
   { item: ["rel", "chuva", "🌧️ Chuva"] },
   { grupo: "🌱 Agricultura", itens: [["view", "safra", "Safras"], ["view", "pss", "Planejamento de Safra"], ["view", "plan", "Planejamento operacional"], ["rel", "aplicacoes", "Aplicações"], ["rel", "receituarios", "Receituários"], ["rel", "monitoramento", "Monitoramento"], ["rel", "preparo", "Preparo de solo"]] },
-  { grupo: "🐂 Pecuária", itens: [["view", "repro", "Reprodução (IATF)"], ["rel", "movimentacoes", "Movimentações"], ["rel", "pesagens", "Pesagens e GMD"], ["rel", "sanitario", "Sanitário"], ["rel", "mortalidade", "Mortalidade"], ["rel", "suplementacao", "Suplementação"], ["rel", "reforma", "Reforma de pasto"]] },
+  { grupo: "🐂 Pecuária", itens: [["view", "repro", "Reprodução (IATF)"], ["view", "cocho", "Leitura de cocho"], ["rel", "movimentacoes", "Movimentações"], ["rel", "pesagens", "Pesagens e GMD"], ["rel", "sanitario", "Sanitário"], ["rel", "mortalidade", "Mortalidade"], ["rel", "suplementacao", "Suplementação"], ["rel", "reforma", "Reforma de pasto"]] },
   { grupo: "📦 Insumos", itens: [["rel", "insumos", "Insumos utilizados"], ["view", "estoque", "Estoque auxiliar"]] },
   { item: ["view", "mapa", "🗺️ Mapas"] },
   { item: ["view", "adm", "⚙️ Administração"] }
@@ -886,6 +921,7 @@ async function atualizar(){
   if(visao === "plan") return carregarPlan();
   if(visao === "safra") return carregarSafra();
   if(visao === "repro") return carregarRepro();
+  if(visao === "cocho") return carregarCocho();
   if(visao === "indic") return carregarIndic();
   if(visao === "adm") return carregarAdm();
   if(visao === "pss") return carregarPss();
@@ -1127,6 +1163,10 @@ onAuthStateChanged(auth, async user => {
 // Visões: Relatórios / Mapas / Estoque auxiliar / Planejamento
 // =====================================================================
 const KPI_DICA = {
+  "Consumo médio": "Total jogado no cocho ÷ soma das cabeças de cada leitura (kg de matéria natural por cabeça por dia).",
+  "Nota média": "Média das notas do cocho no período. Perto de 1 é o ponto ideal.",
+  "Cocho limpo (nota 0)": "Leituras em que o gado limpou o cocho: sinal de que pode estar faltando comida.",
+  "Sobra alta (nota 3 e 4)": "Leituras com mais da metade do trato sobrando: desperdício ou problema no lote.",
   "Acumulado médio": "Soma da chuva de cada pluviômetro no período, dividida pelo número de pluviômetros.",
   "Dias com chuva": "Dias em que pelo menos um pluviômetro marcou chuva.",
   "Área tratada": "Soma das áreas de todas as aplicações. O mesmo talhão aplicado duas vezes conta duas.",
@@ -1150,6 +1190,7 @@ const kd = l => KPI_DICA[l] && window.dica ? window.dica(KPI_DICA[l]) : "";
 const VISOES = {
   adm:     { titulo: "Administração", desc: "Usuários, agrônomos e veterinários, pluviômetros e talhões." },
   indic:   { titulo: "Mercado", desc: "" },
+  cocho:   { titulo: "Leitura de cocho", desc: "Notas do cocho e consumo por baia do confinamento, lançados no app de campo." },
   repro:   { titulo: "Reprodução", desc: "Estação de monta: IATF, repasse com touro, diagnóstico de gestação e nascimentos previstos." },
   safra:   { titulo: "Safras", desc: "Acompanhamento de cada talhão na safra: plantio, chuva, monitoramento, aplicações, NDVI e colheita." },
   mapa:    { titulo: "Mapas", desc: "Talhões da fazenda com o que aconteceu no período. Clique num talhão para ver o histórico." },
@@ -1167,9 +1208,9 @@ const avisoTodas = el => { $(el).innerHTML = "<div class='vazio'>Escolha uma faz
 function irVisao(v){
   visao = v;
   if(v !== "safra") fecharFicha?.();
-  ["rel", "mapa", "estoque", "plan", "safra", "repro", "indic", "adm", "pss"].forEach(k => $("view-" + k).style.display = k === v ? "" : "none");
+  ["rel", "mapa", "estoque", "plan", "safra", "repro", "cocho", "indic", "adm", "pss"].forEach(k => $("view-" + k).style.display = k === v ? "" : "none");
   marcarMenu();
-  $("boxPeriodo").style.display = (v === "rel" || v === "mapa") ? "contents" : "none";
+  $("boxPeriodo").style.display = (v === "rel" || v === "mapa" || v === "cocho") ? "contents" : "none";
   document.querySelector(".filtros").style.display = v === "indic" || v === "pss" ? "none" : "";
   if(v === "adm"){ $("boxPeriodo").style.display = "none"; }
   $("boxSafra").style.display = (v === "plan" || v === "safra") ? "" : "none";
@@ -1976,6 +2017,123 @@ $("btnReExcel").onclick = () => {
   const ws2 = XLSX.utils.aoa_to_sheet([["Mês", "Nascimentos previstos"], ...Object.keys(d.nasc).sort().map(k => [rotMes(k), d.nasc[k]])]);
   XLSX.utils.book_append_sheet(wb, ws, "Lançamentos"); XLSX.utils.book_append_sheet(wb, ws2, "Nascimentos previstos");
   XLSX.writeFile(wb, `Reprodução ${d.fid.toUpperCase()} ${est ? est.nome : ""}.xlsx`.replace(/[\/\\:*?"<>|]/g, "-"));
+};
+// ---------------------------------------------------------------- LEITURA DE COCHO
+// cores das notas: quente = faltou comida, verde = ideal, azul = sobrou
+const CO_NOTAS = [
+  { n: 0, cor: "#F59E0B", txt: "0 · cocho limpo" }, { n: 1, cor: "#15803D", txt: "1 · ideal" },
+  { n: 2, cor: "#86C79A", txt: "2 · sobra 25 a 50%" }, { n: 3, cor: "#60A5FA", txt: "3 · sobrou mais da metade" },
+  { n: 4, cor: "#1D4ED8", txt: "4 · quase intocado" }];
+const corNota = n => { if(n == null || isNaN(n)) return "#CBD5E1"; const a = Math.max(0, Math.min(4, n)), i = Math.floor(a), f = a - i;
+  if(f < .01 || i === 4) return CO_NOTAS[Math.round(a)].cor;
+  const h = c => [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)), c1 = h(CO_NOTAS[i].cor), c2 = h(CO_NOTAS[i + 1].cor);
+  return "#" + c1.map((v, k) => Math.round(v + (c2[k] - v) * f).toString(16).padStart(2, "0")).join(""); };
+let coDados = null, grafCoRank = null, grafCoDia = null;
+$("coLegenda").innerHTML = CO_NOTAS.map(x => `<span><i style="background:${x.cor}"></i>${x.txt}</span>`).join("") + `<span><i style="background:#E2E8F0"></i>sem leitura</span>`;
+async function carregarCocho(){
+  const fid = fidAtual(); if(!fid) return;
+  const de = $("fDe").value, ate = $("fAte").value;
+  if(!de || !ate || de > ate){ $("coKpis").innerHTML = "<div class='vazio'>Confira o período.</div>"; return; }
+  $("carregando").style.display = "block";
+  try{
+    const rs = await ler(fid, "leiturasCocho", de, ate);
+    coDados = { fid, de, ate, rs: rs.filter(r => r.nota != null) };
+  }catch(e){
+    coDados = null; $("coKpis").innerHTML = `<div class='vazio'>Não foi possível ler (${esc(e.code || e.message)}). Confira se as regras novas do Firestore foram publicadas.</div>`; return;
+  }finally{ $("carregando").style.display = "none"; }
+  const dietas = [...new Set(coDados.rs.map(r => r.dieta).filter(Boolean))].sort(), atual = $("coDieta").value;
+  $("coDieta").innerHTML = `<option value="">Todas</option>` + dietas.map(d => `<option>${esc(d)}</option>`).join("");
+  if(dietas.includes(atual)) $("coDieta").value = atual;
+  desenharCocho();
+}
+const kgCab = r => r.kgCabDia != null ? Number(r.kgCabDia) : (r.cabecas ? Number(r.tratoRealizadoKg) / r.cabecas : null);
+function desenharCocho(){
+  const d = coDados; if(!d) return;
+  const porCab = $("coUnid").value === "cab", dieta = $("coDieta").value;
+  const rs = d.rs.filter(r => !dieta || r.dieta === dieta);
+  [grafCoRank, grafCoDia].forEach(g => g?.destroy()); grafCoRank = grafCoDia = null;
+  if(!rs.length){
+    $("coKpis").innerHTML = "<div class='vazio'>Nenhuma leitura de cocho neste período. As leituras são lançadas no app de campo (Pecuária › Leitura de Cocho).</div>";
+    ["coMapa", "coTab"].forEach(id => $(id).innerHTML = ""); d.baias = []; return;
+  }
+  const kgT = rs.reduce((s, r) => s + (Number(r.tratoRealizadoKg) || 0), 0);
+  const comCab = rs.filter(r => r.cabecas > 0);
+  const consumo = comCab.reduce((s, r) => s + Number(r.tratoRealizadoKg || 0), 0) / (comCab.reduce((s, r) => s + Number(r.cabecas), 0) || 1);
+  const nota0 = rs.filter(r => r.nota === 0).length, sobra = rs.filter(r => r.nota >= 3).length;
+  const media = rs.reduce((s, r) => s + r.nota, 0) / rs.length;
+  const dias = [...new Set(rs.map(r => r.data))].sort();
+  // por baia
+  const m = {};
+  rs.forEach(r => { const b = (m[r.curralId || r.curralNome] ||= { nome: r.curralNome || "—", lote: r.loteNome || "", dieta: r.dieta || "", rs: [] }); b.rs.push(r); if(r.loteNome) b.lote = r.loteNome; });
+  const baias = Object.values(m).map(b => {
+    b.rs.sort((x, y) => x.data.localeCompare(y.data));
+    const cab = b.rs.filter(r => r.cabecas > 0);
+    b.dias = b.rs.length; b.kg = b.rs.reduce((s, r) => s + (Number(r.tratoRealizadoKg) || 0), 0);
+    b.kgCab = cab.length ? cab.reduce((s, r) => s + Number(r.tratoRealizadoKg || 0), 0) / cab.reduce((s, r) => s + Number(r.cabecas), 0) : null;
+    b.kgDia = b.kg / b.dias; b.nota = b.rs.reduce((s, r) => s + r.nota, 0) / b.dias;
+    b.dist = [0, 1, 2, 3, 4].map(n => b.rs.filter(r => r.nota === n).length);
+    b.cabAtual = b.rs[b.rs.length - 1].cabecas || null;
+    const val = r => porCab ? kgCab(r) : Number(r.tratoRealizadoKg);
+    const ini = b.rs.slice(0, 7).map(val).filter(v => v != null), fim = b.rs.slice(-7).map(val).filter(v => v != null);
+    const mi = ini.reduce((s, v) => s + v, 0) / (ini.length || 1), mf = fim.reduce((s, v) => s + v, 0) / (fim.length || 1);
+    b.tend = b.rs.length >= 10 && mi ? (mf / mi - 1) * 100 : null;
+    b.valor = porCab ? b.kgCab : b.kgDia;
+    b.por = Object.fromEntries(b.rs.map(r => [r.data, r]));
+    return b;
+  }).sort((x, y) => (y.valor ?? -1) - (x.valor ?? -1));
+  d.baias = baias; d.dias = dias;
+  const top = baias[0], fundo = baias[baias.length - 1], un = porCab ? "kg/cab/dia" : "kg/dia";
+  $("coKpis").innerHTML = [
+    ["Consumo médio", fmtN(consumo, 2) + " kg/cab/dia", `${fmtN(kgT / 1000, 1)} t tratadas no período`],
+    ["Nota média", fmtN(media, 1), `${rs.length} leituras em ${dias.length} dias`],
+    ["Cocho limpo (nota 0)", pctTxt(nota0, rs.length), `${nota0} leitura(s)`],
+    ["Sobra alta (nota 3 e 4)", pctTxt(sobra, rs.length), `${sobra} leitura(s)`],
+    ["Maior consumo", top.nome, top.valor != null ? fmtN(top.valor, porCab ? 2 : 0) + " " + un : ""],
+    ["Menor consumo", baias.length > 1 ? fundo.nome : "—", baias.length > 1 && fundo.valor != null ? fmtN(fundo.valor, porCab ? 2 : 0) + " " + un : ""]]
+    .map(([l, v, s]) => `<div class="kpi"><div class="l">${l}${kd(l)}</div><div class="v">${esc(v)}</div>${s ? `<div class="s">${esc(s)}</div>` : ""}</div>`).join("");
+  // mapa de calor: baia × dia (todos os dias do período, para enxergar os buracos sem leitura)
+  const todosDias = []; for(let x = d.de; x <= d.ate; x = addDias(x, 1)) todosDias.push(x);
+  const diasMapa = todosDias.length <= 92 ? todosDias : dias;
+  const ordemNome = baias.slice().sort((x, y) => x.nome.localeCompare(y.nome, "pt-BR", { numeric: true }));
+  $("coMapa").innerHTML = `<table><thead><tr><th class="nm">Baia</th>${diasMapa.map(x => `<th title="${fmtData(x)}">${x.slice(8)}${x.slice(8) === "01" || x === diasMapa[0] ? "<br><span class='mudo'>" + x.slice(5, 7) + "</span>" : "<br>&nbsp;"}</th>`).join("")}</tr></thead><tbody>` +
+    ordemNome.map(b => `<tr><td class="nm">${esc(b.nome)}</td>${diasMapa.map(x => { const r = b.por[x];
+      if(!r) return `<td class="c" style="background:#E2E8F0" title="${esc(b.nome)} · ${fmtData(x)}: sem leitura"></td>`;
+      const tip = `${b.nome} · ${fmtData(x)}\nNota ${r.nota} · trato ${fmtN(r.tratoRealizadoKg, 0)} kg${kgCab(r) != null ? " (" + fmtN(kgCab(r), 2) + " kg/cab)" : ""}${r.observacao ? "\n" + r.observacao : ""}`;
+      return `<td class="c" style="background:${corNota(r.nota)};color:${r.nota === 2 ? "#0F172A" : "#fff"}" title="${esc(tip)}">${r.nota}</td>`; }).join("")}</tr>`).join("") + "</tbody></table>";
+  // ranking
+  const comValor = baias.filter(b => b.valor != null);
+  $("coBoxRank").style.height = Math.max(220, comValor.length * 30 + 40) + "px";
+  try{ grafCoRank = new Chart($("coGrafRank"), { type: "bar", data: { labels: comValor.map(b => b.nome), datasets: [{ data: comValor.map(b => +b.valor.toFixed(2)), backgroundColor: comValor.map(b => corNota(b.nota)), borderRadius: 4, maxBarThickness: 26 }] },
+    options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: c => { const b = comValor[c.dataIndex]; return `${fmtN(b.valor, porCab ? 2 : 0)} ${un} · nota média ${fmtN(b.nota, 1)}`; } } } },
+      scales: { x: { beginAtZero: true, title: { display: true, text: un } }, y: { grid: { display: false } } } } }); }catch(e){}
+  // consumo dia a dia, uma linha por baia
+  try{ grafCoDia = new Chart($("coGrafDia"), { type: "line", data: { labels: dias.map(x => fmtData(x).slice(0, 5)),
+    datasets: ordemNome.map((b, i) => ({ label: b.nome, borderColor: CORES[i % CORES.length], backgroundColor: CORES[i % CORES.length], tension: .25, spanGaps: true, pointRadius: 2,
+      data: dias.map(x => { const r = b.por[x]; if(!r) return null; const v = porCab ? kgCab(r) : Number(r.tratoRealizadoKg); return v == null ? null : +v.toFixed(2); }) })) },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } } }, scales: { x: { grid: { display: false } }, y: { title: { display: true, text: un } } } } }); }catch(e){}
+  // tabela
+  $("coTab").innerHTML = `<table><thead><tr><th>Baia</th><th>Lote</th><th>Dieta</th><th class="num">Cabeças</th><th class="num">Leituras</th><th class="num">Nota média</th><th>Notas (0 a 4)</th><th class="num">kg/cab/dia</th><th class="num">kg/dia</th><th class="num">Total (kg)</th><th class="num">Tendência</th></tr></thead><tbody>` +
+    baias.map(b => `<tr><td><b>${esc(b.nome)}</b></td><td>${esc(b.lote)}</td><td>${esc(b.dieta)}</td><td class="num">${fmtN(b.cabAtual, 0)}</td><td class="num">${b.dias}</td>
+      <td class="num"><b style="color:${corNota(b.nota)}">${fmtN(b.nota, 1)}</b></td>
+      <td><div class="co-dist" title="${b.dist.map((q, n) => `nota ${n}: ${q}`).join(" · ")}">${b.dist.map((q, n) => q ? `<span style="width:${q / b.dias * 100}%;background:${CO_NOTAS[n].cor}"></span>` : "").join("")}</div></td>
+      <td class="num">${fmtN(b.kgCab, 2)}</td><td class="num">${fmtN(b.kgDia, 0)}</td><td class="num">${fmtN(b.kg, 0)}</td>
+      <td class="num">${b.tend == null ? "<span class='mudo'>—</span>" : `<span class="${b.tend >= 0 ? "tend-up" : "tend-dn"}">${b.tend >= 0 ? "▲" : "▼"} ${fmtN(Math.abs(b.tend), 1)}%</span>`}</td></tr>`).join("") +
+    `</tbody><tfoot><tr><td colspan="4">Total</td><td class="num">${rs.length}</td><td class="num">${fmtN(media, 1)}</td><td></td><td class="num">${fmtN(consumo, 2)}</td><td></td><td class="num">${fmtN(kgT, 0)}</td><td></td></tr></tfoot></table>`;
+}
+$("coDieta").onchange = desenharCocho; $("coUnid").onchange = desenharCocho;
+$("btnCoExcel").onclick = () => {
+  const d = coDados; if(!d?.baias?.length) return;
+  const wb = XLSX.utils.book_new();
+  const ws1 = XLSX.utils.aoa_to_sheet([["Baia", "Lote", "Dieta", "Cabeças", "Leituras", "Nota Média", "Nota 0", "Nota 1", "Nota 2", "Nota 3", "Nota 4", "kg por Cabeça/Dia", "kg por Dia", "Total (kg)", "Tendência (%)"],
+    ...d.baias.map(b => [b.nome, b.lote, b.dieta, b.cabAtual ?? "", b.dias, +b.nota.toFixed(2), ...b.dist, b.kgCab != null ? +b.kgCab.toFixed(2) : "", Math.round(b.kgDia), Math.round(b.kg), b.tend != null ? +b.tend.toFixed(1) : ""])]);
+  const linhas = d.baias.flatMap(b => b.rs).sort((x, y) => x.data.localeCompare(y.data) || (x.curralNome || "").localeCompare(y.curralNome || "", "pt-BR", { numeric: true }));
+  const ws2 = XLSX.utils.aoa_to_sheet([["Data", "Baia", "Lote", "Cabeças", "Dieta", "Fase", "Nota", "Ajuste (%)", "Trato Anterior (kg)", "Trato Sugerido (kg)", "Trato Realizado (kg)", "kg por Cabeça/Dia", "Observação", "Usuário"],
+    ...linhas.map(r => [fmtData(r.data), r.curralNome || "", r.loteNome || "", r.cabecas ?? "", r.dieta || "", r.fase || "", r.nota, r.ajustePct ?? "", r.tratoBaseKg ?? "", r.tratoSugeridoKg ?? "", r.tratoRealizadoKg ?? "", kgCab(r) != null ? +kgCab(r).toFixed(2) : "", r.observacao || "", r.usuario || ""])]);
+  ws1["!cols"] = Array(15).fill({ wch: 14 }); ws2["!cols"] = Array(14).fill({ wch: 14 });
+  XLSX.utils.book_append_sheet(wb, ws1, "Resumo por baia"); XLSX.utils.book_append_sheet(wb, ws2, "Leituras");
+  XLSX.writeFile(wb, `Leitura de cocho ${d.fid.toUpperCase()} ${fmtData(d.de).replace(/\//g, "-")} a ${fmtData(d.ate).replace(/\//g, "-")}.xlsx`);
 };
 const URL_INDICADORES = "https://script.google.com/macros/s/AKfycbzmjHNIw00FP27Cucf3YIdITlWgnv-Tsxz8_x-nprUVW9Zc2MOXuRPj6RMzHC1mwDifog/exec";
 function carregarIndic(){ if(!$("indicFrame").src) $("indicFrame").src = URL_INDICADORES; }
