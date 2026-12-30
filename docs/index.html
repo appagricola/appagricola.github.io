@@ -607,7 +607,7 @@
       } catch (e) { return null; }
     }
 
-    window.criarMapaFazenda = function (containerId, avisoId) {
+    window.criarMapaFazenda = function (containerId, avisoId, opcoes = {}) {
       const el = document.getElementById(containerId);
       const satelite = L.tileLayer(
         "https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=" + ESRI_KEY,
@@ -638,7 +638,7 @@
 
         const [perim, talhoes] = await Promise.all([
           lerGeojson("Dados/" + cod + "_Perimetro.geojson"),
-          lerGeojson("Dados/" + cod + "_Talhoes_Aplicativo.geojson")
+          opcoes.soPerimetro ? null : lerGeojson("Dados/" + cod + "_Talhoes_Aplicativo.geojson")
         ]);
         if (inst.fid !== fid) return null; // trocou de fazenda no meio do caminho
 
@@ -664,7 +664,7 @@
         const ref = inst.camadaTalhoes || inst.camadaPerimetro;
         if (ref) {
           if (enquadrar) mapa.fitBounds(ref.getBounds(), { padding: [10, 10] });
-          aviso(talhoes ? "" : "Talhões desta fazenda ainda não cadastrados — mostrando só o perímetro.");
+          aviso(talhoes || opcoes.soPerimetro ? "" : "Talhões desta fazenda ainda não cadastrados — mostrando só o perímetro.");
         } else {
           aviso("O mapa desta fazenda ainda não foi cadastrado.");
         }
@@ -2005,7 +2005,7 @@ function renderAlertas(){
 let mapaAlertasInst = null, camadaAlertas = null, alertaLayers = {};
 async function desenharAlertasMapa(lista){
   if(!window.L || !window.criarMapaFazenda) return;
-  if(!mapaAlertasInst) mapaAlertasInst = window.criarMapaFazenda("mapaAlertas", "mapaAlertasAviso");
+  if(!mapaAlertasInst) mapaAlertasInst = window.criarMapaFazenda("mapaAlertas", "mapaAlertasAviso", { soPerimetro: true });
   const fidAntes = mapaAlertasInst.fid;
   await mapaAlertasInst.abrir(farmAtivo, true);
   const mapa = mapaAlertasInst.mapa;
